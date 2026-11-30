@@ -18,6 +18,10 @@ The production PlanZ is not open source. It handled hundreds of requests a day, 
 
 Specialized agents handle the different parts of event planning, and one FastAPI service exposes them.
 
+<img src="assets/planz-agents.svg" width="100%" alt="Animated sketch of the three agents: the Event Suggester classifies a request and suggests options, the Event Planner checks the budget, writes the schedule and sums up the event, and the Event Database classifies a question, writes and runs SQL, and answers in words."/>
+
+**Figure 2.** The three agents in this repo and the path each request takes.
+
 ```
 +-----------------+  +----------------+  +------------------+  +------------------+
 | Event Suggester |  | Event Planner  |  | Event Database   |  | Utility Tools    |
