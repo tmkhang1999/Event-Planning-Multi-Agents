@@ -22,23 +22,6 @@ Specialized agents handle the different parts of event planning, and one FastAPI
 
 **Figure 2.** The three agents in this repo and the path each request takes.
 
-```
-+-----------------+  +----------------+  +------------------+  +------------------+
-| Event Suggester |  | Event Planner  |  | Event Database   |  | Utility Tools    |
-| Suggests events |  | Creates task   |  | SQL chatbot that |  | - Budget         |
-| from the user's |  | schedules and  |  | answers project  |  |   categorization |
-| requirements    |  | budgets        |  | questions        |  | - Dependencies   |
-|                 |  |                |  |                  |  | - Descriptions   |
-+--------+--------+  +-------+--------+  +--------+---------+  +---------+--------+
-         |                   |                    |                      |
-         +-------------------+----------+---------+----------------------+
-                                        |
-                +-----------------------v-----------------------+
-                |                    FastAPI                    |
-                |       API endpoints for the agents above      |
-                +-----------------------------------------------+
-```
-
 ## Core components
 
 ### 1. Event Suggester
