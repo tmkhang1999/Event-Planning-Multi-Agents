@@ -1,37 +1,33 @@
-# PlanZ: Multi-Agent Event Planning System
+# PlanZ Multi-Agent Event Planning
 
-PlanZ is an AI-powered event planning system that uses multiple specialized agents to help users plan, organize, and manage events efficiently. This system leverages large language models through LangChain and LangGraph to create intelligent workflows that handle various aspects of event planning.
+**Event agencies need quick answers while they plan. This assistant suggests events, builds schedules with budgets, and answers questions about stored events.**
 
-## System Architecture
+An early version of the AI backend of PlanZ, built by [Khang Tran](https://tmkhang1999.github.io) at Vitex Software. [Portfolio](https://tmkhang1999.github.io) &middot; [Projects page](https://tmkhang1999.github.io/projects.html) &middot; [PlanZ product](https://www.planz.ai/en/)
 
-PlanZ uses a multi-agent architecture where specialized AI agents handle different aspects of event planning:
+<img src="assets/event_schedule.png" width="100%" alt="A generated event schedule with tasks and budgets."/>
 
-```
-┌─────────────────┐    ┌────────────────┐    ┌──────────────────┐    ┌──────────────────┐
-│ Event Suggester │    │ Event Planner  │    │ Event Database   │    │ Utility Tools    │
-│                 │    │                │    │                  │    │                  │
-│ Suggests events │    │ Creates task   │    │ SQL-powered      │    │ - Budget         │
-│ based on user   │    │ schedules and  │    │ chatbot for      │    │   categorization │
-│ requirements    │    │ budgets        │    │ answering        │    │ - Dependency     │
-└────────┬────────┘    └───────┬────────┘    │ project questions│    │   detection      │
-         │                     │             └────────┬─────────┘    │ - Task           │
-         │                     │                      │              │   descriptions   │
-         └─────────┬───────────┴──────────┬───────────┘              └──────────┬───────┘
-                   │                      │                                     │
-                   │                      │                                     │
-         ┌─────────▼──────────────────────▼─────────────────────────────────────▼──────┐
-         │                                  FastAPI                                    │
-         │                                                                             │
-         │                    API endpoints for accessing the agents                   │
-         └─────────────────────────────────────────────────────────────────────────────┘
-```
+**Figure 1.** A schedule that the Event Planner agent generated from a short brief.
 
-## Core Components
+## Overview
+
+Planning an event means many small decisions about dates, tasks, budgets and suppliers, and agency staff need trustworthy answers fast. PlanZ is a product of Vitex Software. Khang Tran led its AI backend, which is built with LangGraph. This repository is an early public version of that backend. It has four parts. An Event Suggester asks for missing details and proposes events. An Event Planner writes the tasks, timeline and budget. An Event Database agent answers questions about stored events with SQL. Utility tools sort budgets, find task dependencies and write reports.
+
+The production PlanZ is not open source. It handled hundreds of requests a day, and agent failures fell from about 15% to about 5% (an estimate from monitoring) after tracing in LangSmith, structured outputs and retries. These numbers come from the production system. This early version uses MySQL or MariaDB.
+
+## System architecture
+
+Specialized agents handle the different parts of event planning, and one FastAPI service exposes them.
+
+<img src="assets/planz-agents.svg" width="100%" alt="Animated sketch of the three agents: the Event Suggester classifies a request and suggests options, the Event Planner checks the budget, writes the schedule and sums up the event, and the Event Database classifies a question, writes and runs SQL, and answers in words."/>
+
+**Figure 2.** The three agents in this repo and the path each request takes.
+
+## Core components
 
 ### 1. Event Suggester
 Analyzes user requirements and suggests appropriate event types and details.
 
-**Main Features:**
+**Main features:**
 - Classifies user queries as general or event-related
 - Extracts event requirements (budget, guests, theme, etc.)
 - Generates event suggestions for unspecified details
@@ -41,7 +37,7 @@ Analyzes user requirements and suggests appropriate event types and details.
 ### 2. Event Planner
 Creates detailed event schedules with tasks, timelines, and budgets.
 
-**Main Features:**
+**Main features:**
 - Generates task schedules for before, during, and after the event
 - Recommends budgets based on event details
 - Updates existing schedules with additional information
@@ -52,25 +48,25 @@ Creates detailed event schedules with tasks, timelines, and budgets.
 ### 3. Event Database
 A SQL-powered chatbot that answers questions about events stored in the database.
 
-**Main Features:**
+**Main features:**
 - Classifies question types (general, budget, task, milestone, non-project)
 - Generates and executes SQL queries based on user questions
 - Provides natural language answers based on query results
-- Handles error cases and provides clarifications when needed
+- Asks for clarification when a question is unclear
 
 ![img.png](assets/database.png)
 
 ### 4. Utility Tools
 Specialized tools for specific event planning tasks:
 
-- **Budget Categorizer**: Assigns budget categories to tasks
-- **Dependency Detector**: Identifies dependencies between tasks
-- **Description Generator**: Creates detailed task descriptions
-- **Weekly Reporter**: Generates progress reports for projects
+- **Budget categorizer**: Assigns budget categories to tasks
+- **Dependency detector**: Identifies dependencies between tasks
+- **Description generator**: Creates detailed task descriptions
+- **Weekly reporter**: Generates progress reports for projects
 
-## API Endpoints
+## API endpoints
 
-The system exposes the following FastAPI endpoints:
+The service exposes these FastAPI endpoints:
 
 | Method | Endpoint           | Description                                         |
 |--------|--------------------|-----------------------------------------------------|
@@ -84,33 +80,30 @@ The system exposes the following FastAPI endpoints:
 | POST   | `/budget_category` | Categorizes tasks into budget categories            |
 
 
-## Folder Structure
+## Folder structure
 
 ```
 planz-multi-agent/
-├── app.py                      # Main FastAPI application
-├── modules/
-│   ├── routers/               # API route definitions
-│   │   ├── models.py          # Expected input format
-│   │   ├── chat_router.py     # Include /chat and /report APIs
-│   │   └── trial_router.py    # Include /try, /schedule and /description, /dependency, /budget_category APIs
-│   └── services/
-│       ├── common/   # Shared utilities to merge examler for few-shot learning
-│       ├── chain/    # Summarize agents
-│       ├── graphs/
-│       │   ├── event_database/   # Database query agent
-│       │   ├── event_schedule/   # Schedule planning agent
-│       │   └── event_suggestion/ # Event suggestion agent
-│       └── tools/
-│           ├── budget_category/  # Budget categorization
-│           ├── dependency/       # Task dependency detection
-│           ├── task_description/ # Task description generation
-│           └── weekly_report/    # Weekly report generation
-├── utils/                     # Utility functions
-│   ├── config.py              # Configuration management
-│   ├── config.yml             # Configuration file
-│   └── settings.py            # Application settings
-└── requirements.txt           # Python dependencies
+  app.py                       # Main FastAPI application
+  modules/
+    routers/                   # API route definitions
+      models.py                # Expected input format
+      chat_router.py           # /chat and /report
+      trial_router.py          # /try, /schedule, /description, /dependency, /budget_category
+    services/
+      common/                  # Shared helpers, including few-shot example merging
+      chain/                   # Summary chains
+      graphs/
+        event_database/        # Database query agent
+        event_schedule/        # Schedule planning agent
+        event_suggestion/      # Event suggestion agent
+      tools/
+        budget_category/       # Budget categorization
+        dependency/            # Task dependency detection
+        task_description/      # Task description generation
+        weekly_reporter.py     # Weekly report generation
+  utils/                       # Config and settings
+  requirements.txt             # Python dependencies
 ```
 
 ## Requirements
@@ -120,7 +113,7 @@ planz-multi-agent/
 - MySQL database
 - Dependencies listed in requirements.txt
 
-## Environment Variables
+## Environment variables
 
 The following environment variables are required:
 - `OPENAI_API_KEY`: Your OpenAI API key
@@ -130,7 +123,7 @@ The following environment variables are required:
 - `PLANZ_DATABASE`: Database name
 - `PLANZ_PASSWORD`: Database password
 
-## Getting Started
+## Getting started
 
 1. Clone the repository
 2. Install dependencies with `pip install -r requirements.txt`
@@ -146,19 +139,19 @@ docker build -t planz-multi-agent .
 docker run -p 8000:8000 planz-multi-agent
 ```
 
-## API Examples
+## API examples
 
 1. **Event Suggestion**:
    ```python
    response = client.post("/try", json={
        "conversation_id": "user123",
-       "message": "Plan a baby shower to celebrate the upcoming birth of a baby, expected attendance of 20-40 guests. The event will take place at home on march 25, 2025 plasting a few hours"
+       "message": "Plan a baby shower to celebrate the upcoming birth of a baby, expected attendance of 20-40 guests. The event will take place at home on march 25, 2025 lasting a few hours"
    })
    ```
 
 2. **Event Schedule Generation**:
    ```python
-   response = client.post("//schedule", json={
+   response = client.post("/schedule", json={
        "conversation_id": "user123",
        "message":  "{\"What is the purpose of your event?\": \"Birthday party\", \"When do you need the event to be organized by?\": \"April 25, 2025\", \"Preferred time\": \"Evening\", \"Where would you like to hold the event?\": \"Outdoor venue\", \"What is the anticipated attendance? \": 20, \"What is your budget for the event?\": \"$500\", \"Do you have a theme or decor in mind?\": \"Classic white\", \"What kind of activities or entertainment are you planning?\": \"Live music\"}"
    })
