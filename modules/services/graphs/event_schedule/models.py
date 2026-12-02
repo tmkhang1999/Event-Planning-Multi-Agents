@@ -55,6 +55,7 @@ class ScheduleState(TypedDict):
     new_budget: str | None
     budget_check: Dict[str, Any] | None
     budget_fit: Dict[str, Any] | None
+    schedule_check: Dict[str, Any] | None
     date_info: Dict[str, Any] | None
     edit_problems: List[str] | None
     before_event_day: List[List[str]]

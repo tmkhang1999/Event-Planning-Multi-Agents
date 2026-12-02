@@ -300,18 +300,24 @@ class ScriptedLLM:
 
 def test_schedule_graph_runs_the_budget_loop(planner):
     from modules.services.budget_fit import BudgetRevision, RevisionEdit
+    from modules.services.schedule_checks import ScheduleFix, ScheduleFixEdit
     from conftest import import_graph_module
     m = import_graph_module("modules.services.graphs.event_schedule.models")
     planner.llm = ScriptedLLM({
         "EventBudget": [m.EventBudget(new_budget=None, original_budget="30tr", currency="VND")],
         "ScheduleTables": [m.ScheduleTables(**_tables())],
+        "ScheduleFix": [ScheduleFix(edits=[ScheduleFixEdit(
+            operation="insert", table="after_event_day", row_index=-1,
+            new_values=["Tra do thue", "1", "1 ngay sau", "0"], reason="empty table")])],
         "BudgetRevision": [BudgetRevision(edits=[RevisionEdit(
             operation="update", table="before_event_day", row_index=2,
             new_values=["An uong", "10", "2 tuan truoc", "15000000"], reason="menu re hon")])],
         "EventSummary": [m.EventSummary(category="Social", command="ok")],
     })
     out = planner.execute_workflow("c1", {"purpose": "tiec", "budget": "30tr"})
-    assert planner.llm.calls == ["EventBudget", "ScheduleTables", "BudgetRevision", "EventSummary"]
+    assert planner.llm.calls == ["EventBudget", "ScheduleTables", "ScheduleFix", "BudgetRevision", "EventSummary"]
+    assert out["Schedule check"]["status"] == "fixed_after_revision" and out["Schedule check"]["issues"] == []
+    assert out["After the event day"][1][0] == "Tra do thue"
     assert out["Budget fit"]["status"] == "within_after_revision"
     assert out["Budget check"]["status"] == "within_budget"
     assert out["Before the event day"][2][3] == "15000000"
@@ -325,16 +331,21 @@ def test_schedule_graph_runs_the_budget_loop(planner):
     planner.planner_workflow = planner._create_workflow()
     out = planner.execute_workflow("c1", {"Additional information": "MC 9tr"})
     assert out["Budget fit"] is None and out["Budget check"]["status"] == "over_budget"
+    assert out["Schedule check"]["status"] == "ok"  # user edits are checked, not revised
 
 
 def test_schedule_graph_leaves_traces(planner):
     from modules.services.budget_fit import BudgetRevision, RevisionEdit
+    from modules.services.schedule_checks import CHECKS, ScheduleFix, ScheduleFixEdit
     from modules.services.trace_store import default_store
     from conftest import import_graph_module
     m = import_graph_module("modules.services.graphs.event_schedule.models")
     planner.llm = ScriptedLLM({
         "EventBudget": [m.EventBudget(new_budget=None, original_budget="30tr", currency="VND")],
         "ScheduleTables": [m.ScheduleTables(**_tables())],
+        "ScheduleFix": [ScheduleFix(edits=[ScheduleFixEdit(
+            operation="insert", table="after_event_day", row_index=-1,
+            new_values=["Tra do thue", "1", "1 ngay sau", "0"], reason="empty table")])],
         "BudgetRevision": [BudgetRevision(edits=[RevisionEdit(
             operation="update", table="before_event_day", row_index=2,
             new_values=["An uong", "10", "2 tuan truoc", "15000000"], reason="r")])],
@@ -342,9 +353,8 @@ def test_schedule_graph_leaves_traces(planner):
     })
     planner.execute_workflow("conv-t", {"purpose": "tiec", "budget": "30tr"})
     traces = {t["step"]: t for t in default_store().list(workflow="schedule")}
-    assert set(traces) == {"budget_advice", "generate", "budget_revise", "summary"}
+    assert set(traces) == {"budget_advice", "generate", "check_revise", "budget_revise", "summary"}
     assert all(t["subject_id"] == "conv-t" for t in traces.values())
     gen = {c["name"]: c["passed"] for c in traces["generate"]["checks"]}
-    # after_event_day is empty; day-of tasks count as offset 0, so every deadline reads.
-    assert gen == {"tables_have_tasks": False, "cells_parse": True, "deadlines_parse": True,
-                   "within_budget": False}
+    # after_event_day is empty; everything else passes; the budget is over.
+    assert gen == {**{c: c != "empty_table" for c in CHECKS}, "within_budget": False}

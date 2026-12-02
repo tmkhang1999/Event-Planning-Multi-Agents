@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime
+from datetime import date, datetime
 
 from langchain.chains import LLMChain
 from langchain.prompts import ChatPromptTemplate, SystemMessagePromptTemplate, HumanMessagePromptTemplate
@@ -13,6 +13,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from modules.services.budget_fit import fit_schedule_to_budget, llm_reviser
 from modules.services.common import create_few_shot_prompt_template, create_example_selector
+from modules.services.schedule_checks import CHECKS, fix_schedule, llm_fix_reviser, run_checks
 from modules.services.schedule_ops import TABLE_NAMES, apply_updates, recompute_totals, budget_check, find_budget_text, \
     resolve_event_date, attach_due_dates
 from modules.services.state_store import make_checkpointer
@@ -29,6 +30,11 @@ EVENT_SCHEDULE_PROMPT_TEMPLATE = create_few_shot_prompt_template(
     "\nExtracted event details: {input}\nAI:",
     ["input"]
 )
+
+
+def _event_date(state) -> date | None:
+    iso = (state.get("date_info") or {}).get("date")
+    return date.fromisoformat(iso) if iso else None
 
 
 class PlanNotFoundError(ValueError):
@@ -58,6 +64,7 @@ class EventPlanner:
         workflow.add_node("recommend_new_budget", self.recommend_new_budget)
         workflow.add_node("summarize_event", self.summarize_event)
         workflow.add_node("generate_schedules", self.generate_schedules)
+        workflow.add_node("check_schedule", self.check_schedule)
         workflow.add_node("fit_budget", self.fit_budget)
 
         # Set the entry point
@@ -81,7 +88,8 @@ class EventPlanner:
         workflow.add_edge("apply_table_updates", END)
 
         workflow.add_edge("recommend_new_budget", "generate_schedules")
-        workflow.add_edge("generate_schedules", "fit_budget")
+        workflow.add_edge("generate_schedules", "check_schedule")
+        workflow.add_edge("check_schedule", "fit_budget")
         workflow.add_edge("fit_budget", "summarize_event")
         workflow.add_edge("summarize_event", END)
 
@@ -139,6 +147,10 @@ class EventPlanner:
         state["edit_problems"] = (state.get("edit_problems") or []) + problems
         state["budget_check"] = budget_check(state.get("original_budget"), tables)
         state["budget_fit"] = None  # the revise loop runs on generated plans only; user edits are kept as given
+        issues = run_checks(tables, event_date=_event_date(state))
+        state["schedule_check"] = {"status": "issues_left" if issues else "ok", "issues": issues,
+                                   "code_fixes": [], "rounds": [], "problems": [],
+                                   "message": "Checked only; edits from the user are not revised."}
         # Clear the edit so the next full plan request in this conversation is not routed as an edit.
         state["additional_info"] = None
         state["parsed_table_updates"] = []
@@ -198,14 +210,25 @@ class EventPlanner:
             tables = {name: state[name] for name in TABLE_NAMES}
             state["budget_check"] = budget_check(user_budget, tables)
             state["edit_problems"] = problems
-            unread = [r["task"] for rows in attach_due_dates(tables, None).values() for r in rows
-                      if r["offset_days"] is None]
-            span.check("tables_have_tasks", not empty, ", ".join(empty) or None)
-            span.check("cells_parse", not cell_problems, "; ".join(cell_problems) or None)
-            span.check("deadlines_parse", not unread, ", ".join(unread) or None)
+            issues = run_checks(tables, event_date=_event_date(state))
+            for check in CHECKS:
+                found = [i["detail"] for i in issues if i["check"] == check]
+                span.check(check, not found, "; ".join(found) or None)
             if user_budget:
                 span.check("within_budget", state["budget_check"]["status"] == "within_budget",
                            state["budget_check"]["note"])
+        return state
+
+    def check_schedule(self, state: ScheduleState) -> ScheduleState:
+        """Code fixes, then send what is still wrong back to the model for a few rounds."""
+        tables, report = fix_schedule({name: state[name] for name in TABLE_NAMES}, llm_fix_reviser(self.llm),
+                                      event_date=_event_date(state), trace_subject=state.get("conversation_id"))
+        for name in TABLE_NAMES:
+            state[name] = tables[name]
+        state["schedule_check"] = report
+        if report["status"] != "ok" or report["code_fixes"]:
+            state["edit_problems"] = (state.get("edit_problems") or []) + report["code_fixes"] + \
+                [report["message"]] + report["problems"]
         return state
 
     def fit_budget(self, state: ScheduleState) -> ScheduleState:
@@ -217,6 +240,14 @@ class EventPlanner:
             state[name] = tables[name]
         state["budget_check"] = report["budget_check"]
         state["budget_fit"] = report
+        if report["changes"]:
+            # Budget cuts can break what the check step fixed; report it, do not loop again.
+            check = state.get("schedule_check") or {}
+            issues = run_checks(tables, event_date=_event_date(state))
+            if issues:
+                check.update(status="issues_left", issues=issues,
+                             message=f"{len(issues)} issue(s) appeared after the budget changes.")
+                state["schedule_check"] = check
         if report["status"] in ("within_after_revision", "over_after_revision"):
             state["edit_problems"] = (state.get("edit_problems") or []) + [report["message"]] + report["problems"]
         return state
@@ -265,6 +296,8 @@ class EventPlanner:
             "Budget check": ans.get("budget_check"),
             # Rounds, changed lines, implausible cuts and, when still over, the lines to consider cutting.
             "Budget fit": ans.get("budget_fit"),
+            # Code fixes, revision rounds and any issue still left (unreadable deadline, task already due, ...).
+            "Schedule check": ans.get("schedule_check"),
             # Absolute dates computed in code; when the event date is unclear, pick one of "Event date" candidates.
             "Event date": ans.get("date_info"),
             "Due dates": attach_due_dates({name: ans[name] for name in TABLE_NAMES},

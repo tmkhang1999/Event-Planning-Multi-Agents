@@ -72,6 +72,7 @@ The LLM drafts; plain code checks anything that involves numbers or state.
 
 - **Amounts and durations** such as `15tr`, `1tr5`, `2.000.000d`, `800k`, `15-20tr`, `8 gio` and `1h30` are read by `utils/vn_parsing.py`. Totals are recomputed in code, and a cell that cannot be read is listed in `Notes` instead of failing the request.
 - **Budget**: the user's budget is never replaced. The model may add an estimate as advice, and `/schedule` returns a `Budget check` (planned total, difference, `within_budget` / `over_budget`) computed in code. A range budget is checked against its upper bound.
+- **Schedule checks**: before the budget loop, code checks every generated schedule: empty tables, costs and efforts that are not numbers, deadlines that cannot be read or sit on the wrong side of the event, tasks already due (when the event date is known) and duplicate tasks. Code fixes what needs no judgement (exact duplicate rows, rows out of date order). The rest goes back to the model with the exact issues and the formats code can read, for up to `PLANZ_CHECK_ROUNDS` rounds (default 2, max 5); a round is kept only if it leaves fewer issues. Anything left is listed under `Schedule check` in the response. User edits are checked but not revised.
 - **Budget loop**: when a generated schedule is over budget, the model gets the exact overage and every costed line (largest first) and returns edits that may only lower or remove lines. Code applies them and re-totals; a round that does not lower the total is discarded. After `PLANZ_BUDGET_ROUNDS` rounds (default 2, max 5) a plan still over budget is left as is, and `Budget fit` lists the largest lines to consider cutting; nothing is cut automatically. Cuts of 70% or more on one line are flagged as possibly unrealistic. User edits are never revised.
 - **Edits** are typed `update`, `insert` or `delete` operations on numbered rows. `insert` at `-1` appends a task. The header and Total rows are protected. Editing a conversation with no saved plan returns HTTP 409.
 - **Multi-turn intake**: `/try` merges each turn into the details from earlier turns of the same `conversation_id`.
@@ -140,7 +141,7 @@ Request formats for every endpoint are in `modules/routers/models.py`.
 
 ## Traces and error analysis
 
-Every model step (intake classify / extract / suggest, schedule budget advice / generate / budget revise / summary / edit, command bar, questions) writes one row to a `traces` table: workflow, step, model, a hash of the prompt, input, output, code checks (for example `deadlines_parse`, `within_budget`, `understood`), latency and errors. Command-bar traces also get the user's outcome: `confirmed`, `rejected`, `stale` or `failed`.
+Every model step (intake classify / extract / suggest, schedule budget advice / generate / check revise / budget revise / summary / edit, command bar, questions) writes one row to a `traces` table: workflow, step, model, a hash of the prompt, input, output, code checks (for example `deadlines_parse`, `within_budget`, `understood`), latency and errors. Command-bar traces also get the user's outcome: `confirmed`, `rejected`, `stale` or `failed`.
 
 The table lives in `PLANZ_TRACE_DB` (default: the state DB). `PLANZ_TRACES=off` stops recording; if SQLite cannot be opened, recording turns itself off and `/traces` says why. Traces contain user text and event data: keep the file private and do not commit it.
 
@@ -175,6 +176,7 @@ modules/
     common.py             # shared helpers, few-shot example merging
     schedule_ops.py       # totals, typed edits, budget check and due dates, in plain code
     budget_fit.py         # budget floor from template prices, revise loop for over-budget schedules
+    schedule_checks.py    # schedule checks, code-only fixes, revise loop for the rest
     trace_store.py        # one row per model step, checks, user outcomes, review labels
     state_store.py        # SQLite checkpointer, /try intake store and event store
     event_model.py        # event, sub-events, tasks, money lines, vendors, people
