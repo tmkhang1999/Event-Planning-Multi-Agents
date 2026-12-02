@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Literal
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, ValidationError
 
+from modules.services.budget_fit import check_budget_floor
 from modules.services.command_bar import interpret
 from modules.services.event_model import ActivityEntry, new_id
 from modules.services.event_ops import OpError, apply_ops
@@ -45,6 +46,14 @@ class CreateEventRequest(BaseModel):
     budget: str | None = None  # kept as the user wrote it ("15-20tr"); parsed in code
     workspace_id: str = "default"
     sub_events: List[str] | None = None  # None = template defaults
+    accept_low_budget: bool = False  # create anyway when the budget is below the template's floor
+
+
+class BudgetCheckRequest(BaseModel):
+    template_id: str
+    guests: int | None = None
+    budget: str | None = None
+    sub_events: List[str] | None = None
 
 
 class ShiftDateRequest(BaseModel):
@@ -103,16 +112,33 @@ def thoi_noi_dates(data: BirthDateRequest):
     return {"data": first_birthday_options(data.birth_date)}
 
 
+@plan_router.post("/budget/check")
+def budget_floor(data: BudgetCheckRequest):
+    """Before planning: is the budget at least what the template's sourced prices allow?"""
+    try:
+        return {"data": check_budget_floor(data.template_id, guests=data.guests, budget_text=data.budget,
+                                           sub_events=data.sub_events)}
+    except TemplateError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
 @plan_router.post("/events", status_code=status.HTTP_201_CREATED)
 def create_event(data: CreateEventRequest):
+    """A budget below the floor is refused with the numbers and options, unless accept_low_budget is set."""
     try:
+        floor = check_budget_floor(data.template_id, guests=data.guests, budget_text=data.budget,
+                                   sub_events=data.sub_events)
+        if floor["status"] == "too_low" and not data.accept_low_budget:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=floor)
         event = build_event(data.template_id, data.date, title=data.title, guests=data.guests,
                             budget_text=data.budget, workspace_id=data.workspace_id,
                             date_read_as=data.date_read_as, sub_events=data.sub_events)
     except TemplateError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    if floor["status"] == "too_low":
+        event.warnings.insert(0, floor["message"] + " Nguoi dung van chon lap ke hoach.")
     event_store.save(event)
-    return _event_response(event)
+    return _event_response(event, budget_floor=floor)
 
 
 @plan_router.get("/events/{event_id}")

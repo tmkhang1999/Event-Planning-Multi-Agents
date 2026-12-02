@@ -11,6 +11,7 @@ from langchain_openai import OpenAIEmbeddings
 from langgraph.graph import StateGraph, END, START
 from langgraph.graph.state import CompiledStateGraph
 
+from modules.services.budget_fit import fit_schedule_to_budget, llm_reviser
 from modules.services.common import create_few_shot_prompt_template, create_example_selector
 from modules.services.schedule_ops import TABLE_NAMES, apply_updates, recompute_totals, budget_check, find_budget_text, \
     resolve_event_date, attach_due_dates
@@ -56,6 +57,7 @@ class EventPlanner:
         workflow.add_node("recommend_new_budget", self.recommend_new_budget)
         workflow.add_node("summarize_event", self.summarize_event)
         workflow.add_node("generate_schedules", self.generate_schedules)
+        workflow.add_node("fit_budget", self.fit_budget)
 
         # Set the entry point
         def determine_entry_point(state: ScheduleState):
@@ -78,7 +80,8 @@ class EventPlanner:
         workflow.add_edge("apply_table_updates", END)
 
         workflow.add_edge("recommend_new_budget", "generate_schedules")
-        workflow.add_edge("generate_schedules", "summarize_event")
+        workflow.add_edge("generate_schedules", "fit_budget")
+        workflow.add_edge("fit_budget", "summarize_event")
         workflow.add_edge("summarize_event", END)
 
         return workflow.compile(checkpointer=self.memory_saver)
@@ -129,6 +132,7 @@ class EventPlanner:
             state[name] = tables[name]
         state["edit_problems"] = (state.get("edit_problems") or []) + problems
         state["budget_check"] = budget_check(state.get("original_budget"), tables)
+        state["budget_fit"] = None  # the revise loop runs on generated plans only; user edits are kept as given
         # Clear the edit so the next full plan request in this conversation is not routed as an edit.
         state["additional_info"] = None
         state["parsed_table_updates"] = []
@@ -182,6 +186,18 @@ class EventPlanner:
         state["edit_problems"] = problems
         return state
 
+    def fit_budget(self, state: ScheduleState) -> ScheduleState:
+        """Over budget: send the exact overage back to the model for a few rounds; totals stay in code."""
+        tables, report = fit_schedule_to_budget({name: state[name] for name in TABLE_NAMES},
+                                                find_budget_text(state["event_details"]), llm_reviser(self.llm))
+        for name in TABLE_NAMES:
+            state[name] = tables[name]
+        state["budget_check"] = report["budget_check"]
+        state["budget_fit"] = report
+        if report["status"] in ("within_after_revision", "over_after_revision"):
+            state["edit_problems"] = (state.get("edit_problems") or []) + [report["message"]] + report["problems"]
+        return state
+
     def summarize_event(self, state: ScheduleState) -> ScheduleState:
         prompt = ChatPromptTemplate.from_messages([
             SystemMessagePromptTemplate.from_template(EVENT_SUMMARY_PROMPT),
@@ -220,6 +236,8 @@ class EventPlanner:
             "On the event day": ans["on_event_day"],
             "After the event day": ans["after_event_day"],
             "Budget check": ans.get("budget_check"),
+            # Rounds, changed lines, implausible cuts and, when still over, the lines to consider cutting.
+            "Budget fit": ans.get("budget_fit"),
             # Absolute dates computed in code; when the event date is unclear, pick one of "Event date" candidates.
             "Event date": ans.get("date_info"),
             "Due dates": attach_due_dates({name: ans[name] for name in TABLE_NAMES},

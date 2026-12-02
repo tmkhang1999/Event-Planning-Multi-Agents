@@ -72,6 +72,7 @@ The LLM drafts; plain code checks anything that involves numbers or state.
 
 - **Amounts and durations** such as `15tr`, `1tr5`, `2.000.000d`, `800k`, `15-20tr`, `8 gio` and `1h30` are read by `utils/vn_parsing.py`. Totals are recomputed in code, and a cell that cannot be read is listed in `Notes` instead of failing the request.
 - **Budget**: the user's budget is never replaced. The model may add an estimate as advice, and `/schedule` returns a `Budget check` (planned total, difference, `within_budget` / `over_budget`) computed in code. A range budget is checked against its upper bound.
+- **Budget loop**: when a generated schedule is over budget, the model gets the exact overage and every costed line (largest first) and returns edits that may only lower or remove lines. Code applies them and re-totals; a round that does not lower the total is discarded. After `PLANZ_BUDGET_ROUNDS` rounds (default 2, max 5) a plan still over budget is left as is, and `Budget fit` lists the largest lines to consider cutting; nothing is cut automatically. Cuts of 70% or more on one line are flagged as possibly unrealistic. User edits are never revised.
 - **Edits** are typed `update`, `insert` or `delete` operations on numbered rows. `insert` at `-1` appends a task. The header and Total rows are protected. Editing a conversation with no saved plan returns HTTP 409.
 - **Multi-turn intake**: `/try` merges each turn into the details from earlier turns of the same `conversation_id`.
 - **Tone**: funerals, death anniversaries (dam gio) and similar topics are detected in code, with or without diacritics, and get a calm, respectful prompt instead of the default witty one.
@@ -84,8 +85,9 @@ Templates in `templates/` hold the structure of an event type: sub-events, tasks
 Flow:
 
 1. `POST /dates/parse` with the user's words (`"ngay 14 thang 11 am lich"`) returns solar/lunar candidates; the user picks one. For a thoi noi, `POST /dates/thoi-noi` with the birth date lists the solar and lunar first birthday and the earlier dates some families use.
-2. `POST /events` with `template_id`, the chosen `date`, `guests`, `budget` (as written, e.g. `"15-20tr"`) and optional `sub_events` creates the plan. Every task and payment gets an absolute date; tasks or payments already due, a budget below per-guest costs, and an unreviewed template come back as `warnings`.
-3. `POST /events/{id}/shift-date` moves the event. Open tasks and unpaid payments move with it; done tasks and dates a person pinned stay put. The response lists the changes and the vendors to call.
+2. `POST /budget/check` with `template_id`, `guests`, `budget` and optional `sub_events` compares the budget with a floor: the low end of each sourced per-guest price times guests, plus fixed amounts. Lines priced only as a share of the budget have no reference price and are listed as not covered, so the real minimum is higher. Below the floor it returns the shortfall and options: the most guests that fit, optional sub-events to drop, or the budget to reach.
+3. `POST /events` with `template_id`, the chosen `date`, `guests`, `budget` (as written, e.g. `"15-20tr"`) and optional `sub_events` creates the plan. Every task and payment gets an absolute date; tasks or payments already due, a budget below per-guest costs, and an unreviewed template come back as `warnings`. A budget below the floor is refused with the same numbers and options (400) unless the request sets `"accept_low_budget": true`.
+4. `POST /events/{id}/shift-date` moves the event. Open tasks and unpaid payments move with it; done tasks and dates a person pinned stay put. The response lists the changes and the vendors to call.
 
 ## Command bar and questions
 
@@ -159,6 +161,7 @@ modules/
     chain/                # summary chains
     common.py             # shared helpers, few-shot example merging
     schedule_ops.py       # totals, typed edits, budget check and due dates, in plain code
+    budget_fit.py         # budget floor from template prices, revise loop for over-budget schedules
     state_store.py        # SQLite checkpointer, /try intake store and event store
     event_model.py        # event, sub-events, tasks, money lines, vendors, people
     template_planner.py   # template loading, plan building, date shift, thoi noi date options

@@ -169,6 +169,16 @@ def _money_lines(template: Template, guests: int | None, budget_limit: float | N
     return result
 
 
+def chosen_sub_events(template: Template, sub_events: List[str] | None) -> List[TemplateSubEvent]:
+    """Required sub-events plus the optional ones picked (None = template defaults)."""
+    if sub_events is not None:
+        unknown = set(sub_events) - {s.key for s in template.sub_events}
+        if unknown:
+            raise TemplateError(f"Unknown sub-events {sorted(unknown)} for template '{template.id}'")
+    return [s for s in template.sub_events
+            if (not s.optional) or (s.key in sub_events if sub_events is not None else s.default_on)]
+
+
 def build_event(template_id: str, event_date: date, *, title: str | None = None, guests: int | None = None,
                 budget_text: str | None = None, workspace_id: str = "default", date_read_as: str = "solar",
                 sub_events: List[str] | None = None, today: date | None = None,
@@ -180,12 +190,7 @@ def build_event(template_id: str, event_date: date, *, title: str | None = None,
     if not template.reviewed:
         warnings.append(f"Template '{template.id}' v{template.version} is a draft and has not been reviewed yet.")
 
-    chosen = [s for s in template.sub_events
-              if (not s.optional) or (s.key in sub_events if sub_events is not None else s.default_on)]
-    if sub_events is not None:
-        unknown = set(sub_events) - {s.key for s in template.sub_events}
-        if unknown:
-            raise TemplateError(f"Unknown sub-events {sorted(unknown)} for template '{template.id}'")
+    chosen = chosen_sub_events(template, sub_events)
     chosen_keys = {s.key for s in chosen}
     subs = [SubEvent(key=s.key, name=s.name, offset_days=s.offset_days, date=_add(event_date, s.offset_days))
             for s in chosen]
