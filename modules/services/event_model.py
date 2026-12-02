@@ -78,6 +78,14 @@ class Person(BaseModel):
     contact: str | None = None
 
 
+class ActivityEntry(BaseModel):
+    at: datetime = Field(default_factory=datetime.now)
+    actor: str | None = None
+    source: Literal["user", "command", "template", "system"] = "user"
+    text: str  # what the person typed or did
+    changes: List[str] = Field(default_factory=list)  # what was applied, in plain words
+
+
 class Event(BaseModel):
     id: str = Field(default_factory=new_id)
     workspace_id: str = "default"
@@ -100,5 +108,7 @@ class Event(BaseModel):
     vendors: List[Vendor] = Field(default_factory=list)
     people: List[Person] = Field(default_factory=list)
     warnings: List[str] = Field(default_factory=list)
+    activity: List[ActivityEntry] = Field(default_factory=list)
+    version: int = 1  # bumped on every write; a stale proposal is refused
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime = Field(default_factory=datetime.now)

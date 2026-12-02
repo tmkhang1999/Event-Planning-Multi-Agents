@@ -1,16 +1,22 @@
-"""Template-first planning: dates, templates and events. Plain code, no LLM calls.
+"""Template-first planning and tracking: dates, templates, events, the command bar and questions.
 
 Flow: parse the user's date text into candidates -> the user picks one -> create the event from a
-template -> track it; a date change goes through /shift-date so every due date moves together.
+template -> track it. Writes come from the UI (/ops, applied at once) or the command bar (/commands,
+proposed, then confirmed). Rules and typed queries run in code; the LLM is only a fallback for text
+they miss, and it sees one event at a time.
 """
 import logging
 from datetime import date
-from typing import List, Literal
+from typing import Any, Dict, List, Literal
 
 from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
-from modules.services.state_store import EventStore
+from modules.services.command_bar import interpret
+from modules.services.event_model import ActivityEntry, new_id
+from modules.services.event_ops import OpError, apply_ops
+from modules.services.event_queries import ask, looks_like_question, typed_answer
+from modules.services.state_store import EventStore, ProposalStore
 from modules.services.template_planner import (TemplateError, build_event, event_summary, first_birthday_options,
                                                load_templates, shift_event_date)
 from utils.vn_dates import parse_event_dates
@@ -18,6 +24,7 @@ from utils.vn_dates import parse_event_dates
 logger = logging.getLogger(__name__)
 plan_router = APIRouter()
 event_store = EventStore()
+proposal_store = ProposalStore()
 
 
 class DateParseRequest(BaseModel):
@@ -42,6 +49,28 @@ class CreateEventRequest(BaseModel):
 
 class ShiftDateRequest(BaseModel):
     new_date: date
+    actor: str | None = None
+
+
+class CommandRequest(BaseModel):
+    text: str
+    actor: str | None = None
+    today: date | None = None
+
+
+class AskRequest(BaseModel):
+    question: str
+    today: date | None = None
+
+
+class OpsRequest(BaseModel):
+    ops: List[Dict[str, Any]]
+    text: str | None = None  # what the user did, for the activity log
+    actor: str | None = None
+
+
+class ConfirmRequest(BaseModel):
+    actor: str | None = None
 
 
 def _event_response(event, **extra) -> dict:
@@ -101,6 +130,79 @@ def list_events(workspace_id: str):
 def shift_date(event_id: str, data: ShiftDateRequest):
     event = _load_or_404(event_id)
     result = shift_event_date(event, data.new_date)
+    event.version += 1
+    event.activity.append(ActivityEntry(actor=data.actor, source="user", text=result["note"],
+                                        changes=[f"{c['title']}: {c['old']} -> {c['new']}" for c in result["changes"]]))
     event_store.save(result["event"])
     return _event_response(result["event"], changes=result["changes"],
                            vendors_to_call=result["vendors_to_call"], note=result["note"])
+
+
+@plan_router.post("/events/{event_id}/ops")
+def apply_event_ops(event_id: str, data: OpsRequest):
+    """Direct typed writes from the UI (tick a task, edit an amount). The click is the confirmation."""
+    event = _load_or_404(event_id)
+    try:
+        event, changes = apply_ops(event, data.ops, text=data.text or "UI edit", actor=data.actor, source="user")
+    except ValidationError as e:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=e.errors(include_url=False))
+    except OpError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    event_store.save(event)
+    return _event_response(event, changes=changes)
+
+
+@plan_router.post("/events/{event_id}/ask")
+def ask_event(event_id: str, data: AskRequest):
+    return {"data": ask(_load_or_404(event_id), data.question, today=data.today)}
+
+
+@plan_router.post("/events/{event_id}/commands")
+def command(event_id: str, data: CommandRequest):
+    """One box for updates and questions. Updates come back as proposals; nothing is saved until confirmed."""
+    event = _load_or_404(event_id)
+    today = data.today or date.today()
+    if looks_like_question(data.text) and (data.text.strip().endswith("?") or typed_answer(event, data.text, today)):
+        return {"status": "answer", **ask(event, data.text, today=today)}
+
+    result = interpret(event, data.text, today=today)
+    if result["status"] == "not_understood" and looks_like_question(data.text):
+        return {"status": "answer", **ask(event, data.text, today=today)}
+    for option in result["options"]:
+        option["proposal_id"] = new_id()
+        proposal_store.add(option["proposal_id"], event.id, event.version, data.text, option)
+    return result
+
+
+@plan_router.post("/events/{event_id}/proposals/{proposal_id}/confirm")
+def confirm_proposal(event_id: str, proposal_id: str, data: ConfirmRequest | None = None):
+    proposal = proposal_store.get(proposal_id)
+    if proposal is None or proposal["event_id"] != event_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"No proposal '{proposal_id}' for this event")
+    if proposal["status"] != "pending":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                            detail=f"Proposal is {proposal['status']}; send the update again.")
+    event = _load_or_404(event_id)
+    if event.version != proposal["event_version"]:
+        proposal_store.set_status(proposal_id, "stale")
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                            detail="The event changed after this proposal was made; send the update again.")
+    try:
+        event, changes = apply_ops(event, proposal["option"]["ops"], text=proposal["text"],
+                                   actor=data.actor if data else None, source="command")
+    except (OpError, ValidationError) as e:
+        proposal_store.set_status(proposal_id, "failed")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e).splitlines()[0])
+    event_store.save(event)
+    proposal_store.set_status(proposal_id, "confirmed")
+    proposal_store.close_siblings(proposal_id, event_id, proposal["text"])
+    return _event_response(event, changes=changes)
+
+
+@plan_router.post("/events/{event_id}/proposals/{proposal_id}/reject")
+def reject_proposal(event_id: str, proposal_id: str):
+    proposal = proposal_store.get(proposal_id)
+    if proposal is None or proposal["event_id"] != event_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"No proposal '{proposal_id}' for this event")
+    proposal_store.set_status(proposal_id, "rejected")
+    return {"status": "rejected"}

@@ -22,6 +22,7 @@ In production, PlanZ handled hundreds of requests a day. After adding LangSmith 
 | Event Planner | Writes tasks for before, during and after the event, with a timeline and budget | `/schedule` |
 | Event Database | Turns a question into SQL, runs it, and answers in plain words; asks back when the question is unclear | `/chat` |
 | Template planner | Builds a plan from a reviewed event-type template, with absolute dates, sub-events and payment dates; no LLM | `/templates`, `/dates/parse`, `/events` |
+| Command bar | Turns "da coc nha hang 10tr" into a change the user confirms, and answers questions about one event | `/events/{id}/commands`, `/events/{id}/ask` |
 | Utility tools | Budget categories, task dependencies, task descriptions, weekly reports | `/budget_category`, `/dependency`, `/description`, `/report` |
 
 ## Example outputs
@@ -86,6 +87,19 @@ Flow:
 2. `POST /events` with `template_id`, the chosen `date`, `guests`, `budget` (as written, e.g. `"15-20tr"`) and optional `sub_events` creates the plan. Every task and payment gets an absolute date; tasks or payments already due, a budget below per-guest costs, and an unreviewed template come back as `warnings`.
 3. `POST /events/{id}/shift-date` moves the event. Open tasks and unpaid payments move with it; done tasks and dates a person pinned stay put. The response lists the changes and the vendors to call.
 
+## Command bar and questions
+
+One text box tracks the event. Writes are never saved until the user confirms them.
+
+- `POST /events/{id}/commands` with `{"text": "da coc nha hang 10tr"}` returns `proposed` (one option), `needs_choice` (several readings, e.g. `doi ngay sang 22/1` as solar or lunar, or two tasks that match), `not_understood`, or `answer` when the text is a question. Each option has a plain-words `preview` and a `proposal_id`.
+- `POST /events/{id}/proposals/{proposal_id}/confirm` applies it; `/reject` drops it. Confirming one option closes the other readings of the same text. A proposal made before the event changed is refused with HTTP 409, so nobody confirms against stale data.
+- `POST /events/{id}/ops` applies typed operations at once, for UI actions such as ticking a task. Operations: `set_task_status`, `assign_task`, `set_task_due`, `add_task`, `remove_task`, `record_payment`, `set_planned_amount`, `add_money_line`, `set_vendor`, `shift_event_date`. A batch is all or nothing, and every write bumps the event `version` and adds an `activity` entry.
+- `POST /events/{id}/ask` answers the frequent questions with typed queries in code: money left, spent, income and contributions, overdue items, what is due today / tomorrow / this week, payments due, progress, tasks of a person. "con bao nhieu?" with no subject gets both money and tasks rather than a guess; questions about several events are pointed to the workspace list.
+
+Rules in `modules/services/command_bar.py` handle the common updates (deposits, payments, contributions, quotes, done, assign, add, remove, date changes) in Vietnamese with or without diacritics, using a small synonym list ("nha hang" finds the catering line). The LLM is a fallback only for text the rules miss: it sees one event's ids, may only name ids that exist, and copies amounts and dates as text for the parsers in `utils/` to read. Every option is dry-run on a copy before it is offered. Without a working OpenAI key the rules and typed queries still work, and the fallback says it is unavailable.
+
+The text-to-SQL agent behind `/chat` still answers questions about PlanZ projects in MySQL; the command bar works on events created from templates.
+
 Events are stored as JSON documents in the same SQLite file as the conversation state (`GET /events/{id}`, `GET /workspaces/{id}/events`). Adding a template means adding a JSON file; a file that fails validation is skipped and logged, never served.
 
 ## Example requests
@@ -124,7 +138,7 @@ Request formats for every endpoint are in `modules/routers/models.py`.
 
 ## Tests
 
-`tests/failure_set.json` collects inputs that broke or misled earlier versions: Vietnamese amounts, effort strings, solar and lunar dates (no year, leap month, day 30 in a 29-day month, ambiguous `15/1`), relative deadlines, edits, budget checks, mourning topics, and multi-turn intake. Add a case for every new bug.
+`tests/failure_set.json` collects inputs that broke or misled earlier versions: Vietnamese amounts, effort strings, solar and lunar dates (no year, leap month, day 30 in a 29-day month, ambiguous `15/1`), relative deadlines, command-bar updates and questions, edits, budget checks, mourning topics, and multi-turn intake. Add a case for every new bug.
 
 ```bash
 pytest tests                                    # deterministic cases, no API key, under a second
@@ -148,6 +162,9 @@ modules/
     state_store.py        # SQLite checkpointer, /try intake store and event store
     event_model.py        # event, sub-events, tasks, money lines, vendors, people
     template_planner.py   # template loading, plan building, date shift, thoi noi date options
+    event_ops.py          # typed writes, validation and the activity log
+    command_bar.py        # text -> proposed ops (rules, then LLM fallback)
+    event_queries.py      # typed queries, scoped LLM fallback for other questions
 templates/                # event-type templates (JSON)
 utils/                    # config.yml, settings, vn_parsing, vn_dates, lunar
 tests/                    # failure set, deterministic tests, opt-in live eval

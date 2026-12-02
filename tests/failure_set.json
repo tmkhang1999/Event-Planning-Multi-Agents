@@ -1,5 +1,5 @@
 {
- "about": "Inputs that broke or misled earlier versions. Deterministic kinds run on every pytest run; kind 'live' runs only with PLANZ_LIVE_EVAL=1 and an OpenAI key. Add a case here for every new bug. Date cases use today = 2026-12-02.",
+ "about": "Inputs that broke or misled earlier versions. Deterministic kinds run on every pytest run; kind 'live' runs only with PLANZ_LIVE_EVAL=1 and an OpenAI key. Add a case here for every new bug. Date cases use today = 2026-12-02. Command and query cases run on wedding_north for 2027-04-18, 250 guests, budget 300tr.",
  "cases": [
   {
    "id": "amt-tr",
@@ -634,6 +634,189 @@
    "kind": "offset",
    "input": "ASAP",
    "expect": null
+  },
+  {
+   "id": "cmd-deposit-vn",
+   "kind": "command",
+   "input": "da coc nha hang 10tr",
+   "status": "proposed",
+   "preview": "Ghi nhan da coc 10.000.000 cho 'Tiec cuoi (an uong)'"
+  },
+  {
+   "id": "cmd-deposit-accents",
+   "kind": "command",
+   "input": "\u0110\u00e3 c\u1ecdc nh\u00e0 h\u00e0ng 10 tri\u1ec7u",
+   "status": "proposed",
+   "preview": "Ghi nhan da coc 10.000.000 cho 'Tiec cuoi (an uong)'"
+  },
+  {
+   "id": "cmd-pay-all-no-amount",
+   "kind": "command",
+   "input": "thanh toan het chup anh",
+   "status": "proposed",
+   "preview": "Ghi nhan da thanh toan het 30.000.000 cho 'Chup anh cuoi va quay phim'"
+  },
+  {
+   "id": "cmd-new-expense",
+   "kind": "command",
+   "input": "da chi 2tr mua hoa cuoi",
+   "status": "proposed",
+   "preview": "Them khoan chi 'Hoa cuoi' 2.000.000 (da tra)"
+  },
+  {
+   "id": "cmd-contribution",
+   "kind": "command",
+   "input": "nha noi gop 20tr",
+   "status": "proposed",
+   "preview": "Them khoan thu 'Nha noi' 20.000.000 (da nhan)"
+  },
+  {
+   "id": "cmd-quote",
+   "kind": "command",
+   "input": "bao gia chup anh 25tr",
+   "status": "proposed",
+   "preview": "Dat so tien du kien cua 'Chup anh cuoi va quay phim' la 25.000.000"
+  },
+  {
+   "id": "cmd-shift-full-date",
+   "kind": "command",
+   "input": "doi ngay sang 25/4/2027",
+   "status": "proposed",
+   "preview": "Doi ngay su kien tu 2027-04-18 sang 2027-04-25"
+  },
+  {
+   "id": "cmd-shift-ambiguous",
+   "kind": "command",
+   "input": "doi ngay cuoi sang 22/1",
+   "status": "needs_choice",
+   "options": 2
+  },
+  {
+   "id": "cmd-shift-relative",
+   "kind": "command",
+   "input": "lui 1 tuan",
+   "status": "proposed",
+   "preview": "Doi ngay su kien tu 2027-04-18 sang 2027-04-25"
+  },
+  {
+   "id": "cmd-task-due",
+   "kind": "command",
+   "input": "doi han in thiep sang 1/3/2027",
+   "status": "proposed",
+   "preview": "Doi han 'In thiep moi' sang 2027-03-01"
+  },
+  {
+   "id": "cmd-done",
+   "kind": "command",
+   "input": "xong mua nhan cuoi",
+   "status": "proposed",
+   "preview": "Danh dau 'Mua nhan cuoi': done"
+  },
+  {
+   "id": "cmd-assign",
+   "kind": "command",
+   "input": "giao in thiep moi cho Lan",
+   "status": "proposed",
+   "preview": "Giao 'In thiep moi' cho Lan"
+  },
+  {
+   "id": "cmd-add-relative",
+   "kind": "command",
+   "input": "them viec thue loa keo truoc 3 ngay",
+   "status": "proposed",
+   "preview": "Them viec 'Thue loa keo', han 2027-04-15"
+  },
+  {
+   "id": "cmd-add-with-mua",
+   "kind": "command",
+   "input": "them viec mua qua cam on",
+   "status": "proposed",
+   "preview": "Them viec 'Mua qua cam on', chua co han"
+  },
+  {
+   "id": "cmd-remove",
+   "kind": "command",
+   "input": "bo viec chon doi bung qua",
+   "status": "proposed",
+   "preview": "Bo viec 'Chon doi bung qua'"
+  },
+  {
+   "id": "cmd-gibberish",
+   "kind": "command",
+   "input": "abc xyz",
+   "status": "not_understood"
+  },
+  {
+   "id": "q-money-left",
+   "kind": "query",
+   "input": "con bao nhieu tien?",
+   "intent": "remaining_money"
+  },
+  {
+   "id": "q-ambiguous-left",
+   "kind": "query",
+   "input": "con bao nhieu?",
+   "intent": "remaining_ambiguous"
+  },
+  {
+   "id": "q-tasks-left",
+   "kind": "query",
+   "input": "con bao nhieu viec?",
+   "intent": "remaining_tasks"
+  },
+  {
+   "id": "q-spent",
+   "kind": "query",
+   "input": "da chi bao nhieu",
+   "intent": "spent"
+  },
+  {
+   "id": "q-overdue",
+   "kind": "query",
+   "input": "viec nao tre han?",
+   "intent": "overdue"
+  },
+  {
+   "id": "q-week",
+   "kind": "query",
+   "input": "tuan nay can lam gi",
+   "intent": "tasks_due"
+  },
+  {
+   "id": "q-payments",
+   "kind": "query",
+   "input": "khoan nao sap phai tra?",
+   "intent": "payments_due"
+  },
+  {
+   "id": "q-income",
+   "kind": "query",
+   "input": "da thu bao nhieu",
+   "intent": "income"
+  },
+  {
+   "id": "q-progress",
+   "kind": "query",
+   "input": "tien do the nao",
+   "intent": "progress"
+  },
+  {
+   "id": "q-owner",
+   "kind": "query",
+   "input": "viec cua Lan?",
+   "intent": "tasks_by_owner"
+  },
+  {
+   "id": "q-cross-event",
+   "kind": "query",
+   "input": "tat ca su kien thang nay co gi?",
+   "intent": "out_of_scope"
+  },
+  {
+   "id": "q-unknown",
+   "kind": "query",
+   "input": "ai la MC?",
+   "intent": "unsupported"
   },
   {
    "id": "live-wedding-vnd",

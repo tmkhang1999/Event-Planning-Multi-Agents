@@ -144,3 +144,58 @@ class EventStore:
                 "SELECT data FROM events WHERE workspace_id = ? ORDER BY updated_at DESC", (workspace_id,)
             ).fetchall()
         return [Event.model_validate_json(r[0]) for r in rows]
+
+
+class ProposalStore:
+    """Command-bar proposals waiting for a yes. Each keeps the event version it was made against, so a
+    proposal made before someone else changed the event is refused instead of applied to stale data."""
+
+    TTL_HOURS = 24
+
+    def __init__(self, path: str | None = None):
+        self._lock = threading.Lock()
+        self._conn = _connect(path or state_db_path())
+        with self._conn:
+            self._conn.execute(
+                "CREATE TABLE IF NOT EXISTS proposals ("
+                " id TEXT PRIMARY KEY,"
+                " event_id TEXT NOT NULL,"
+                " event_version INTEGER NOT NULL,"
+                " text TEXT NOT NULL,"
+                " data TEXT NOT NULL,"
+                " status TEXT NOT NULL DEFAULT 'pending',"
+                " created_at TEXT DEFAULT CURRENT_TIMESTAMP)"
+            )
+
+    def add(self, proposal_id: str, event_id: str, event_version: int, text: str, option: dict) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO proposals (id, event_id, event_version, text, data) VALUES (?, ?, ?, ?, ?)",
+                (proposal_id, event_id, event_version, text, json.dumps(option, ensure_ascii=False)),
+            )
+
+    def get(self, proposal_id: str) -> dict | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT id, event_id, event_version, text, data, status,"
+                " (julianday('now') - julianday(created_at)) * 24 FROM proposals WHERE id = ?",
+                (proposal_id,),
+            ).fetchone()
+        if not row:
+            return None
+        status = row[5]
+        if status == "pending" and row[6] > self.TTL_HOURS:
+            status = "expired"
+        return {"id": row[0], "event_id": row[1], "event_version": row[2], "text": row[3],
+                "option": json.loads(row[4]), "status": status}
+
+    def set_status(self, proposal_id: str, status: str) -> None:
+        with self._lock, self._conn:
+            self._conn.execute("UPDATE proposals SET status = ? WHERE id = ?", (status, proposal_id))
+
+    def close_siblings(self, proposal_id: str, event_id: str, text: str) -> None:
+        """Once one option is confirmed, the other readings of the same text are no longer valid."""
+        with self._lock, self._conn:
+            self._conn.execute(
+                "UPDATE proposals SET status = 'superseded' WHERE event_id = ? AND text = ? AND id != ?"
+                " AND status = 'pending'", (event_id, text, proposal_id))
