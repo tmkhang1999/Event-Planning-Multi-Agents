@@ -61,7 +61,7 @@ docker build -t event-planning-multi-agents .
 docker run --env-file .env -p 8000:8000 event-planning-multi-agents
 ```
 
-`GET /healthcheck` confirms the service is up.
+`GET /healthcheck` confirms the service is up and lists each router. Routers load one by one, so if OpenAI or MySQL is unavailable the template planner (`/templates`, `/dates/*`, `/events`) still serves, and the health check reports `DEGRADED` with the reason for each router that did not load.
 
 Plans and `/try` details are saved per `conversation_id` in SQLite, so they survive a restart. The file is `app-data/state.sqlite` unless `PLANZ_STATE_DB` points elsewhere; with Docker, mount `app-data` as a volume (as in `docker-compose.yml`). If SQLite cannot open, the service logs an error and falls back to memory.
 

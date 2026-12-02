@@ -1,11 +1,18 @@
+import importlib
+import logging
 import os
+import re
 
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from modules.routers import trial_router, chat_router, plan_router
-from utils.settings import config_manager
 from fastapi.responses import JSONResponse
+
+from utils.config import ConfigManager
+
+logger = logging.getLogger(__name__)
+# Read config without utils.settings, which connects to MySQL on import.
+config_manager = ConfigManager(os.path.join(os.path.dirname(__file__), "utils", "config.yml"))
 
 app = FastAPI()
 
@@ -18,23 +25,37 @@ app.add_middleware(
     allow_headers=["*"],  # Allows all headers
 )
 
-app.include_router(trial_router, tags=["trial"])
-app.include_router(chat_router, tags=["chat"])
-app.include_router(plan_router, tags=["plan"])
+# Each router is loaded on its own: chat needs MySQL and OpenAI, trial needs both too, plan needs neither.
+# A router that fails to load is skipped and its reason is shown by /healthcheck.
+ROUTERS = [
+    ("modules.routers.trial_router", "trial_router", "trial"),
+    ("modules.routers.chat_router", "chat_router", "chat"),
+    ("modules.routers.plan_router", "plan_router", "plan"),
+]
+router_status = {}
+for module_name, attr, tag in ROUTERS:
+    try:
+        app.include_router(getattr(importlib.import_module(module_name), attr), tags=[tag])
+        router_status[tag] = {"loaded": True}
+    except Exception as e:  # bad API key, database down, missing package
+        message = str(e).splitlines()[0][:300] if str(e) else ""
+        # /healthcheck is public: never echo any part of a key, even a masked one.
+        message = re.sub(r"sk-[A-Za-z0-9_*\-]+", "sk-***", message)
+        reason = f"{type(e).__name__}: {message}"
+        router_status[tag] = {"loaded": False, "reason": reason}
+        logger.error("Router '%s' not loaded, its endpoints are unavailable. %s", tag, reason)
 
 
 @app.get("/healthcheck")
 async def healthcheck():
-    try:
-        # If all checks pass, return a healthy response
-        return JSONResponse(status_code=200,
-                            content={"status": "OK"})
+    healthy = all(s["loaded"] for s in router_status.values())
+    return JSONResponse(status_code=200, content={"status": "OK" if healthy else "DEGRADED",
+                                                  "routers": router_status})
 
-    except Exception as e:
-        # If any checks fail, return an unhealthy response with details
-        raise HTTPException(status_code=500, detail=str(e))
 
 if __name__ == "__main__":
-    os.environ["OPENAI_API_KEY"] = config_manager.get("openai")["api_key"]
+    api_key = config_manager.get("openai")["api_key"]
+    if api_key:
+        os.environ["OPENAI_API_KEY"] = api_key
     app_info = config_manager.get("app")
     uvicorn.run(app, host=app_info["host"], port=int(app_info["port"]))
