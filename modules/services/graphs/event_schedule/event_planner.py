@@ -12,7 +12,8 @@ from langgraph.graph import StateGraph, END, START
 from langgraph.graph.state import CompiledStateGraph
 
 from modules.services.common import create_few_shot_prompt_template, create_example_selector
-from modules.services.schedule_ops import TABLE_NAMES, apply_updates, recompute_totals, budget_check, find_budget_text
+from modules.services.schedule_ops import TABLE_NAMES, apply_updates, recompute_totals, budget_check, find_budget_text, \
+    resolve_event_date, attach_due_dates
 from modules.services.state_store import make_checkpointer
 from .examples import event_schedule_examples
 from .models import ScheduleUpdateList, EventBudget, EventSummary, ScheduleTables, ScheduleState
@@ -159,6 +160,12 @@ class EventPlanner:
             input_prompt = f"{state['event_details']}\nEstimated budget (advice): {state['new_budget']}"
         else:
             input_prompt = f"{state['event_details']}"
+        # Give the model the resolved solar date so its relative deadlines are anchored correctly.
+        date_info = resolve_event_date(state["event_details"])
+        state["date_info"] = date_info
+        if date_info["date"]:
+            c = date_info["candidates"][0]
+            input_prompt += f"\nEvent date: {c['solar']} ({c['weekday']}, lunar {c['lunar']})"
         schedules = dict(schedule_node.invoke({"input": input_prompt,
                                                "current_date": datetime.now().strftime("%Y-%m-%d")}))
 
@@ -213,6 +220,10 @@ class EventPlanner:
             "On the event day": ans["on_event_day"],
             "After the event day": ans["after_event_day"],
             "Budget check": ans.get("budget_check"),
+            # Absolute dates computed in code; when the event date is unclear, pick one of "Event date" candidates.
+            "Event date": ans.get("date_info"),
+            "Due dates": attach_due_dates({name: ans[name] for name in TABLE_NAMES},
+                                          (ans.get("date_info") or {}).get("date")),
             "Notes": ans.get("edit_problems") or [],
         }
         return final_response

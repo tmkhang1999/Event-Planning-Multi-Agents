@@ -1,0 +1,190 @@
+{
+  "id": "thoi_noi",
+  "version": 1,
+  "name": "Thoi noi",
+  "event_type": "thoi_noi",
+  "region": null,
+  "reviewed": false,
+  "reviewed_by": null,
+  "sensitive": false,
+  "notes": [
+    "Draft, not yet reviewed. Families differ on the date: solar first birthday, lunar first birthday, or a day or two earlier by a family rule. The family chooses; the app shows the options.",
+    "The ceremony trays (Ba Mu, Ong Ba) and the boc do items vary by family and region."
+  ],
+  "sources": [
+    "https://hellobacsi.com/nuoi-day-con/be-0-1-tuoi/cung-thoi-noi-cho-tre",
+    "https://nhathuoclongchau.com.vn/bai-viet/huong-dan-cung-thoi-noi-be-trai-chuan-theo-dan-gian-67765.html"
+  ],
+  "date_rule": "first_birthday_options",
+  "sub_events": [
+    {
+      "key": "le_cung",
+      "name": "Le cung thoi noi va boc do",
+      "offset_days": 0
+    },
+    {
+      "key": "tiec",
+      "name": "Tiec",
+      "offset_days": 0,
+      "optional": true,
+      "default_on": true
+    }
+  ],
+  "tasks": [
+    {
+      "title": "Gia dinh chon ngay (duong lich, am lich hoac theo le gia dinh)",
+      "sub_event": "le_cung",
+      "offset_days": -42,
+      "owner_role": "Bo me be"
+    },
+    {
+      "title": "Chon to chuc o nha hay nha hang, dat coc noi nau / nha hang",
+      "sub_event": "tiec",
+      "offset_days": -35,
+      "owner_role": "Bo be"
+    },
+    {
+      "title": "Dat mam cung thoi noi (tron goi hoac tu nau)",
+      "sub_event": "le_cung",
+      "offset_days": -35,
+      "owner_role": "Me be"
+    },
+    {
+      "title": "Moi khach (Zalo), chot so nguoi",
+      "sub_event": "tiec",
+      "offset_days": -21,
+      "owner_role": "Me be"
+    },
+    {
+      "title": "Dat banh kem",
+      "sub_event": "tiec",
+      "offset_days": -21,
+      "owner_role": "Me be"
+    },
+    {
+      "title": "Dat chup anh",
+      "sub_event": "tiec",
+      "offset_days": -21,
+      "owner_role": "Bo be",
+      "optional": true
+    },
+    {
+      "title": "Chuan bi do boc do",
+      "sub_event": "le_cung",
+      "offset_days": -7,
+      "owner_role": "Me be"
+    },
+    {
+      "title": "Chuan bi van khan",
+      "sub_event": "le_cung",
+      "offset_days": -7,
+      "owner_role": "Ba noi / ba ngoai"
+    },
+    {
+      "title": "Xac nhan noi nau, banh kem, chup anh",
+      "sub_event": "tiec",
+      "offset_days": -1,
+      "owner_role": "Bo be"
+    },
+    {
+      "title": "Bay mam cung len ban cao, cung Ba Mu va Ong Ba",
+      "sub_event": "le_cung",
+      "offset_days": 0,
+      "owner_role": "Ba noi / ba ngoai"
+    },
+    {
+      "title": "Boc do cho be",
+      "sub_event": "le_cung",
+      "offset_days": 0,
+      "owner_role": "Bo me be"
+    },
+    {
+      "title": "Don khach dung bua",
+      "sub_event": "tiec",
+      "offset_days": 0,
+      "owner_role": "Bo me be"
+    },
+    {
+      "title": "Thanh toan phan con lai",
+      "sub_event": "tiec",
+      "offset_days": 1,
+      "owner_role": "Bo be"
+    },
+    {
+      "title": "Ghi so qua va li xi",
+      "sub_event": "tiec",
+      "offset_days": 2,
+      "owner_role": "Me be"
+    },
+    {
+      "title": "Gui anh cho gia dinh",
+      "sub_event": "tiec",
+      "offset_days": 3,
+      "owner_role": "Me be"
+    }
+  ],
+  "money": {
+    "note": "Default split of the budget left after per-guest costs. It is a starting point chosen by assumption, not market data; edit it.",
+    "deposit_note": "Deposit share (30%) is an assumption; follow the caterer's terms.",
+    "lines": [
+      {
+        "title": "An uong / nha hang",
+        "category": "An uong",
+        "basis": "share",
+        "sub_event": "tiec",
+        "share": 0.55,
+        "deposit_share": 0.3,
+        "deposit_offset_days": -35,
+        "balance_offset_days": 1
+      },
+      {
+        "title": "Mam cung thoi noi",
+        "category": "Le vat",
+        "basis": "share",
+        "sub_event": "le_cung",
+        "share": 0.12,
+        "balance_offset_days": -1
+      },
+      {
+        "title": "Banh kem",
+        "category": "An uong",
+        "basis": "share",
+        "sub_event": "tiec",
+        "share": 0.05,
+        "balance_offset_days": 0
+      },
+      {
+        "title": "Chup anh",
+        "category": "Chup anh",
+        "basis": "share",
+        "sub_event": "tiec",
+        "share": 0.12,
+        "deposit_share": 0.3,
+        "deposit_offset_days": -21,
+        "balance_offset_days": 1
+      },
+      {
+        "title": "Trang tri",
+        "category": "Trang tri",
+        "basis": "share",
+        "sub_event": "tiec",
+        "share": 0.08,
+        "balance_offset_days": -1
+      },
+      {
+        "title": "Do boc do",
+        "category": "Le vat",
+        "basis": "share",
+        "sub_event": "le_cung",
+        "share": 0.03,
+        "balance_offset_days": -7
+      },
+      {
+        "title": "Du phong",
+        "category": "Du phong",
+        "basis": "share",
+        "share": 0.05
+      }
+    ]
+  }
+}

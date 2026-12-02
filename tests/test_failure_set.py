@@ -1,8 +1,11 @@
 """Deterministic part of the failure set: no LLM, no network, runs in under a second."""
+from datetime import date
+
 import pytest
 
 from conftest import cases
 from modules.services.schedule_ops import apply_updates, budget_check, DEFAULT_HEADER, TABLE_NAMES
+from utils.vn_dates import parse_event_dates, parse_relative_offset
 from utils.vn_parsing import parse_vnd_range, parse_effort_hours, is_sensitive_topic
 
 
@@ -70,3 +73,19 @@ def test_update_keeps_blank_cells():
     assert not problems
     assert tables["on_event_day"][1] == ["A", "2", "1 week before", "2tr"]
     assert tables["on_event_day"][-1][3] == "2000000"
+
+
+TODAY = date(2026, 12, 2)
+
+
+@pytest.mark.parametrize("case", cases("date"))
+def test_date(case):
+    got = parse_event_dates(case["input"], TODAY)
+    assert [[c["solar"], c["read_as"]] for c in got["candidates"]] == case["expect"], got
+    if "problems" in case:
+        assert len(got["problems"]) == case["problems"], got["problems"]
+
+
+@pytest.mark.parametrize("case", cases("offset"))
+def test_offset(case):
+    assert parse_relative_offset(case["input"]) == case["expect"]

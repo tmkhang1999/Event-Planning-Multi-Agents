@@ -4,14 +4,17 @@ Kept free of LLM and network imports so tests can run them directly. A table is 
 row 0 is the header, the last row is "Total", and each row is [task, effort, deadline, cost].
 """
 import logging
+from datetime import date
 
+from utils.vn_dates import parse_event_dates, parse_relative_offset, due_date
 from utils.vn_parsing import parse_vnd_amount, parse_vnd_range, parse_effort_hours, format_amount, normalize_text
 
 logger = logging.getLogger(__name__)
 
 TABLE_NAMES = ("before_event_day", "on_event_day", "after_event_day")
 DEFAULT_HEADER = ["Stages", "Effort (hours)", "Duration", "Cost"]
-EFFORT_COL, COST_COL = 1, 3
+EFFORT_COL, DEADLINE_COL, COST_COL = 1, 2, 3
+_DATE_KEYS = ("deadline", "date", "event date", "ngay", "ngay to chuc", "thoi gian")
 _TOTAL_LABELS = {"total", "totals", "tong", "tong cong"}
 
 
@@ -176,4 +179,42 @@ def budget_check(budget_text, tables: dict) -> dict:
     else:
         result["status"] = "over_budget"
         result["note"] = f"Planned total is over the budget by {format_amount(-diff)}. Cut or reprice tasks."
+    return result
+
+
+def resolve_event_date(event_details, today: date | None = None) -> dict:
+    """Find the event date in the details. 'date' is set only when exactly one reading fits;
+    otherwise the candidates go back to the user to choose."""
+    text = None
+    if isinstance(event_details, dict):
+        for key, value in event_details.items():
+            if normalize_text(key) in _DATE_KEYS and value:
+                text = str(value)
+                break
+    if not text:
+        return {"date": None, "text": None, "candidates": [], "problems": ["No event date in the details."]}
+    parsed = parse_event_dates(text, today)
+    only = parsed["candidates"][0] if len(parsed["candidates"]) == 1 else None
+    problems = list(parsed["problems"])
+    if len(parsed["candidates"]) > 1:
+        problems.append("More than one reading of the date; pick one so due dates can be set.")
+    return {"date": only["solar"] if only else None, "text": text, "candidates": parsed["candidates"],
+            "problems": problems}
+
+
+def attach_due_dates(tables: dict, event_date_iso: str | None) -> dict:
+    """Absolute due date per task from its relative deadline ('4 tuan truoc'); None when unreadable."""
+    event_date = date.fromisoformat(event_date_iso) if event_date_iso else None
+    result = {}
+    for name in TABLE_NAMES:
+        rows = []
+        for row in (tables.get(name) or [])[1:-1]:
+            row = _pad(row)
+            offset = parse_relative_offset(row[DEADLINE_COL])
+            if offset is None and name == "on_event_day":
+                offset = 0  # day-of tasks often say only "morning" or a clock time
+            rows.append({"task": row[0], "deadline": row[DEADLINE_COL], "offset_days": offset,
+                         "due_date": due_date(event_date, offset).isoformat()
+                         if event_date and offset is not None else None})
+        result[name] = rows
     return result

@@ -14,20 +14,23 @@ def cases(kind):
     return [pytest.param(c, id=c["id"]) for c in FAILURE_SET if c["kind"] == kind]
 
 
-def import_graph_module(dotted: str):
-    """Import an agent module without running modules/services/graphs/__init__.py.
+def import_skipping_init(dotted: str, package: str):
+    """Import a module without running its package __init__.py.
 
-    That __init__ also imports the SQL agent, which connects to MySQL at import time; the planner and
-    suggester do not need a database, so the eval should not either.
+    modules/services/graphs/__init__.py and modules/routers/__init__.py import the SQL agent, which
+    connects to MySQL at import time; the planner, suggester and plan router do not need a database.
     """
     import importlib
     import types
-    pkg = "modules.services.graphs"
-    if pkg not in sys.modules:
-        stub = types.ModuleType(pkg)
-        stub.__path__ = [str(ROOT / "modules" / "services" / "graphs")]
-        sys.modules[pkg] = stub
+    if package not in sys.modules:
+        stub = types.ModuleType(package)
+        stub.__path__ = [str(ROOT.joinpath(*package.split(".")))]
+        sys.modules[package] = stub
     return importlib.import_module(dotted)
+
+
+def import_graph_module(dotted: str):
+    return import_skipping_init(dotted, "modules.services.graphs")
 
 
 def pytest_configure(config):

@@ -21,6 +21,7 @@ In production, PlanZ handled hundreds of requests a day. After adding LangSmith 
 | Event Suggester | Classifies the request, extracts details (budget, guests, theme), and suggests what is missing | `/try` |
 | Event Planner | Writes tasks for before, during and after the event, with a timeline and budget | `/schedule` |
 | Event Database | Turns a question into SQL, runs it, and answers in plain words; asks back when the question is unclear | `/chat` |
+| Template planner | Builds a plan from a reviewed event-type template, with absolute dates, sub-events and payment dates; no LLM | `/templates`, `/dates/parse`, `/events` |
 | Utility tools | Budget categories, task dependencies, task descriptions, weekly reports | `/budget_category`, `/dependency`, `/description`, `/report` |
 
 ## Example outputs
@@ -73,6 +74,19 @@ The LLM drafts; plain code checks anything that involves numbers or state.
 - **Edits** are typed `update`, `insert` or `delete` operations on numbered rows. `insert` at `-1` appends a task. The header and Total rows are protected. Editing a conversation with no saved plan returns HTTP 409.
 - **Multi-turn intake**: `/try` merges each turn into the details from earlier turns of the same `conversation_id`.
 - **Tone**: funerals, death anniversaries (dam gio) and similar topics are detected in code, with or without diacritics, and get a calm, respectful prompt instead of the default witty one.
+- **Dates**: `utils/lunar.py` converts between solar and Vietnamese lunar dates (UTC+7, leap months included) with no extra package. `/schedule` returns `Event date` and an absolute `Due dates` list; when the date text could be read two ways (`tam 15/1` without "am lich"), it returns both candidates and leaves the choice to the user. The app never picks a lucky day.
+
+## Template planner
+
+Templates in `templates/` hold the structure of an event type: sub-events, tasks with offsets from their sub-event, and money lines (per guest, a share of the budget, or a fixed amount) with deposit and balance dates. Three drafts ship today: `wedding_north` (dam ngo, an hoi, le cuoi, tiec cuoi, lai mat), `thoi_noi` and `tat_nien`. Each lists its sources and has `"reviewed": false` until someone who knows the customs signs it off; events built from a draft carry that warning. Template text is Vietnamese without diacritics. Money splits that are not from a source are marked as assumptions.
+
+Flow:
+
+1. `POST /dates/parse` with the user's words (`"ngay 14 thang 11 am lich"`) returns solar/lunar candidates; the user picks one. For a thoi noi, `POST /dates/thoi-noi` with the birth date lists the solar and lunar first birthday and the earlier dates some families use.
+2. `POST /events` with `template_id`, the chosen `date`, `guests`, `budget` (as written, e.g. `"15-20tr"`) and optional `sub_events` creates the plan. Every task and payment gets an absolute date; tasks or payments already due, a budget below per-guest costs, and an unreviewed template come back as `warnings`.
+3. `POST /events/{id}/shift-date` moves the event. Open tasks and unpaid payments move with it; done tasks and dates a person pinned stay put. The response lists the changes and the vendors to call.
+
+Events are stored as JSON documents in the same SQLite file as the conversation state (`GET /events/{id}`, `GET /workspaces/{id}/events`). Adding a template means adding a JSON file; a file that fails validation is skipped and logged, never served.
 
 ## Example requests
 
@@ -110,7 +124,7 @@ Request formats for every endpoint are in `modules/routers/models.py`.
 
 ## Tests
 
-`tests/failure_set.json` collects inputs that broke or misled earlier versions: Vietnamese amounts, effort strings, edits, budget checks, mourning topics, and multi-turn intake. Add a case for every new bug.
+`tests/failure_set.json` collects inputs that broke or misled earlier versions: Vietnamese amounts, effort strings, solar and lunar dates (no year, leap month, day 30 in a 29-day month, ambiguous `15/1`), relative deadlines, edits, budget checks, mourning topics, and multi-turn intake. Add a case for every new bug.
 
 ```bash
 pytest tests                                    # deterministic cases, no API key, under a second
@@ -124,14 +138,17 @@ The live cases check invariants (three tables, totals that match their rows, the
 ```
 app.py                    # FastAPI entry point
 modules/
-  routers/                # chat_router (/chat, /report), trial_router (other endpoints), models
+  routers/                # chat_router (/chat, /report), trial_router, plan_router (templates, events), models
   services/
     graphs/               # event_suggestion, event_schedule, event_database agents
     tools/                # budget_category, dependency, task_description, weekly_reporter
     chain/                # summary chains
     common.py             # shared helpers, few-shot example merging
-    schedule_ops.py       # totals, typed edits and the budget check, in plain code
-    state_store.py        # SQLite checkpointer and /try intake store
-utils/                    # config.yml, settings, vn_parsing (amounts, durations, sensitive topics)
+    schedule_ops.py       # totals, typed edits, budget check and due dates, in plain code
+    state_store.py        # SQLite checkpointer, /try intake store and event store
+    event_model.py        # event, sub-events, tasks, money lines, vendors, people
+    template_planner.py   # template loading, plan building, date shift, thoi noi date options
+templates/                # event-type templates (JSON)
+utils/                    # config.yml, settings, vn_parsing, vn_dates, lunar
 tests/                    # failure set, deterministic tests, opt-in live eval
 ```

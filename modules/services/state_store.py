@@ -102,3 +102,45 @@ def merge_details(previous: dict | None, new: dict | None) -> dict:
         else:
             merged[key] = value
     return merged
+
+
+class EventStore:
+    """Events from templates, one JSON document per event. Enough for one instance and a pilot; a
+    relational schema (tasks and money lines as rows) is the step after, once the model settles."""
+
+    def __init__(self, path: str | None = None):
+        self._lock = threading.Lock()
+        self._conn = _connect(path or state_db_path())
+        with self._conn:
+            self._conn.execute(
+                "CREATE TABLE IF NOT EXISTS events ("
+                " id TEXT PRIMARY KEY,"
+                " workspace_id TEXT NOT NULL,"
+                " data TEXT NOT NULL,"
+                " updated_at TEXT DEFAULT CURRENT_TIMESTAMP)"
+            )
+
+    def save(self, event) -> None:
+        from datetime import datetime
+        event.updated_at = datetime.now()
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO events (id, workspace_id, data, updated_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP)"
+                " ON CONFLICT(id) DO UPDATE SET data = excluded.data, workspace_id = excluded.workspace_id,"
+                " updated_at = CURRENT_TIMESTAMP",
+                (event.id, event.workspace_id, event.model_dump_json()),
+            )
+
+    def load(self, event_id: str):
+        from modules.services.event_model import Event
+        with self._lock:
+            row = self._conn.execute("SELECT data FROM events WHERE id = ?", (event_id,)).fetchone()
+        return Event.model_validate_json(row[0]) if row else None
+
+    def list(self, workspace_id: str) -> list:
+        from modules.services.event_model import Event
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT data FROM events WHERE workspace_id = ? ORDER BY updated_at DESC", (workspace_id,)
+            ).fetchall()
+        return [Event.model_validate_json(r[0]) for r in rows]

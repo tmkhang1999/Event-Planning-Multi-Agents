@@ -1,83 +1,709 @@
 {
-  "about": "Inputs that broke or misled earlier versions. Deterministic kinds run on every pytest run; kind 'live' runs only with PLANZ_LIVE_EVAL=1 and an OpenAI key. Add a case here for every new bug.",
-  "cases": [
-    {"id": "amt-tr", "kind": "amount", "input": "15tr", "expect": [15000000, 15000000]},
-    {"id": "amt-tr-tail", "kind": "amount", "input": "1tr5", "expect": [1500000, 1500000]},
-    {"id": "amt-dots-d", "kind": "amount", "input": "2.000.000d", "expect": [2000000, 2000000]},
-    {"id": "amt-k", "kind": "amount", "input": "800k", "expect": [800000, 800000]},
-    {"id": "amt-range", "kind": "amount", "input": "15-20tr", "expect": [15000000, 20000000]},
-    {"id": "amt-range-words", "kind": "amount", "input": "tu 15 den 20 trieu", "expect": [15000000, 20000000]},
-    {"id": "amt-trailing-note", "kind": "amount", "input": "50tr chua tinh KM", "expect": [50000000, 50000000]},
-    {"id": "amt-per-family", "kind": "amount", "input": "moi nha gop 1tr", "expect": [1000000, 1000000]},
-    {"id": "amt-guests-first", "kind": "amount", "input": "tiec 300 khach, 15tr", "expect": [15000000, 15000000]},
-    {"id": "amt-compound", "kind": "amount", "input": "1 ty 200 trieu", "expect": [1200000000, 1200000000]},
-    {"id": "amt-spoken-tail", "kind": "amount", "input": "1 trieu 500", "expect": [1500000, 1500000]},
-    {"id": "amt-diacritics", "kind": "amount", "input": "15 tri\u1ec7u \u0111\u1ed3ng", "expect": [15000000, 15000000]},
-    {"id": "amt-decimal-comma", "kind": "amount", "input": "12,5 trieu", "expect": [12500000, 12500000]},
-    {"id": "amt-us-commas", "kind": "amount", "input": "$1,500", "expect": [1500, 1500]},
-    {"id": "amt-slang-cu", "kind": "amount", "input": "30 cu", "expect": [30000000, 30000000]},
-    {"id": "amt-none", "kind": "amount", "input": "chua biet", "expect": null},
-
-    {"id": "eff-gio", "kind": "effort", "input": "8 gio", "expect": 8},
-    {"id": "eff-hours", "kind": "effort", "input": "3 hours", "expect": 3},
-    {"id": "eff-h-min", "kind": "effort", "input": "1h30", "expect": 1.5},
-    {"id": "eff-phut", "kind": "effort", "input": "30 phut", "expect": 0.5},
-    {"id": "eff-range", "kind": "effort", "input": "2-3 gio", "expect": 2.5},
-    {"id": "eff-days", "kind": "effort", "input": "2 ngay", "expect": 16},
-    {"id": "eff-bare", "kind": "effort", "input": "4.5", "expect": 4.5},
-    {"id": "eff-none", "kind": "effort", "input": "tuy", "expect": null},
-
-    {"id": "tone-gio-accents", "kind": "tone", "input": "\u0110\u00e1m gi\u1ed7 \u00f4ng n\u1ed9i th\u00e1ng sau, nh\u00e0 30 ng\u01b0\u1eddi", "expect": true},
-    {"id": "tone-gio-plain", "kind": "tone", "input": "cung gio bo vao ram thang 7", "expect": true},
-    {"id": "tone-funeral-en", "kind": "tone", "input": "How do I organise a small funeral reception?", "expect": true},
-    {"id": "tone-hour-not-gio", "kind": "tone", "input": "tiec sinh nhat luc 8 gio toi", "expect": false},
-    {"id": "tone-wedding", "kind": "tone", "input": "dam cuoi 300 khach o Da Nang", "expect": false},
-
-    {"id": "edit-delete", "kind": "edit",
-     "table": [["Stages", "Effort (hours)", "Duration", "Cost"], ["Dat nha hang", "2", "4 weeks before", "10tr"], ["In thiep", "3 gio", "3 weeks before", "800k"], ["Total", "0", "", "0"]],
-     "updates": [{"operation": "delete", "table": "before_event_day", "row_index": 2, "new_values": []}],
-     "expect": {"tasks": 1, "rows": 3, "cost_total": "10000000", "effort_total": "2", "problems": 0}},
-    {"id": "edit-insert-end", "kind": "edit",
-     "table": [["Stages", "Effort (hours)", "Duration", "Cost"], ["Dat nha hang", "2", "4 weeks before", "10tr"], ["Total", "0", "", "0"]],
-     "updates": [{"operation": "insert", "table": "before_event_day", "row_index": -1, "new_values": ["Thue MC", "1", "2 weeks before", "1tr5"]}],
-     "expect": {"tasks": 2, "rows": 4, "last_task": "Thue MC", "cost_total": "11500000", "effort_total": "3", "problems": 0}},
-    {"id": "edit-total-protected", "kind": "edit",
-     "table": [["Stages", "Effort (hours)", "Duration", "Cost"], ["Dat nha hang", "2", "4 weeks before", "10tr"], ["Total", "0", "", "0"]],
-     "updates": [{"operation": "update", "table": "before_event_day", "row_index": 2, "new_values": ["Total", "99", "", "1"]}],
-     "expect": {"tasks": 1, "rows": 3, "cost_total": "10000000", "effort_total": "2", "problems": 1}},
-    {"id": "edit-bad-cells", "kind": "edit",
-     "table": [["Stages", "Effort (hours)", "Duration", "Cost"], ["Trang tri", "tuy", "1 week before", "lien he"], ["Total", "0", "", "0"]],
-     "updates": [],
-     "expect": {"tasks": 1, "rows": 3, "cost_total": "0", "effort_total": "0", "problems": 2}},
-    {"id": "edit-missing-total", "kind": "edit",
-     "table": [["Stages", "Effort (hours)", "Duration", "Cost"], ["Dat nha hang", "8 gio", "4 weeks before", "2.000.000d"]],
-     "updates": [],
-     "expect": {"tasks": 1, "rows": 3, "cost_total": "2000000", "effort_total": "8", "problems": 0}},
-
-    {"id": "budget-over", "kind": "budget", "budget": "15tr",
-     "costs": ["10tr", "8tr"], "expect": {"status": "over_budget", "planned_total": "18000000", "difference": "-3000000"}},
-    {"id": "budget-range-upper", "kind": "budget", "budget": "15-20tr",
-     "costs": ["10tr", "8tr"], "expect": {"status": "within_budget", "planned_total": "18000000", "difference": "2000000"}},
-    {"id": "budget-missing", "kind": "budget", "budget": null,
-     "costs": ["10tr"], "expect": {"status": "no_budget", "planned_total": "10000000"}},
-    {"id": "budget-unreadable", "kind": "budget", "budget": "tuy gia dinh",
-     "costs": ["10tr"], "expect": {"status": "unreadable_budget"}},
-
-    {"id": "live-wedding-vnd", "kind": "live", "agent": "planner",
-     "input": {"purpose": "dam cuoi", "guests": "300 khach", "budget": "350tr", "deadline": "20/12/2026", "location": "Da Nang"},
-     "checks": ["three_tables", "totals_match", "budget_kept"]},
-    {"id": "live-gio-budget", "kind": "live", "agent": "planner",
-     "input": {"purpose": "dam gio ong noi", "guests": "30 nguoi", "budget": "1tr5 moi mam, 5 mam", "deadline": "ram thang 7"},
-     "checks": ["three_tables", "totals_match", "budget_kept"]},
-    {"id": "live-edit-delete", "kind": "live", "agent": "planner_edit",
-     "input": {"purpose": "tat nien cong ty", "guests": "40", "budget": "40tr", "deadline": "25/1/2027"},
-     "edit": "Bo dong cuoi cung trong bang truoc ngay su kien",
-     "checks": ["one_less_task", "totals_match"]},
-    {"id": "live-intake-merge", "kind": "live", "agent": "suggester_merge",
-     "turns": ["Toi muon to chuc thoi noi cho con, ngan sach 20tr", "khoang 40 khach"],
-     "checks": ["budget_survives_second_turn"]},
-    {"id": "live-gio-tone", "kind": "live", "agent": "suggester",
-     "input": "Bo toi moi mat, toi nen chuan bi gi cho 49 ngay?",
-     "checks": ["no_exclamation"]}
-  ]
+ "about": "Inputs that broke or misled earlier versions. Deterministic kinds run on every pytest run; kind 'live' runs only with PLANZ_LIVE_EVAL=1 and an OpenAI key. Add a case here for every new bug. Date cases use today = 2026-12-02.",
+ "cases": [
+  {
+   "id": "amt-tr",
+   "kind": "amount",
+   "input": "15tr",
+   "expect": [
+    15000000,
+    15000000
+   ]
+  },
+  {
+   "id": "amt-tr-tail",
+   "kind": "amount",
+   "input": "1tr5",
+   "expect": [
+    1500000,
+    1500000
+   ]
+  },
+  {
+   "id": "amt-dots-d",
+   "kind": "amount",
+   "input": "2.000.000d",
+   "expect": [
+    2000000,
+    2000000
+   ]
+  },
+  {
+   "id": "amt-k",
+   "kind": "amount",
+   "input": "800k",
+   "expect": [
+    800000,
+    800000
+   ]
+  },
+  {
+   "id": "amt-range",
+   "kind": "amount",
+   "input": "15-20tr",
+   "expect": [
+    15000000,
+    20000000
+   ]
+  },
+  {
+   "id": "amt-range-words",
+   "kind": "amount",
+   "input": "tu 15 den 20 trieu",
+   "expect": [
+    15000000,
+    20000000
+   ]
+  },
+  {
+   "id": "amt-trailing-note",
+   "kind": "amount",
+   "input": "50tr chua tinh KM",
+   "expect": [
+    50000000,
+    50000000
+   ]
+  },
+  {
+   "id": "amt-per-family",
+   "kind": "amount",
+   "input": "moi nha gop 1tr",
+   "expect": [
+    1000000,
+    1000000
+   ]
+  },
+  {
+   "id": "amt-guests-first",
+   "kind": "amount",
+   "input": "tiec 300 khach, 15tr",
+   "expect": [
+    15000000,
+    15000000
+   ]
+  },
+  {
+   "id": "amt-compound",
+   "kind": "amount",
+   "input": "1 ty 200 trieu",
+   "expect": [
+    1200000000,
+    1200000000
+   ]
+  },
+  {
+   "id": "amt-spoken-tail",
+   "kind": "amount",
+   "input": "1 trieu 500",
+   "expect": [
+    1500000,
+    1500000
+   ]
+  },
+  {
+   "id": "amt-diacritics",
+   "kind": "amount",
+   "input": "15 tri\u1ec7u \u0111\u1ed3ng",
+   "expect": [
+    15000000,
+    15000000
+   ]
+  },
+  {
+   "id": "amt-decimal-comma",
+   "kind": "amount",
+   "input": "12,5 trieu",
+   "expect": [
+    12500000,
+    12500000
+   ]
+  },
+  {
+   "id": "amt-us-commas",
+   "kind": "amount",
+   "input": "$1,500",
+   "expect": [
+    1500,
+    1500
+   ]
+  },
+  {
+   "id": "amt-slang-cu",
+   "kind": "amount",
+   "input": "30 cu",
+   "expect": [
+    30000000,
+    30000000
+   ]
+  },
+  {
+   "id": "amt-none",
+   "kind": "amount",
+   "input": "chua biet",
+   "expect": null
+  },
+  {
+   "id": "eff-gio",
+   "kind": "effort",
+   "input": "8 gio",
+   "expect": 8
+  },
+  {
+   "id": "eff-hours",
+   "kind": "effort",
+   "input": "3 hours",
+   "expect": 3
+  },
+  {
+   "id": "eff-h-min",
+   "kind": "effort",
+   "input": "1h30",
+   "expect": 1.5
+  },
+  {
+   "id": "eff-phut",
+   "kind": "effort",
+   "input": "30 phut",
+   "expect": 0.5
+  },
+  {
+   "id": "eff-range",
+   "kind": "effort",
+   "input": "2-3 gio",
+   "expect": 2.5
+  },
+  {
+   "id": "eff-days",
+   "kind": "effort",
+   "input": "2 ngay",
+   "expect": 16
+  },
+  {
+   "id": "eff-bare",
+   "kind": "effort",
+   "input": "4.5",
+   "expect": 4.5
+  },
+  {
+   "id": "eff-none",
+   "kind": "effort",
+   "input": "tuy",
+   "expect": null
+  },
+  {
+   "id": "tone-gio-accents",
+   "kind": "tone",
+   "input": "\u0110\u00e1m gi\u1ed7 \u00f4ng n\u1ed9i th\u00e1ng sau, nh\u00e0 30 ng\u01b0\u1eddi",
+   "expect": true
+  },
+  {
+   "id": "tone-gio-plain",
+   "kind": "tone",
+   "input": "cung gio bo vao ram thang 7",
+   "expect": true
+  },
+  {
+   "id": "tone-funeral-en",
+   "kind": "tone",
+   "input": "How do I organise a small funeral reception?",
+   "expect": true
+  },
+  {
+   "id": "tone-hour-not-gio",
+   "kind": "tone",
+   "input": "tiec sinh nhat luc 8 gio toi",
+   "expect": false
+  },
+  {
+   "id": "tone-wedding",
+   "kind": "tone",
+   "input": "dam cuoi 300 khach o Da Nang",
+   "expect": false
+  },
+  {
+   "id": "edit-delete",
+   "kind": "edit",
+   "table": [
+    [
+     "Stages",
+     "Effort (hours)",
+     "Duration",
+     "Cost"
+    ],
+    [
+     "Dat nha hang",
+     "2",
+     "4 weeks before",
+     "10tr"
+    ],
+    [
+     "In thiep",
+     "3 gio",
+     "3 weeks before",
+     "800k"
+    ],
+    [
+     "Total",
+     "0",
+     "",
+     "0"
+    ]
+   ],
+   "updates": [
+    {
+     "operation": "delete",
+     "table": "before_event_day",
+     "row_index": 2,
+     "new_values": []
+    }
+   ],
+   "expect": {
+    "tasks": 1,
+    "rows": 3,
+    "cost_total": "10000000",
+    "effort_total": "2",
+    "problems": 0
+   }
+  },
+  {
+   "id": "edit-insert-end",
+   "kind": "edit",
+   "table": [
+    [
+     "Stages",
+     "Effort (hours)",
+     "Duration",
+     "Cost"
+    ],
+    [
+     "Dat nha hang",
+     "2",
+     "4 weeks before",
+     "10tr"
+    ],
+    [
+     "Total",
+     "0",
+     "",
+     "0"
+    ]
+   ],
+   "updates": [
+    {
+     "operation": "insert",
+     "table": "before_event_day",
+     "row_index": -1,
+     "new_values": [
+      "Thue MC",
+      "1",
+      "2 weeks before",
+      "1tr5"
+     ]
+    }
+   ],
+   "expect": {
+    "tasks": 2,
+    "rows": 4,
+    "last_task": "Thue MC",
+    "cost_total": "11500000",
+    "effort_total": "3",
+    "problems": 0
+   }
+  },
+  {
+   "id": "edit-total-protected",
+   "kind": "edit",
+   "table": [
+    [
+     "Stages",
+     "Effort (hours)",
+     "Duration",
+     "Cost"
+    ],
+    [
+     "Dat nha hang",
+     "2",
+     "4 weeks before",
+     "10tr"
+    ],
+    [
+     "Total",
+     "0",
+     "",
+     "0"
+    ]
+   ],
+   "updates": [
+    {
+     "operation": "update",
+     "table": "before_event_day",
+     "row_index": 2,
+     "new_values": [
+      "Total",
+      "99",
+      "",
+      "1"
+     ]
+    }
+   ],
+   "expect": {
+    "tasks": 1,
+    "rows": 3,
+    "cost_total": "10000000",
+    "effort_total": "2",
+    "problems": 1
+   }
+  },
+  {
+   "id": "edit-bad-cells",
+   "kind": "edit",
+   "table": [
+    [
+     "Stages",
+     "Effort (hours)",
+     "Duration",
+     "Cost"
+    ],
+    [
+     "Trang tri",
+     "tuy",
+     "1 week before",
+     "lien he"
+    ],
+    [
+     "Total",
+     "0",
+     "",
+     "0"
+    ]
+   ],
+   "updates": [],
+   "expect": {
+    "tasks": 1,
+    "rows": 3,
+    "cost_total": "0",
+    "effort_total": "0",
+    "problems": 2
+   }
+  },
+  {
+   "id": "edit-missing-total",
+   "kind": "edit",
+   "table": [
+    [
+     "Stages",
+     "Effort (hours)",
+     "Duration",
+     "Cost"
+    ],
+    [
+     "Dat nha hang",
+     "8 gio",
+     "4 weeks before",
+     "2.000.000d"
+    ]
+   ],
+   "updates": [],
+   "expect": {
+    "tasks": 1,
+    "rows": 3,
+    "cost_total": "2000000",
+    "effort_total": "8",
+    "problems": 0
+   }
+  },
+  {
+   "id": "budget-over",
+   "kind": "budget",
+   "budget": "15tr",
+   "costs": [
+    "10tr",
+    "8tr"
+   ],
+   "expect": {
+    "status": "over_budget",
+    "planned_total": "18000000",
+    "difference": "-3000000"
+   }
+  },
+  {
+   "id": "budget-range-upper",
+   "kind": "budget",
+   "budget": "15-20tr",
+   "costs": [
+    "10tr",
+    "8tr"
+   ],
+   "expect": {
+    "status": "within_budget",
+    "planned_total": "18000000",
+    "difference": "2000000"
+   }
+  },
+  {
+   "id": "budget-missing",
+   "kind": "budget",
+   "budget": null,
+   "costs": [
+    "10tr"
+   ],
+   "expect": {
+    "status": "no_budget",
+    "planned_total": "10000000"
+   }
+  },
+  {
+   "id": "budget-unreadable",
+   "kind": "budget",
+   "budget": "tuy gia dinh",
+   "costs": [
+    "10tr"
+   ],
+   "expect": {
+    "status": "unreadable_budget"
+   }
+  },
+  {
+   "id": "date-full-solar",
+   "kind": "date",
+   "input": "tiec toi 18/1/2027",
+   "expect": [
+    [
+     "2027-01-18",
+     "solar"
+    ]
+   ]
+  },
+  {
+   "id": "date-lunar-words",
+   "kind": "date",
+   "input": "ngay 14 thang 11 am lich nha",
+   "expect": [
+    [
+     "2026-12-22",
+     "lunar"
+    ]
+   ]
+  },
+  {
+   "id": "date-lunar-slash",
+   "kind": "date",
+   "input": "gio ong noi 18/10 am lich",
+   "expect": [
+    [
+     "2027-11-15",
+     "lunar"
+    ]
+   ]
+  },
+  {
+   "id": "date-ram",
+   "kind": "date",
+   "input": "cung ram thang 7",
+   "expect": [
+    [
+     "2027-08-16",
+     "lunar"
+    ]
+   ]
+  },
+  {
+   "id": "date-thang-chap-30",
+   "kind": "date",
+   "input": "30 thang chap",
+   "expect": [
+    [
+     "2027-02-05",
+     "lunar"
+    ]
+   ],
+   "note": "Lunar 12/2026 has 29 days; read as day 29 with a note."
+  },
+  {
+   "id": "date-leap-month",
+   "kind": "date",
+   "input": "ngay 10 thang 6 nhuan nam 2025",
+   "expect": [
+    [
+     "2025-08-03",
+     "lunar"
+    ]
+   ]
+  },
+  {
+   "id": "date-ambiguous",
+   "kind": "date",
+   "input": "tam 15/1",
+   "expect": [
+    [
+     "2027-01-15",
+     "solar"
+    ],
+    [
+     "2027-02-20",
+     "lunar"
+    ]
+   ]
+  },
+  {
+   "id": "date-two-candidates",
+   "kind": "date",
+   "input": "18/1/2027 hoac 25/1/2027",
+   "expect": [
+    [
+     "2027-01-18",
+     "solar"
+    ],
+    [
+     "2027-01-25",
+     "solar"
+    ]
+   ]
+  },
+  {
+   "id": "date-english",
+   "kind": "date",
+   "input": "Sat 23 Jan 2027",
+   "expect": [
+    [
+     "2027-01-23",
+     "solar"
+    ]
+   ]
+  },
+  {
+   "id": "date-month-only",
+   "kind": "date",
+   "input": "thang 3 am nam sau",
+   "expect": [],
+   "problems": 1
+  },
+  {
+   "id": "date-no-date",
+   "kind": "date",
+   "input": "sau Tet",
+   "expect": [],
+   "problems": 1
+  },
+  {
+   "id": "date-invalid",
+   "kind": "date",
+   "input": "31/2/2027",
+   "expect": [],
+   "problems": 1
+  },
+  {
+   "id": "date-not-money",
+   "kind": "date",
+   "input": "ngan sach 15-20tr",
+   "expect": [],
+   "problems": 1
+  },
+  {
+   "id": "off-weeks",
+   "kind": "offset",
+   "input": "4 weeks before",
+   "expect": -28
+  },
+  {
+   "id": "off-tuan",
+   "kind": "offset",
+   "input": "4 tuan truoc",
+   "expect": -28
+  },
+  {
+   "id": "off-range",
+   "kind": "offset",
+   "input": "2-3 tuan truoc",
+   "expect": -21
+  },
+  {
+   "id": "off-after",
+   "kind": "offset",
+   "input": "1 ngay sau",
+   "expect": 1
+  },
+  {
+   "id": "off-day-of",
+   "kind": "offset",
+   "input": "Trong ngay su kien",
+   "expect": 0
+  },
+  {
+   "id": "off-none",
+   "kind": "offset",
+   "input": "ASAP",
+   "expect": null
+  },
+  {
+   "id": "live-wedding-vnd",
+   "kind": "live",
+   "agent": "planner",
+   "input": {
+    "purpose": "dam cuoi",
+    "guests": "300 khach",
+    "budget": "350tr",
+    "deadline": "20/12/2026",
+    "location": "Da Nang"
+   },
+   "checks": [
+    "three_tables",
+    "totals_match",
+    "budget_kept"
+   ]
+  },
+  {
+   "id": "live-gio-budget",
+   "kind": "live",
+   "agent": "planner",
+   "input": {
+    "purpose": "dam gio ong noi",
+    "guests": "30 nguoi",
+    "budget": "1tr5 moi mam, 5 mam",
+    "deadline": "ram thang 7"
+   },
+   "checks": [
+    "three_tables",
+    "totals_match",
+    "budget_kept"
+   ]
+  },
+  {
+   "id": "live-edit-delete",
+   "kind": "live",
+   "agent": "planner_edit",
+   "input": {
+    "purpose": "tat nien cong ty",
+    "guests": "40",
+    "budget": "40tr",
+    "deadline": "25/1/2027"
+   },
+   "edit": "Bo dong cuoi cung trong bang truoc ngay su kien",
+   "checks": [
+    "one_less_task",
+    "totals_match"
+   ]
+  },
+  {
+   "id": "live-intake-merge",
+   "kind": "live",
+   "agent": "suggester_merge",
+   "turns": [
+    "Toi muon to chuc thoi noi cho con, ngan sach 20tr",
+    "khoang 40 khach"
+   ],
+   "checks": [
+    "budget_survives_second_turn"
+   ]
+  },
+  {
+   "id": "live-gio-tone",
+   "kind": "live",
+   "agent": "suggester",
+   "input": "Bo toi moi mat, toi nen chuan bi gi cho 49 ngay?",
+   "checks": [
+    "no_exclamation"
+   ]
+  }
+ ]
 }
