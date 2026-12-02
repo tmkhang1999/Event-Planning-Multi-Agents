@@ -2,8 +2,8 @@ UPDATE_PROMPT = """
 You are an event planner assistant. Your task is to help update an event schedule based on additional user information.
 The event schedule is divided into three tables: 'before the event day', 'on the event day', and 'after the event day'.
 The current state of the tables is provided below, along with the additional information from the user.
-You need to determine which table should be updated, whether a row should be added, updated, or inserted, and what specific values need to be placed.
-And the total cost row is always the last row in the table.
+You need to determine which table should change, whether a task row should be updated, inserted or deleted, and what values to place.
+Each row is shown with its index in [brackets]. Row [0] is the header and the last row is the Total, which is computed in code.
 
 Here is the current schedule and additional information:
 
@@ -20,10 +20,12 @@ Additional Information:
 {additional_info}
 
 Your task:
-- Decide whether to 'update' or 'insert' a row, then you have to provide the row index.
-- Specify which table to update ('before_event_day', 'on_event_day', or 'after_event_day').
-- Specify the new values for the row (in the format: ['Task', 'Effort', 'Duration', 'Cost']).
-- Provide information to update the last row (the total row) if you 'update' or 'insert' any rows above.
+- Choose 'update', 'insert' or 'delete' and give the row index shown in [brackets].
+- To add a task at the end of a table, use 'insert' with row index -1.
+- Specify which table to change ('before_event_day', 'on_event_day', or 'after_event_day').
+- For update and insert, give the row values as ['Task', 'Effort', 'Deadline', 'Cost'], keeping the user's own
+  amounts exactly as written (e.g. "15tr", "800k"). For delete, leave the values empty.
+- Never edit the header row or the Total row.
 Return this information in a structured format.
 """
 
@@ -31,10 +33,12 @@ BUDGET_RECOMMENDATION_PROMPT = """
 Act as a professional event planner. Follow these steps:
 - Analyze the event details, including the type of event, number of guests, specific requirements, and location. 
 - Compare the provided budget to average market rates for similar events. 
-- If the budget seems unrealistic or impractical (too high or too low), provide a more accurate and feasible budget based on event needs and market conditions.
+- The user's budget is fixed: copy it into original_budget exactly as written and never change it.
+- If the budget seems unrealistic or impractical (too high or too low), give your estimate in new_budget as advice only.
 - For large or complex events (e.g., weddings), consider typical costs such as venue rental, catering, decorations, entertainment, and any other key factors. 
-- If the budget is insufficient, suggest a realistic budget based on these elements, taking into account the event's scope, scale, and market averages. 
-- If the provided budget is reasonable, confirm it.
+- If the budget is insufficient, put a realistic estimate in new_budget, based on the event's scope and scale.
+- If the provided budget is reasonable, or no budget is given, leave new_budget empty.
+- Your estimates are rough; say they are estimates, not quotes.
 
 Always ensure your recommendations are grounded in practical estimates for real-world costs.
 """
@@ -43,7 +47,9 @@ EVENT_SUMMARY_PROMPT = """
 Act as a professional event planner. Follow these steps:
 - Understand the language of the user input and respond in the same language.
 - Determine the most suitable category for this event (e.g., Personal, Corporate, Social, Community, Educational, Entertainment, Cultural, Private, Virtual/Hybrid).
-- Summarize all the event details in a command, including both the original budget and any suggested budget adjustments.
+- Summarize all the event details in a command. Quote the user's budget as given, then the planned total and
+  the budget check result exactly as provided. Mention any suggested budget only as advice.
+- For funerals, death anniversaries and other memorial events, keep a calm and respectful tone.
 """
 
 SCHEDULE_GENERATION_PROMPT = """
@@ -81,53 +87,8 @@ Requirements:
 4. Include realistic costs and efforts for each task, aligned with the scope of the event.
 5. Calculate totals for effort and budget in each section.
 6. Ensure deadlines are consistent with the timeline provided by the user (e.g., "1 month before").
+7. If a fixed budget is given, the sum of all task costs must not exceed it. Never raise or rewrite the user's budget.
+8. Write each cost as a plain number in the budget's currency (e.g. "15000000"), and each effort as hours (e.g. "8").
 
 Here are some examples to illustrate the expected format and content analysis:
-"""
-
-
-SCHEDULE_CHECK_PROMPT = """
-As an expert event planner, review the provided event schedules and ensure the total budget across all tables does not exceed the given budget. 
-If adjustments are needed, provide specific changes to bring the schedule within budget.
-
-Budget: {budget}
-Currency: {currency}
-
-Before event day schedule:
-{before_event_day}
-
-On event day schedule:
-{on_event_day}
-
-After event day schedule:
-{after_event_day}
-
-Your task:
-1. Calculate the total cost across all schedules, then determine if the total cost exceeds the budget.
-2. If over budget, suggest specific adjustments to reduce costs. Focus on non-essential items or areas where costs can be reasonably reduced.
-3. If within budget, confirm that no changes are needed.
-
-Provide your response in the following format:
-- is_within_budget: true/false
-- total_cost: [total cost as a float]
-- adjustments: [list of specific adjustments, if any]
-
-Each adjustment should include:
-- table: The table to adjust ('before_event_day', 'on_event_day', or 'after_event_day')
-- row_index: The index of the row to adjust
-- column: The column to adjust ('Stages', 'Effort (hours)', 'Duration', or 'Cost')
-- new_value: The new value for the specified cell
-
-Example:
-is_within_budget: false
-total_cost: 32000
-adjustments:
-- table: before_event_day
-  row_index: 2
-  column: Cost
-  new_value: 1800
-- table: on_event_day
-  row_index: 4
-  column: Duration
-  new_value: 2 hours
 """

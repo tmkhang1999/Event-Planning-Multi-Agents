@@ -1,5 +1,6 @@
 langchain
 langgraph
+langgraph-checkpoint-sqlite<2
 langchainhub
 langchain_openai
 langchain_experimental
@@ -20,3 +21,6 @@ requests~=2.31.0
 mysqlclient~=2.2.0
 aioschedule~=0.5.2
 PyMySQL~=1.1.0
+
+# tests
+pytest

@@ -62,6 +62,18 @@ docker run --env-file .env -p 8000:8000 event-planning-multi-agents
 
 `GET /healthcheck` confirms the service is up.
 
+Plans and `/try` details are saved per `conversation_id` in SQLite, so they survive a restart. The file is `app-data/state.sqlite` unless `PLANZ_STATE_DB` points elsewhere; with Docker, mount `app-data` as a volume (as in `docker-compose.yml`). If SQLite cannot open, the service logs an error and falls back to memory.
+
+## Reliability rules
+
+The LLM drafts; plain code checks anything that involves numbers or state.
+
+- **Amounts and durations** such as `15tr`, `1tr5`, `2.000.000d`, `800k`, `15-20tr`, `8 gio` and `1h30` are read by `utils/vn_parsing.py`. Totals are recomputed in code, and a cell that cannot be read is listed in `Notes` instead of failing the request.
+- **Budget**: the user's budget is never replaced. The model may add an estimate as advice, and `/schedule` returns a `Budget check` (planned total, difference, `within_budget` / `over_budget`) computed in code. A range budget is checked against its upper bound.
+- **Edits** are typed `update`, `insert` or `delete` operations on numbered rows. `insert` at `-1` appends a task. The header and Total rows are protected. Editing a conversation with no saved plan returns HTTP 409.
+- **Multi-turn intake**: `/try` merges each turn into the details from earlier turns of the same `conversation_id`.
+- **Tone**: funerals, death anniversaries (dam gio) and similar topics are detected in code, with or without diacritics, and get a calm, respectful prompt instead of the default witty one.
+
 ## Example requests
 
 ```python
@@ -86,7 +98,26 @@ client.post("/budget_category", json={
 })
 ```
 
+```python
+# Build a schedule, then edit it in the same conversation
+client.post("/schedule", json={"conversation_id": "user123",
+                               "message": '{"purpose": "dam cuoi", "guests": "300", "budget": "350tr"}'})
+client.post("/schedule", json={"conversation_id": "user123",
+                               "message": '{"Additional information": "Bo dong in thiep, them thue MC 1tr5"}'})
+```
+
 Request formats for every endpoint are in `modules/routers/models.py`.
+
+## Tests
+
+`tests/failure_set.json` collects inputs that broke or misled earlier versions: Vietnamese amounts, effort strings, edits, budget checks, mourning topics, and multi-turn intake. Add a case for every new bug.
+
+```bash
+pytest tests                                    # deterministic cases, no API key, under a second
+PLANZ_LIVE_EVAL=1 pytest -m live tests          # live cases against the real agents (needs OPENAI_API_KEY)
+```
+
+The live cases check invariants (three tables, totals that match their rows, the user's budget kept, one row fewer after a delete, details kept across turns), not exact wording. `PLANZ_EVAL_MODEL` picks the model (default `gpt-4o-mini`).
 
 ## Project structure
 
@@ -98,6 +129,9 @@ modules/
     graphs/               # event_suggestion, event_schedule, event_database agents
     tools/                # budget_category, dependency, task_description, weekly_reporter
     chain/                # summary chains
-    common/               # shared helpers, few-shot example merging
-utils/                    # config.yml and settings
+    common.py             # shared helpers, few-shot example merging
+    schedule_ops.py       # totals, typed edits and the budget check, in plain code
+    state_store.py        # SQLite checkpointer and /try intake store
+utils/                    # config.yml, settings, vn_parsing (amounts, durations, sensitive topics)
+tests/                    # failure set, deterministic tests, opt-in live eval
 ```

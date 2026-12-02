@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 
 from modules.routers.models import TrialRequest, OneTimeRequest, ScheduleRequest
 from modules.services.chain.trial_chain import TrialConversationChain
+from modules.services.graphs.event_schedule.event_planner import PlanNotFoundError
 
 # Constants
 MAX_ATTEMPTS = 3
@@ -64,7 +65,8 @@ async def generate_trial_response(data: TrialRequest) -> JSONResponse:
         logger.info("Generating new conversation ID")
         data.conversation_id = trial_chain.generate_id()
 
-    response = trial_chain.suggest_event(data.message)
+    # Pass the id so details from earlier turns are merged instead of forgotten.
+    response = trial_chain.suggest_event(data.message, data.conversation_id)
     return handle_response(response, data.conversation_id)
 
 
@@ -83,7 +85,10 @@ async def generate_schedule(data: TrialRequest) -> JSONResponse:
             detail="Failed to decode JSON message"
         )
 
-    response = trial_chain.generate_schedule(data.conversation_id, event_dict)
+    try:
+        response = trial_chain.generate_schedule(data.conversation_id, event_dict)
+    except PlanNotFoundError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     return JSONResponse(
         status_code=status.HTTP_200_OK,
         content={

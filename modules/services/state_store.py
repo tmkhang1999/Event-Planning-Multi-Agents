@@ -1,0 +1,104 @@
+"""Persistent conversation state in one SQLite file, so plans and intake survive a restart.
+
+Path: PLANZ_STATE_DB env var, default <repo>/app-data/state.sqlite. SQLite is enough for one
+instance; several instances behind a load balancer need a shared store (Postgres checkpointer).
+"""
+import json
+import logging
+import os
+import sqlite3
+import threading
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
+
+_DEFAULT_PATH = Path(__file__).resolve().parents[2] / "app-data" / "state.sqlite"
+
+
+def state_db_path() -> str:
+    path = Path(os.getenv("PLANZ_STATE_DB", str(_DEFAULT_PATH)))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return str(path)
+
+
+def _connect(path: str) -> sqlite3.Connection:
+    # FastAPI runs sync handlers in a thread pool, so the connection is shared across threads.
+    return sqlite3.connect(path, check_same_thread=False)
+
+
+def make_checkpointer(path: str | None = None):
+    """SqliteSaver for LangGraph; falls back to MemorySaver with a logged reason if it cannot start."""
+    try:
+        from langgraph.checkpoint.sqlite import SqliteSaver
+        db = path or state_db_path()
+        saver = SqliteSaver(_connect(db))
+        logger.info("Plan state is persisted in %s", db)
+        return saver
+    except Exception as e:  # missing package, read-only disk, bad path
+        from langgraph.checkpoint.memory import MemorySaver
+        logger.error("SqliteSaver unavailable (%s); plan state falls back to memory and is lost on restart", e)
+        return MemorySaver()
+
+
+class IntakeStore:
+    """Event details gathered by /try, per conversation, merged turn by turn."""
+
+    def __init__(self, path: str | None = None):
+        self._lock = threading.Lock()
+        self._conn = None
+        self._memory: dict[str, dict] = {}
+        try:
+            self._conn = _connect(path or state_db_path())
+            with self._conn:
+                self._conn.execute(
+                    "CREATE TABLE IF NOT EXISTS intake ("
+                    " conversation_id TEXT PRIMARY KEY,"
+                    " details TEXT NOT NULL,"
+                    " updated_at TEXT DEFAULT CURRENT_TIMESTAMP)"
+                )
+        except sqlite3.Error as e:
+            logger.error("IntakeStore cannot open SQLite (%s); intake falls back to memory", e)
+            self._conn = None
+
+    def load(self, conversation_id: str | None) -> dict:
+        if not conversation_id:
+            return {}
+        with self._lock:
+            if self._conn is None:
+                return dict(self._memory.get(conversation_id, {}))
+            row = self._conn.execute(
+                "SELECT details FROM intake WHERE conversation_id = ?", (conversation_id,)
+            ).fetchone()
+        if not row:
+            return {}
+        try:
+            return json.loads(row[0])
+        except json.JSONDecodeError as e:
+            logger.error("Stored intake for %s is not valid JSON (%s); starting fresh", conversation_id, e)
+            return {}
+
+    def save(self, conversation_id: str | None, details: dict) -> None:
+        if not conversation_id:
+            return
+        with self._lock:
+            if self._conn is None:
+                self._memory[conversation_id] = dict(details)
+                return
+            with self._conn:
+                self._conn.execute(
+                    "INSERT INTO intake (conversation_id, details, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)"
+                    " ON CONFLICT(conversation_id) DO UPDATE SET details = excluded.details,"
+                    " updated_at = CURRENT_TIMESTAMP",
+                    (conversation_id, json.dumps(details, ensure_ascii=False)),
+                )
+
+
+def merge_details(previous: dict | None, new: dict | None) -> dict:
+    """New non-empty values win; values the user gave earlier are kept when the new turn says nothing."""
+    merged = dict(previous or {})
+    for key, value in (new or {}).items():
+        if value is None or (isinstance(value, str) and not value.strip()):
+            merged.setdefault(key, None)
+        else:
+            merged[key] = value
+    return merged

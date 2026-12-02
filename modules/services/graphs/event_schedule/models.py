@@ -5,12 +5,16 @@ from pydantic import BaseModel, Field
 
 
 class ScheduleUpdate(BaseModel):
-    operation: Literal["update", "insert"] = Field(description="The operation to perform: update, add, or insert.")
+    operation: Literal["update", "insert", "delete"] = Field(
+        description="update changes a task row, insert adds a task row, delete removes a task row.")
     table: Literal["before_event_day", "on_event_day", "after_event_day"] = Field(
         description="The table needed to update")
     row_index: int = Field(
-        description="The index of the row to update or insert. For the last row, the index must be -1")
-    new_values: List[str] = Field(description="The values for the row (e.g., ['Task', 'Effort', 'Duration', 'Cost']).")
+        description="Index shown in [brackets] next to each row. 0 is the header and the Total row is computed in "
+                    "code, so never target either. Use -1 with insert to add a task at the end.")
+    new_values: List[str] = Field(
+        default_factory=list,
+        description="The row values ['Task', 'Effort', 'Deadline', 'Cost']; leave empty for delete.")
 
 
 class ScheduleUpdateList(BaseModel):
@@ -20,7 +24,8 @@ class ScheduleUpdateList(BaseModel):
 # Define base models
 class EventBudget(BaseModel):
     new_budget: str | None = Field(
-        description="The suggested budget for the event. If no suggested budget is provided, leave it None")
+        description="Advice only: your estimate when the user's budget looks unrealistic, else None. "
+                    "It never replaces the user's budget.")
     original_budget: str = Field(description="The original budget for the event")
     currency: str = Field(description="The currency of the budget, such as USD, VND, etc.")
 
@@ -39,19 +44,6 @@ class ScheduleTables(BaseModel):
         default_factory=lambda: [["Stages", "Effort (hours)", "Duration", "Cost"], ["Total", "0", "0", "0"]])
 
 
-class ScheduleAdjustment(BaseModel):
-    table: str = Field(description="The table to adjust: 'before_event_day', 'on_event_day', or 'after_event_day'")
-    row_index: int = Field(description="The index of the row to adjust")
-    column: str = Field(description="The column to adjust: 'Stages', 'Effort (hours)', 'Duration', or 'Cost'")
-    new_value: Any = Field(description="The new value for the specified cell")
-
-
-class ScheduleCheckResult(BaseModel):
-    is_within_budget: bool = Field(description="Whether the current schedule is within budget")
-    total_cost: float = Field(description="The total cost of the current schedule")
-    adjustments: List[ScheduleAdjustment] = Field(description="List of adjustments to make to the schedule")
-
-
 # Define the state structure
 class ScheduleState(TypedDict):
     event_details: Dict[str, Any]
@@ -59,11 +51,11 @@ class ScheduleState(TypedDict):
     command: str
     currency: str
     original_budget: str
-    new_budget: int | None
-    adjustment_comment: str | None
+    new_budget: str | None
+    budget_check: Dict[str, Any] | None
+    edit_problems: List[str] | None
     before_event_day: List[List[str]]
     on_event_day: List[List[str]]
     after_event_day: List[List[str]]
     additional_info: str | None
     parsed_table_updates: List[ScheduleUpdate] | None
-    adjustment_count: int | None

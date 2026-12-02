@@ -15,8 +15,8 @@ class TrialConversationChain(StreamingConversationChain):
         self.dependency_detector = DependencyDetector(MODEL_NAME=model_name, TEMPERATURE=temperature)
         self.description_generator = DescriptionGenerator(MODEL_NAME=model_name, TEMPERATURE=temperature)
 
-    def suggest_event(self, message: str) -> str:
-        return self.event_suggester.execute_workflow(message)
+    def suggest_event(self, message: str, conversation_id: str | None = None) -> str:
+        return self.event_suggester.execute_workflow(message, conversation_id)
 
     def generate_schedule(self, conversation_id: str, event_details: dict) -> dict:
         return self.event_planner.execute_workflow(conversation_id=conversation_id, user_input=event_details)

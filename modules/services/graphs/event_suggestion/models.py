@@ -6,6 +6,9 @@ from datetime import datetime
 
 class PlannerState(BaseModel):
     user_input: str
+    conversation_id: str | None = None
+    previous_details: Dict[str, Any] | None = None
+    sensitive: bool = False
     query_type: str = None
     language: str = None
     event_details: Dict[str, Any] = None
