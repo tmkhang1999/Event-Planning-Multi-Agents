@@ -11,6 +11,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from modules.services.common import create_few_shot_prompt_template, create_example_selector
 from modules.services.state_store import IntakeStore, merge_details
+from modules.services.trace_store import model_name, traced
 from utils.vn_parsing import is_sensitive_topic
 from .models import PlannerState, QueryType, EventDetails
 from .examples import event_extraction_examples
@@ -72,7 +73,10 @@ class EventSuggester:
             HumanMessagePromptTemplate.from_template("{question}")
         ])
         classification_chain = prompt | self.llm.with_structured_output(QueryType)
-        response = classification_chain.invoke({"question": state.user_input})
+        with traced("intake", "classify", {"user_input": state.user_input}, subject_id=state.conversation_id,
+                    model=model_name(self.llm), prompt=ROUTE_PROMPT) as span:
+            response = classification_chain.invoke({"question": state.user_input})
+            span.output = dict(response)
         state.query_type = dict(response).get("category")
         state.language = dict(response).get("language")
         # A follow-up like "300 khach" alone looks general; with an intake under way it belongs to the event.
@@ -86,7 +90,11 @@ class EventSuggester:
             SystemMessagePromptTemplate.from_template(SENSITIVE_GENERAL_PROMPT if state.sensitive else GENERAL_PROMPT),
             HumanMessagePromptTemplate.from_template("{user_input}")
         ])
-        response = self.llm(prompt.format_messages(user_input=state.user_input, language=state.language))
+        with traced("intake", "general_answer", {"user_input": state.user_input, "sensitive": state.sensitive},
+                    subject_id=state.conversation_id, model=model_name(self.llm),
+                    prompt=SENSITIVE_GENERAL_PROMPT if state.sensitive else GENERAL_PROMPT) as span:
+            response = self.llm(prompt.format_messages(user_input=state.user_input, language=state.language))
+            span.output = response.content
         state.final_response = response.content
         return state
 
@@ -100,10 +108,14 @@ class EventSuggester:
         ])
 
         extraction_chain = prompt | self.llm.with_structured_output(EventDetails, method="function_calling")
-        response = extraction_chain.invoke({"user_input": state.user_input})
-
-        # Merge in code: values from earlier turns stay unless this turn gives a new one.
-        state.event_details = merge_details(state.previous_details, dict(response))
+        with traced("intake", "extract", {"user_input": state.user_input, "previous": state.previous_details},
+                    subject_id=state.conversation_id, model=model_name(self.llm),
+                    prompt=EVENT_EXTRACTION_PROMPT) as span:
+            response = extraction_chain.invoke({"user_input": state.user_input})
+            # Merge in code: values from earlier turns stay unless this turn gives a new one.
+            state.event_details = merge_details(state.previous_details, dict(response))
+            span.output = {"extracted": dict(response), "merged": state.event_details}
+            span.check("has_purpose", bool(state.event_details.get("purpose")))
         logger.info(f"Event details after merge: {state.event_details}")
         return state
 
@@ -112,7 +124,11 @@ class EventSuggester:
         details = json.dumps(state.event_details, ensure_ascii=False)
         if state.sensitive:
             details = f"{details}\n{SENSITIVE_TONE_NOTE}"
-        response = event_suggestor.invoke({"input": details, "language": state.language})
+        with traced("intake", "suggest", {"details": details, "language": state.language},
+                    subject_id=state.conversation_id, model=model_name(self.llm),
+                    prompt=EVENT_SUGGESTION_PROMPT) as span:
+            response = event_suggestor.invoke({"input": details, "language": state.language})
+            span.output = response["text"]
         state.final_response = response["text"]
         return state
 

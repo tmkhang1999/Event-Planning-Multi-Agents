@@ -35,3 +35,9 @@ def import_graph_module(dotted: str):
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "live: calls the OpenAI API; run with PLANZ_LIVE_EVAL=1")
+
+
+@pytest.fixture(autouse=True)
+def _private_trace_db(tmp_path, monkeypatch):
+    """Traces from tests go to a temporary file, never to the real app-data DB."""
+    monkeypatch.setenv("PLANZ_TRACE_DB", str(tmp_path / "traces.sqlite"))

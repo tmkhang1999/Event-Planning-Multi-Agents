@@ -46,6 +46,7 @@ class ScheduleTables(BaseModel):
 
 # Define the state structure
 class ScheduleState(TypedDict):
+    conversation_id: str | None
     event_details: Dict[str, Any]
     category: str
     command: str

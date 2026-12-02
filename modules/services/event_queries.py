@@ -175,7 +175,17 @@ def event_snapshot_json(event: Event) -> str:
 
 
 def ask(event: Event, question: str, *, today: date | None = None, llm="default") -> dict:
+    from modules.services.trace_store import model_name, traced
     today = today or date.today()
+    with traced("questions", "typed_query", {"question": question}, subject_id=event.id) as span:
+        result = _ask(event, question, today, llm)
+        span.step = {"typed_query": "typed_query", "llm_scoped": "llm"}.get(result["source"], "unsupported")
+        span.output = {"intent": result["intent"], "answer": result["answer"]}
+        span.check("answered", result["source"] != "none")
+    return {**result, "trace_id": span.id}
+
+
+def _ask(event: Event, question: str, today: date, llm) -> dict:
     typed = typed_answer(event, question, today)
     if typed:
         return typed

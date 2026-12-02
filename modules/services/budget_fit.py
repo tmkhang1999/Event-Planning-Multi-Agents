@@ -22,6 +22,7 @@ from modules.services.event_ops import vnd
 from modules.services.schedule_ops import (COST_COL, TABLE_NAMES, apply_updates, budget_check, plan_total,
                                            recompute_totals)
 from modules.services.template_planner import chosen_sub_events, get_template
+from modules.services.trace_store import model_name, traced
 from utils.vn_parsing import parse_vnd_amount, parse_vnd_range
 
 logger = logging.getLogger(__name__)
@@ -176,7 +177,7 @@ def rounds_from_env() -> int:
 
 
 def fit_schedule_to_budget(tables: dict, budget_text: str | None, revise: Callable[[dict, dict], list],
-                           max_rounds: int | None = None) -> tuple[dict, dict]:
+                           max_rounds: int | None = None, trace_subject: str | None = None) -> tuple[dict, dict]:
     """Ask the reviser to bring an over-budget schedule within budget; every total is computed here.
 
     revise(tables, feedback) returns typed edits (see schedule_ops.apply_updates). A round is kept only
@@ -195,16 +196,22 @@ def fit_schedule_to_budget(tables: dict, budget_text: str | None, revise: Callab
     for n in range(1, max_rounds + 1):
         feedback = budget_feedback(tables, limit)
         try:
-            updates = revise(copy.deepcopy(tables), feedback) or []
+            with traced("schedule", "budget_revise", feedback, subject_id=trace_subject,
+                        model=getattr(revise, "model", None), prompt=getattr(revise, "prompt", None)) as span:
+                updates = revise(copy.deepcopy(tables), feedback) or []
+                new_tables, problems = apply_updates(tables, updates)
+                new_total = plan_total(new_tables)
+                accepted = new_total < feedback["total"]
+                span.output = {"edits": updates, "problems": problems, "total_after": new_total}
+                span.check("lowered_total", accepted)
+                span.check("within_budget", new_total <= limit)
         except Exception as e:
             logger.error("Budget revision round %s failed: %s", n, e)
             report["problems"].append(f"round {n}: reviser failed ({type(e).__name__}: {e}); plan kept as is")
             break
-        new_tables, problems = apply_updates(tables, updates)
-        new_total = plan_total(new_tables)
-        accepted = new_total < feedback["total"]
         report["rounds"].append({"round": n, "total_before": feedback["total"], "total_after": new_total,
-                                 "edits": len(updates), "accepted": accepted, "problems": problems})
+                                 "edits": len(updates), "accepted": accepted, "problems": problems,
+                                 "trace_id": span.id})
         if not accepted:
             report["problems"].append(f"round {n}: the revision did not lower the total, discarded")
             break
@@ -297,4 +304,6 @@ def llm_reviser(llm) -> Callable[[dict, dict], list]:
         for e in result.edits:
             logger.info("Budget edit %s %s[%s]: %s", e.operation, e.table, e.row_index, e.reason)
         return [e.model_dump(exclude={"reason"}) for e in result.edits]
+    revise.model = model_name(llm)
+    revise.prompt = BUDGET_REVISION_PROMPT
     return revise

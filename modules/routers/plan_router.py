@@ -18,6 +18,7 @@ from modules.services.event_model import ActivityEntry, new_id
 from modules.services.event_ops import OpError, apply_ops
 from modules.services.event_queries import ask, looks_like_question, typed_answer
 from modules.services.state_store import EventStore, ProposalStore
+from modules.services.trace_store import default_store
 from modules.services.template_planner import (TemplateError, build_event, event_summary, first_birthday_options,
                                                load_templates, shift_event_date)
 from utils.vn_dates import parse_event_dates
@@ -84,6 +85,14 @@ class ConfirmRequest(BaseModel):
 
 def _event_response(event, **extra) -> dict:
     return {"event": event.model_dump(mode="json"), "summary": event_summary(event), **extra}
+
+
+def _trace_outcome(proposal: dict, outcome: str, note: str | None = None) -> None:
+    """What the user did with a proposal is the most useful label a trace gets; never fail the request on it."""
+    try:
+        default_store().set_outcome(proposal["option"].get("trace_id"), outcome, note)
+    except Exception as e:
+        logger.error("Trace outcome not saved for proposal %s: %s", proposal.get("id"), e)
 
 
 def _load_or_404(event_id: str):
@@ -211,6 +220,7 @@ def confirm_proposal(event_id: str, proposal_id: str, data: ConfirmRequest | Non
     event = _load_or_404(event_id)
     if event.version != proposal["event_version"]:
         proposal_store.set_status(proposal_id, "stale")
+        _trace_outcome(proposal, "stale")
         raise HTTPException(status_code=status.HTTP_409_CONFLICT,
                             detail="The event changed after this proposal was made; send the update again.")
     try:
@@ -218,9 +228,11 @@ def confirm_proposal(event_id: str, proposal_id: str, data: ConfirmRequest | Non
                                    actor=data.actor if data else None, source="command")
     except (OpError, ValidationError) as e:
         proposal_store.set_status(proposal_id, "failed")
+        _trace_outcome(proposal, "failed", str(e).splitlines()[0])
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e).splitlines()[0])
     event_store.save(event)
     proposal_store.set_status(proposal_id, "confirmed")
+    _trace_outcome(proposal, "confirmed", proposal["option"].get("label"))
     proposal_store.close_siblings(proposal_id, event_id, proposal["text"])
     return _event_response(event, changes=changes)
 
@@ -231,4 +243,5 @@ def reject_proposal(event_id: str, proposal_id: str):
     if proposal is None or proposal["event_id"] != event_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"No proposal '{proposal_id}' for this event")
     proposal_store.set_status(proposal_id, "rejected")
+    _trace_outcome(proposal, "rejected", proposal["option"].get("label"))
     return {"status": "rejected"}

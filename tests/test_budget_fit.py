@@ -325,3 +325,26 @@ def test_schedule_graph_runs_the_budget_loop(planner):
     planner.planner_workflow = planner._create_workflow()
     out = planner.execute_workflow("c1", {"Additional information": "MC 9tr"})
     assert out["Budget fit"] is None and out["Budget check"]["status"] == "over_budget"
+
+
+def test_schedule_graph_leaves_traces(planner):
+    from modules.services.budget_fit import BudgetRevision, RevisionEdit
+    from modules.services.trace_store import default_store
+    from conftest import import_graph_module
+    m = import_graph_module("modules.services.graphs.event_schedule.models")
+    planner.llm = ScriptedLLM({
+        "EventBudget": [m.EventBudget(new_budget=None, original_budget="30tr", currency="VND")],
+        "ScheduleTables": [m.ScheduleTables(**_tables())],
+        "BudgetRevision": [BudgetRevision(edits=[RevisionEdit(
+            operation="update", table="before_event_day", row_index=2,
+            new_values=["An uong", "10", "2 tuan truoc", "15000000"], reason="r")])],
+        "EventSummary": [m.EventSummary(category="Social", command="ok")],
+    })
+    planner.execute_workflow("conv-t", {"purpose": "tiec", "budget": "30tr"})
+    traces = {t["step"]: t for t in default_store().list(workflow="schedule")}
+    assert set(traces) == {"budget_advice", "generate", "budget_revise", "summary"}
+    assert all(t["subject_id"] == "conv-t" for t in traces.values())
+    gen = {c["name"]: c["passed"] for c in traces["generate"]["checks"]}
+    # after_event_day is empty; day-of tasks count as offset 0, so every deadline reads.
+    assert gen == {"tables_have_tasks": False, "cells_parse": True, "deadlines_parse": True,
+                   "within_budget": False}

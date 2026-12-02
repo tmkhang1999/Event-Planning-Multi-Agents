@@ -341,10 +341,27 @@ def default_llm():
 
 
 def interpret(event: Event, text: str, *, today: date | None = None, llm="default") -> dict:
-    """Return {"status", "source", "message", "options": [{"label", "ops", "preview"}]}.
+    """Return {"status", "source", "message", "options": [{"label", "ops", "preview"}], "trace_id"}.
 
     status: "proposed" (one option), "needs_choice" (several), "not_understood". Nothing is applied.
+    The trace's outcome is set later, when the user confirms or rejects a proposal.
     """
+    from modules.services.trace_store import traced
+    with traced("command_bar", "interpret", {"text": text, "event_version": event.version},
+                subject_id=event.id) as span:
+        result = _interpret(event, text, today=today, llm=llm)
+        span.step = result["source"]
+        span.output = {"status": result["status"], "options": [o["ops"] for o in result["options"]],
+                       "problems": result["problems"], "message": result["message"]}
+        span.check("understood", result["status"] != "not_understood")
+        span.check("all_options_valid", not result["problems"], "; ".join(result["problems"]) or None)
+    result["trace_id"] = span.id
+    for option in result["options"]:
+        option["trace_id"] = span.id
+    return result
+
+
+def _interpret(event: Event, text: str, *, today: date | None, llm) -> dict:
     today = today or date.today()
     norm = normalize_text(text)
     result, source = None, "rules"

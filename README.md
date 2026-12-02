@@ -138,6 +138,19 @@ client.post("/schedule", json={"conversation_id": "user123",
 
 Request formats for every endpoint are in `modules/routers/models.py`.
 
+## Traces and error analysis
+
+Every model step (intake classify / extract / suggest, schedule budget advice / generate / budget revise / summary / edit, command bar, questions) writes one row to a `traces` table: workflow, step, model, a hash of the prompt, input, output, code checks (for example `deadlines_parse`, `within_budget`, `understood`), latency and errors. Command-bar traces also get the user's outcome: `confirmed`, `rejected`, `stale` or `failed`.
+
+The table lives in `PLANZ_TRACE_DB` (default: the state DB). `PLANZ_TRACES=off` stops recording; if SQLite cannot be opened, recording turns itself off and `/traces` says why. Traces contain user text and event data: keep the file private and do not commit it.
+
+Weekly loop (about 30 minutes):
+
+1. Set `PLANZ_TRACE_ADMIN=1` (the review API is off by default because it has no login yet).
+2. `GET /traces/sample?n=30&workflow=schedule` returns unreviewed traces at random; `GET /traces?outcome=rejected` lists what users turned down.
+3. For each one, `POST /traces/{id}/review` with a short `failure_type` (`"ok"` if nothing is wrong) and a note.
+4. `GET /traces/failure-types` counts the labels. Turn the top ones into `tests/failure_set.json` cases and, where possible, a code check, not a longer prompt.
+
 ## Tests
 
 `tests/failure_set.json` collects inputs that broke or misled earlier versions: Vietnamese amounts, effort strings, solar and lunar dates (no year, leap month, day 30 in a 29-day month, ambiguous `15/1`), relative deadlines, command-bar updates and questions, edits, budget checks, mourning topics, and multi-turn intake. Add a case for every new bug.
@@ -154,7 +167,7 @@ The live cases check invariants (three tables, totals that match their rows, the
 ```
 app.py                    # FastAPI entry point
 modules/
-  routers/                # chat_router (/chat, /report), trial_router, plan_router (templates, events), models
+  routers/                # chat_router (/chat, /report), trial_router, plan_router (templates, events), trace_router, models
   services/
     graphs/               # event_suggestion, event_schedule, event_database agents
     tools/                # budget_category, dependency, task_description, weekly_reporter
@@ -162,6 +175,7 @@ modules/
     common.py             # shared helpers, few-shot example merging
     schedule_ops.py       # totals, typed edits, budget check and due dates, in plain code
     budget_fit.py         # budget floor from template prices, revise loop for over-budget schedules
+    trace_store.py        # one row per model step, checks, user outcomes, review labels
     state_store.py        # SQLite checkpointer, /try intake store and event store
     event_model.py        # event, sub-events, tasks, money lines, vendors, people
     template_planner.py   # template loading, plan building, date shift, thoi noi date options

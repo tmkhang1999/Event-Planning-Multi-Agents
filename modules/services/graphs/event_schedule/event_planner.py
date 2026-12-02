@@ -16,6 +16,7 @@ from modules.services.common import create_few_shot_prompt_template, create_exam
 from modules.services.schedule_ops import TABLE_NAMES, apply_updates, recompute_totals, budget_check, find_budget_text, \
     resolve_event_date, attach_due_dates
 from modules.services.state_store import make_checkpointer
+from modules.services.trace_store import model_name, traced
 from .examples import event_schedule_examples
 from .models import ScheduleUpdateList, EventBudget, EventSummary, ScheduleTables, ScheduleState
 from .prompt import UPDATE_PROMPT, BUDGET_RECOMMENDATION_PROMPT, EVENT_SUMMARY_PROMPT, SCHEDULE_GENERATION_PROMPT
@@ -109,18 +110,23 @@ class EventPlanner:
         # Set up the LLM chain
         chain = LLMChain(llm=self.llm, prompt=prompt)
 
-        # Invoke the LLM and get output
-        result = chain.run(prompt_input)
-
-        # Parse the output
-        try:
-            parsed_output = output_parser.parse(result)
-            state["parsed_table_updates"] = parsed_output.updates
-        except Exception as e:
-            logging.error(f"Could not parse the edit as typed operations: {e}. Raw output: {result}")
-            state["parsed_table_updates"] = []
-            state["edit_problems"] = [f"The edit could not be understood, nothing was changed ({type(e).__name__})."]
-            return state
+        with traced("schedule", "edit", {"additional_info": state["additional_info"]},
+                    subject_id=state.get("conversation_id"), model=model_name(self.llm), prompt=UPDATE_PROMPT) as span:
+            # Invoke the LLM and get output
+            result = chain.run(prompt_input)
+            span.output = result
+            # Parse the output
+            try:
+                parsed_output = output_parser.parse(result)
+                state["parsed_table_updates"] = parsed_output.updates
+                span.check("parsed", True)
+            except Exception as e:
+                logging.error(f"Could not parse the edit as typed operations: {e}. Raw output: {result}")
+                span.check("parsed", False, f"{type(e).__name__}: {e}")
+                state["parsed_table_updates"] = []
+                state["edit_problems"] = [
+                    f"The edit could not be understood, nothing was changed ({type(e).__name__})."]
+                return state
 
         state["edit_problems"] = []
         return state
@@ -145,8 +151,10 @@ class EventPlanner:
             HumanMessagePromptTemplate.from_template("{event_details}")
         ])
         budget_recommender = prompt | self.llm.with_structured_output(EventBudget)
-        response = budget_recommender.invoke({"event_details": state["event_details"]})
-        response = dict(response)
+        with traced("schedule", "budget_advice", state["event_details"], subject_id=state.get("conversation_id"),
+                    model=model_name(self.llm), prompt=BUDGET_RECOMMENDATION_PROMPT) as span:
+            response = dict(budget_recommender.invoke({"event_details": state["event_details"]}))
+            span.output = response
         # The user's own budget text wins over whatever the model copied; the model's figure is advice only.
         user_budget = find_budget_text(state["event_details"])
         state["original_budget"] = user_budget or response["original_budget"]
@@ -170,26 +178,41 @@ class EventPlanner:
         if date_info["date"]:
             c = date_info["candidates"][0]
             input_prompt += f"\nEvent date: {c['solar']} ({c['weekday']}, lunar {c['lunar']})"
-        schedules = dict(schedule_node.invoke({"input": input_prompt,
-                                               "current_date": datetime.now().strftime("%Y-%m-%d")}))
+        with traced("schedule", "generate", {"input": input_prompt}, subject_id=state.get("conversation_id"),
+                    model=model_name(self.llm), prompt=SCHEDULE_GENERATION_PROMPT) as span:
+            schedules = dict(schedule_node.invoke({"input": input_prompt,
+                                                   "current_date": datetime.now().strftime("%Y-%m-%d")}))
+            span.output = schedules
 
-        problems = []
-        for table_name in TABLE_NAMES:
-            table, table_problems = recompute_totals(schedules.get(table_name))
-            if len(table) <= 2:
-                problems.append(f"{table_name}: no tasks were generated")
-            problems.extend(f"{table_name}: {p}" for p in table_problems)
-            state[table_name] = table
+            problems, empty, cell_problems = [], [], []
+            for table_name in TABLE_NAMES:
+                table, table_problems = recompute_totals(schedules.get(table_name))
+                if len(table) <= 2:
+                    empty.append(table_name)
+                    problems.append(f"{table_name}: no tasks were generated")
+                cell_problems.extend(f"{table_name}: {p}" for p in table_problems)
+                state[table_name] = table
+            problems.extend(cell_problems)
 
-        # Budget check in code; the old flow overwrote the budget with the sum of model-made costs.
-        state["budget_check"] = budget_check(user_budget, {name: state[name] for name in TABLE_NAMES})
-        state["edit_problems"] = problems
+            # Budget check in code; the old flow overwrote the budget with the sum of model-made costs.
+            tables = {name: state[name] for name in TABLE_NAMES}
+            state["budget_check"] = budget_check(user_budget, tables)
+            state["edit_problems"] = problems
+            unread = [r["task"] for rows in attach_due_dates(tables, None).values() for r in rows
+                      if r["offset_days"] is None]
+            span.check("tables_have_tasks", not empty, ", ".join(empty) or None)
+            span.check("cells_parse", not cell_problems, "; ".join(cell_problems) or None)
+            span.check("deadlines_parse", not unread, ", ".join(unread) or None)
+            if user_budget:
+                span.check("within_budget", state["budget_check"]["status"] == "within_budget",
+                           state["budget_check"]["note"])
         return state
 
     def fit_budget(self, state: ScheduleState) -> ScheduleState:
         """Over budget: send the exact overage back to the model for a few rounds; totals stay in code."""
         tables, report = fit_schedule_to_budget({name: state[name] for name in TABLE_NAMES},
-                                                find_budget_text(state["event_details"]), llm_reviser(self.llm))
+                                                find_budget_text(state["event_details"]), llm_reviser(self.llm),
+                                                trace_subject=state.get("conversation_id"))
         for name in TABLE_NAMES:
             state[name] = tables[name]
         state["budget_check"] = report["budget_check"]
@@ -210,8 +233,10 @@ class EventPlanner:
                         f"Planned total: {check.get('planned_total')} ({check.get('note')})\n"
                         f"Suggested budget (advice only): {state.get('new_budget')}")
         event_analysis_node = prompt | self.llm.with_structured_output(EventSummary)
-        analysis = event_analysis_node.invoke({"event_details": input_prompt})
-        analysis = dict(analysis)
+        with traced("schedule", "summary", {"input": input_prompt}, subject_id=state.get("conversation_id"),
+                    model=model_name(self.llm), prompt=EVENT_SUMMARY_PROMPT) as span:
+            analysis = dict(event_analysis_node.invoke({"event_details": input_prompt}))
+            span.output = analysis
 
         state["category"] = analysis["category"]
         state["command"] = analysis["command"]
@@ -224,9 +249,11 @@ class EventPlanner:
             if not saved.get("before_event_day"):
                 raise PlanNotFoundError(
                     f"No saved plan for conversation '{conversation_id}'. Generate a schedule before editing it.")
-            ans = self.planner_workflow.invoke({"additional_info": user_input["Additional information"]}, config)
+            ans = self.planner_workflow.invoke({"additional_info": user_input["Additional information"],
+                                                "conversation_id": conversation_id}, config)
         else:
-            ans = self.planner_workflow.invoke({"event_details": user_input, "additional_info": None}, config)
+            ans = self.planner_workflow.invoke({"event_details": user_input, "additional_info": None,
+                                                "conversation_id": conversation_id}, config)
 
         final_response = {
             "Command": ans.get("command"),
