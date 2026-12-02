@@ -38,7 +38,7 @@ def parse_json_response(response: str) -> tuple[Dict[str, Any] | None, bool]:
         return None, False
 
 
-def handle_response(response: str, conversation_id: str) -> JSONResponse:
+def handle_response(response: str, conversation_id: str, intake: dict | None = None) -> JSONResponse:
     """
     Create a standardized JSON response.
 
@@ -55,6 +55,9 @@ def handle_response(response: str, conversation_id: str) -> JSONResponse:
         "message": None if success else response,
         "data": response_dict if success else None
     }
+    if intake is not None:
+        # Computed in code: event type, filled / missing / unreadable details, assumptions, budget floor.
+        content["intake"] = intake
     return JSONResponse(status_code=status.HTTP_200_OK, content=content)
 
 
@@ -66,8 +69,8 @@ async def generate_trial_response(data: TrialRequest) -> JSONResponse:
         data.conversation_id = trial_chain.generate_id()
 
     # Pass the id so details from earlier turns are merged instead of forgotten.
-    response = trial_chain.suggest_event(data.message, data.conversation_id)
-    return handle_response(response, data.conversation_id)
+    result = trial_chain.suggest_event_with_intake(data.message, data.conversation_id)
+    return handle_response(result["response"], data.conversation_id, result["intake"])
 
 
 @trial_router.post("/schedule")

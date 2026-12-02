@@ -10,6 +10,7 @@ from langgraph.graph import StateGraph, END
 from langgraph.graph.state import CompiledStateGraph
 
 from modules.services.common import create_few_shot_prompt_template, create_example_selector
+from modules.services.intake import assess_intake, check_form
 from modules.services.state_store import IntakeStore, merge_details
 from modules.services.trace_store import model_name, traced
 from utils.vn_parsing import is_sensitive_topic
@@ -119,20 +120,31 @@ class EventSuggester:
         logger.info(f"Event details after merge: {state.event_details}")
         return state
 
-    def generate_event_suggestions(self, state: PlannerState) -> PlannerState:
+    def _suggestion_text(self, details: str, language: str) -> str:
         event_suggestor = LLMChain(llm=self.llm, prompt=self.EVENT_SUGGESTION_PROMPT_TEMPLATE, verbose=True)
+        return event_suggestor.invoke({"input": details, "language": language})["text"]
+
+    def generate_event_suggestions(self, state: PlannerState) -> PlannerState:
         details = json.dumps(state.event_details, ensure_ascii=False)
         if state.sensitive:
             details = f"{details}\n{SENSITIVE_TONE_NOTE}"
         with traced("intake", "suggest", {"details": details, "language": state.language},
                     subject_id=state.conversation_id, model=model_name(self.llm),
                     prompt=EVENT_SUGGESTION_PROMPT) as span:
-            response = event_suggestor.invoke({"input": details, "language": state.language})
-            span.output = response["text"]
-        state.final_response = response["text"]
+            text = self._suggestion_text(details, state.language)
+            # The model suggests options; code makes sure the user's own values come back unchanged.
+            form, checks = check_form(text, state.event_details)
+            span.output = {"model": text, "form": form}
+            for c in checks:
+                span.check(c["name"], c["passed"], c.get("detail"))
+        state.final_response = form
         return state
 
     def execute_workflow(self, user_input: str, conversation_id: str | None = None) -> str:
+        return self.execute_with_intake(user_input, conversation_id)["response"]
+
+    def execute_with_intake(self, user_input: str, conversation_id: str | None = None) -> dict:
+        """The reply text plus, for event requests, what code concluded about the details so far."""
         previous = self.intake_store.load(conversation_id)
         # Tone is decided in code from the whole conversation, not left to the model.
         sensitive = is_sensitive_topic(user_input) or is_sensitive_topic(json.dumps(previous, ensure_ascii=False))
@@ -142,6 +154,8 @@ class EventSuggester:
             "previous_details": previous or None,
             "sensitive": sensitive,
         })
+        intake = None
         if ans.get("event_details"):
             self.intake_store.save(conversation_id, ans["event_details"])
-        return ans["final_response"]
+            intake = assess_intake(ans["event_details"])
+        return {"response": ans["final_response"], "intake": intake}

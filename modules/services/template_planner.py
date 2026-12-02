@@ -60,6 +60,23 @@ class TemplateMoneyBlock(BaseModel):
     lines: List[TemplateMoney] = Field(default_factory=list)
 
 
+# Details the /try form collects, in its order; 'deadline' holds the event date.
+INTAKE_SLOTS = ("purpose", "guests", "budget", "deadline", "duration", "location", "theme", "activities")
+
+
+class TemplateIntake(BaseModel):
+    keywords: List[str] = Field(default_factory=list)  # ASCII, matched on normalized purpose text
+    required: List[str] = Field(default_factory=list)  # besides purpose, which is always required
+    assumptions: List[str] = Field(default_factory=list)  # told to the user when this template is picked
+
+    @model_validator(mode="after")
+    def _known_slots(self):
+        unknown = set(self.required) - set(INTAKE_SLOTS)
+        if unknown:
+            raise ValueError(f"unknown intake slots {sorted(unknown)}; known: {INTAKE_SLOTS}")
+        return self
+
+
 class Template(BaseModel):
     id: str
     version: int
@@ -75,6 +92,7 @@ class Template(BaseModel):
     sub_events: List[TemplateSubEvent]
     tasks: List[TemplateTask]
     money: TemplateMoneyBlock = Field(default_factory=TemplateMoneyBlock)
+    intake: TemplateIntake = Field(default_factory=TemplateIntake)
 
     @model_validator(mode="after")
     def _check_refs(self):

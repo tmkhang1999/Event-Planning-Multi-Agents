@@ -191,5 +191,21 @@
         "share": 0.05
       }
     ]
+  },
+  "intake": {
+    "keywords": [
+      "tat nien",
+      "tiec cuoi nam",
+      "year end party",
+      "year-end party"
+    ],
+    "required": [
+      "deadline",
+      "guests",
+      "budget"
+    ],
+    "assumptions": [
+      "Mot buoi tiec cuoi nam; them hoat dong khac neu can."
+    ]
   }
 }

@@ -76,6 +76,7 @@ The LLM drafts; plain code checks anything that involves numbers or state.
 - **Budget loop**: when a generated schedule is over budget, the model gets the exact overage and every costed line (largest first) and returns edits that may only lower or remove lines. Code applies them and re-totals; a round that does not lower the total is discarded. After `PLANZ_BUDGET_ROUNDS` rounds (default 2, max 5) a plan still over budget is left as is, and `Budget fit` lists the largest lines to consider cutting; nothing is cut automatically. Cuts of 70% or more on one line are flagged as possibly unrealistic. User edits are never revised.
 - **Edits** are typed `update`, `insert` or `delete` operations on numbered rows. `insert` at `-1` appends a task. The header and Total rows are protected. Editing a conversation with no saved plan returns HTTP 409.
 - **Multi-turn intake**: `/try` merges each turn into the details from earlier turns of the same `conversation_id`.
+- **Intake decided in code**: the `/try` form (a `Command` line plus one question per detail) is unchanged, and the response adds an `intake` block computed in code. It names the matching template (keywords in each template's `intake` block; the longest match wins), each detail's state (`filled`, `missing`, `unreadable` with the reason, or `ambiguous` with the solar and lunar options), the required details still missing in order (`next_slot`), `ready`, the template's assumptions and the budget floor check. Required details come from the template (wedding: date, guests, budget) or default to date and guests. Guest counts given as tables ("30 mam") are not converted, since a table seats 6 to 10 people depending on the region. Code also checks the model's form and puts back any value the user gave that the model changed.
 - **Tone**: funerals, death anniversaries (dam gio) and similar topics are detected in code, with or without diacritics, and get a calm, respectful prompt instead of the default witty one.
 - **Dates**: `utils/lunar.py` converts between solar and Vietnamese lunar dates (UTC+7, leap months included) with no extra package. `/schedule` returns `Event date` and an absolute `Due dates` list; when the date text could be read two ways (`tam 15/1` without "am lich"), it returns both candidates and leaves the choice to the user. The app never picks a lucky day.
 
@@ -177,6 +178,7 @@ modules/
     schedule_ops.py       # totals, typed edits, budget check and due dates, in plain code
     budget_fit.py         # budget floor from template prices, revise loop for over-budget schedules
     schedule_checks.py    # schedule checks, code-only fixes, revise loop for the rest
+    intake.py             # /try: event type, detail states, next required detail, form check
     trace_store.py        # one row per model step, checks, user outcomes, review labels
     state_store.py        # SQLite checkpointer, /try intake store and event store
     event_model.py        # event, sub-events, tasks, money lines, vendors, people

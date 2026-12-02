@@ -322,5 +322,23 @@
         "share": 0.03
       }
     ]
+  },
+  "intake": {
+    "keywords": [
+      "dam cuoi",
+      "tiec cuoi",
+      "le cuoi",
+      "an hoi",
+      "dam hoi",
+      "wedding"
+    ],
+    "required": [
+      "deadline",
+      "guests",
+      "budget"
+    ],
+    "assumptions": [
+      "Dung mau mien Bac (dam ngo, an hoi, le cuoi, tiec cuoi, lai mat); doi neu to chuc theo phong tuc mien Nam."
+    ]
   }
 }

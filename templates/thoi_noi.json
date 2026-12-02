@@ -186,5 +186,20 @@
         "share": 0.05
       }
     ]
+  },
+  "intake": {
+    "keywords": [
+      "thoi noi",
+      "sinh nhat 1 tuoi",
+      "sinh nhat mot tuoi",
+      "first birthday"
+    ],
+    "required": [
+      "deadline",
+      "guests"
+    ],
+    "assumptions": [
+      "Gom le cung va tiec; co the bo tiec neu chi lam le."
+    ]
   }
 }

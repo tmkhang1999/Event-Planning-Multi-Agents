@@ -18,6 +18,9 @@ class TrialConversationChain(StreamingConversationChain):
     def suggest_event(self, message: str, conversation_id: str | None = None) -> str:
         return self.event_suggester.execute_workflow(message, conversation_id)
 
+    def suggest_event_with_intake(self, message: str, conversation_id: str | None = None) -> dict:
+        return self.event_suggester.execute_with_intake(message, conversation_id)
+
     def generate_schedule(self, conversation_id: str, event_details: dict) -> dict:
         return self.event_planner.execute_workflow(conversation_id=conversation_id, user_input=event_details)
 
