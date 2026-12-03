@@ -61,8 +61,10 @@ def handle_response(response: str, conversation_id: str, intake: dict | None = N
     return JSONResponse(status_code=status.HTTP_200_OK, content=content)
 
 
+# Routes are plain def, not async def: FastAPI runs them in its thread pool, so a slow model call does not
+# stop other requests (or /healthcheck) while it waits.
 @trial_router.post("/try")
-async def generate_trial_response(data: TrialRequest) -> JSONResponse:
+def generate_trial_response(data: TrialRequest) -> JSONResponse:
     """Generate a trial response for the given message."""
     if data.conversation_id is None:
         logger.info("Generating new conversation ID")
@@ -74,7 +76,7 @@ async def generate_trial_response(data: TrialRequest) -> JSONResponse:
 
 
 @trial_router.post("/schedule")
-async def generate_schedule(data: TrialRequest) -> JSONResponse:
+def generate_schedule(data: TrialRequest) -> JSONResponse:
     """Generate a schedule based on event data."""
     if data.conversation_id is None:
         logger.info("Generating new conversation ID")
@@ -102,7 +104,7 @@ async def generate_schedule(data: TrialRequest) -> JSONResponse:
 
 
 @trial_router.post("/description")
-async def generate_description(data: ScheduleRequest) -> JSONResponse:
+def generate_description(data: ScheduleRequest) -> JSONResponse:
     """
     Process description generation tasks for different event stages concurrently.
     """
@@ -148,7 +150,7 @@ async def generate_description(data: ScheduleRequest) -> JSONResponse:
 
 
 @trial_router.post("/dependency")
-async def generate_dependency(data: OneTimeRequest) -> JSONResponse:
+def generate_dependency(data: OneTimeRequest) -> JSONResponse:
     """Generate dependency relationships between tasks."""
     try:
         tasks = json.loads(data.message)
@@ -179,7 +181,7 @@ async def generate_dependency(data: OneTimeRequest) -> JSONResponse:
 
 
 @trial_router.post("/budget_category")
-async def generate_budget_category(data: OneTimeRequest) -> JSONResponse:
+def generate_budget_category(data: OneTimeRequest) -> JSONResponse:
     """Categorize tasks into budget categories."""
     try:
         tasks = json.loads(data.message)

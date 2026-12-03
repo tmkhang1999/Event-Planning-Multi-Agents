@@ -7,7 +7,7 @@ import logging
 from datetime import date
 
 from utils.vn_dates import parse_event_dates, parse_relative_offset, due_date
-from utils.vn_parsing import parse_vnd_amount, parse_vnd_range, parse_effort_hours, format_amount, normalize_text
+from utils.vn_parsing import parse_vnd_amount, parse_vnd_range, parse_budget_range, parse_effort_hours, format_amount, normalize_text
 
 logger = logging.getLogger(__name__)
 
@@ -165,10 +165,12 @@ def budget_check(budget_text, tables: dict) -> dict:
     }
     if not budget_text:
         return result
-    rng = parse_vnd_range(budget_text)
+    rng = parse_budget_range(budget_text)
     if rng is None:
         result["status"] = "unreadable_budget"
-        result["note"] = f"Budget '{budget_text}' could not be read as an amount; please enter it as a number."
+        result["note"] = (f"Budget '{budget_text}' looks like a price per table or guest with no count; "
+                          "please give the count or the total." if parse_vnd_range(budget_text) else
+                          f"Budget '{budget_text}' could not be read as an amount; please enter it as a number.")
         return result
     limit = rng[1]
     diff = limit - planned

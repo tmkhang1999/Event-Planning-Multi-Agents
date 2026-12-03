@@ -26,6 +26,26 @@ app.add_middleware(
     allow_headers=["*"],  # Allows all headers
 )
 
+
+
+async def model_error_handler(request, exc):
+    """A model that times out, is down or has a dead key: a clear status and message, not a bare 500."""
+    found = llm.model_error(exc)
+    if found is None:
+        logger.exception("Model call failed with an error that is not an outage", exc_info=exc)
+        return JSONResponse(status_code=500, content={"error": "internal_error", "message": "Something went wrong."})
+    status_code, code, message = found
+    logger.error("Model call failed: %s -> %s", type(exc).__name__, code)
+    return JSONResponse(status_code=status_code, content={"error": code, "message": message})
+
+
+try:
+    import openai
+    app.add_exception_handler(openai.APIError, model_error_handler)
+except ImportError:  # the openai package comes with langchain-openai; without it no model can be called anyway
+    pass
+app.add_exception_handler(llm.FallbackFailed, model_error_handler)
+
 # Each router is loaded on its own: chat needs MySQL and OpenAI, trial needs both too, plan needs neither.
 # A router that fails to load is skipped and its reason is shown by /healthcheck.
 ROUTERS = [

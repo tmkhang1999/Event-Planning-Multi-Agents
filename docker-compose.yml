@@ -1,4 +1,10 @@
-version: "3.8"
+# Default: the app alone, on OpenAI.
+#   docker compose up -d
+# With a local model as fallback (about 10 GB of RAM for gemma4:12b):
+#   PLANZ_LLM_FALLBACK_BASE_URL=http://ollama:11434/v1 docker compose --profile local-llm up -d
+# Docker on macOS cannot use the GPU, so a model in this container runs on CPU and is slow there;
+# on a Mac, run the Ollama app instead and set PLANZ_LLM_FALLBACK_BASE_URL=http://host.docker.internal:11434/v1.
+# On Linux with an NVIDIA GPU, uncomment the reservations block under ollama.
 
 services:
   ai-app:
@@ -11,6 +17,12 @@ services:
       PLANZ_USER: ${PLANZ_USER}
       PLANZ_DATABASE: ${PLANZ_DATABASE}
       PLANZ_PASSWORD: ${PLANZ_PASSWORD}
+      # Models (README, "Local models"); empty values keep the defaults.
+      PLANZ_LLM_MODEL: ${PLANZ_LLM_MODEL:-}
+      PLANZ_LLM_FALLBACK_BASE_URL: ${PLANZ_LLM_FALLBACK_BASE_URL:-}
+      PLANZ_LLM_FALLBACK_MODEL: ${PLANZ_LLM_FALLBACK_MODEL:-gemma4:12b}
+      PLANZ_EMBED_FALLBACK_MODEL: ${PLANZ_EMBED_FALLBACK_MODEL:-bge-m3}
+      PLANZ_LLM_FALLBACK_MINUTES: ${PLANZ_LLM_FALLBACK_MINUTES:-}
     ports:
       - "9000:8000"
     restart: unless-stopped
@@ -20,7 +32,7 @@ services:
       - ./app-logs:/app/logs
       - ./app-data:/app/app-data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8000/healthcheck"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -29,3 +41,37 @@ services:
         limits:
           cpus: '1'
           memory: 1G
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    profiles: ["local-llm"]
+    restart: unless-stopped
+    volumes:
+      - ./ollama-models:/root/.ollama   # models survive restarts; ignored by git
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 12G
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+  # Pulls the fallback models once, then exits.
+  ollama-pull:
+    image: ollama/ollama:latest
+    profiles: ["local-llm"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c", "ollama pull ${PLANZ_LLM_FALLBACK_MODEL:-gemma4:12b} && ollama pull ${PLANZ_EMBED_FALLBACK_MODEL:-bge-m3}"]
+    restart: "no"

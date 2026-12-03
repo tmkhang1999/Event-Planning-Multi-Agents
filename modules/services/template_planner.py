@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, ValidationError, model_validator
 from modules.services.event_model import Event, MoneyLine, Owner, SubEvent, Task
 from utils.lunar import LunarDate, lunar_to_solar, solar_to_lunar
 from utils.vn_dates import describe
-from utils.vn_parsing import format_amount, parse_vnd_range
+from utils.vn_parsing import format_amount, parse_budget_range
 
 logger = logging.getLogger(__name__)
 
@@ -231,7 +231,7 @@ def build_event(template_id: str, event_date: date, *, title: str | None = None,
 
     budget_limit = None
     if budget_text:
-        rng = parse_vnd_range(budget_text)
+        rng = parse_budget_range(budget_text)
         if rng is None:
             warnings.append(f"Budget '{budget_text}' could not be read as an amount; money lines have no estimate.")
         else:

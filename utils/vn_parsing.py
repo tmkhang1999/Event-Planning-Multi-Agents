@@ -165,6 +165,43 @@ def parse_vnd_range(text) -> tuple[float, float] | None:
     return (with_unit or candidates)[0]["range"]
 
 
+# "1tr5 moi mam, 5 mam", "1tr5/mam x 5 mam", "200k per guest, 80 guests": a rate per unit plus a count.
+_PER_UNIT = {"mam": "mam", "ban": "ban", "khach": "khach", "nguoi": "nguoi", "suat": "suat",
+             "table": "table", "tables": "table", "guest": "guest", "guests": "guest",
+             "person": "person", "people": "person", "head": "person"}
+_PER_UNIT_RE = "|".join(sorted(_PER_UNIT, key=len, reverse=True))
+_RATE_AFTER = re.compile(r"\s*(?:/|moi|per|each|a)\s*(" + _PER_UNIT_RE + r")(?![a-z])")
+_RATE_BEFORE = re.compile(r"(?:moi|per|each)\s*(" + _PER_UNIT_RE + r")\s*:?\s*$")
+_COUNT = re.compile(r"(?<![\d.,])(\d+)\s*(" + _PER_UNIT_RE + r")(?![a-z])")
+
+
+def parse_budget_range(text) -> tuple[float, float] | None:
+    """parse_vnd_range for a budget, plus "rate per unit x count" budgets.
+
+    "1tr5 moi mam, 5 mam" is 7.5tr, not 1.5tr. A rate with no count ("1tr5 moi mam") returns None, so the
+    caller asks for the total instead of checking the plan against the price of one table.
+    """
+    rng = parse_vnd_range(text)
+    if rng is None:
+        return None
+    norm = _CURRENCY_WORDS.sub(" ", normalize_text(text))
+    for g in _group_compounds(norm, _money_terms(norm)):
+        if not g["unit"]:
+            continue
+        mark = _RATE_AFTER.match(norm, g["end"]) or _RATE_BEFORE.search(norm[:g["start"]])
+        if not mark:
+            continue
+        unit = _PER_UNIT[mark.group(1)]
+        # Blank out the rate itself so its digits cannot be read as the count.
+        rest = norm[:g["start"]] + " " * (g["end"] - g["start"]) + norm[g["end"]:]
+        counts = [int(c.group(1)) for c in _COUNT.finditer(rest) if _PER_UNIT[c.group(2)] == unit]
+        if not counts:
+            logger.info("parse_budget_range: %r is a rate per %s with no count", text, unit)
+            return None
+        return (g["value"] * counts[0], g["value"] * counts[0])
+    return rng
+
+
 def parse_vnd_amount(text) -> float | None:
     """Return one amount; a range gives its midpoint. None when nothing can be read."""
     rng = parse_vnd_range(text)

@@ -23,7 +23,7 @@ from modules.services.schedule_ops import (COST_COL, TABLE_NAMES, apply_updates,
                                            recompute_totals)
 from modules.services.template_planner import chosen_sub_events, get_template
 from modules.services.trace_store import model_name, traced
-from utils.vn_parsing import parse_vnd_amount, parse_vnd_range
+from utils.vn_parsing import parse_vnd_amount, parse_budget_range
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +73,7 @@ def check_budget_floor(template_id: str, *, guests: int | None, budget_text: str
 
     if not budget_text:
         return done("no_budget", "Chua co ngan sach nen chua kiem tra muc toi thieu.")
-    rng = parse_vnd_range(budget_text)
+    rng = parse_budget_range(budget_text)
     if rng is None:
         return done("unreadable_budget", f"Khong doc duoc ngan sach '{budget_text}' thanh so tien.")
     limit = rng[1]
@@ -192,7 +192,7 @@ def fit_schedule_to_budget(tables: dict, budget_text: str | None, revise: Callab
     if check["status"] != "over_budget":
         return tables, report
 
-    limit = parse_vnd_range(budget_text)[1]
+    limit = parse_budget_range(budget_text)[1]
     for n in range(1, max_rounds + 1):
         feedback = budget_feedback(tables, limit)
         try:

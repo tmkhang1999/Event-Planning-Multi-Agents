@@ -71,13 +71,38 @@ export PLANZ_LLM_REASONING_EFFORT=none
 |---|---|
 | `PLANZ_LLM_MODEL` | Replaces every agent's model name. |
 | `PLANZ_LLM_MODEL_FAST`, `_SQL`, `_MAIN` | A model for one role; unset roles use `PLANZ_LLM_MODEL`. `fast`: routing and extraction (chat classify, pick a tool, pick tables, command bar). `sql`: writing SQL when no fixed query fits. `main`: planning and Vietnamese writing (the default). |
-| `PLANZ_EMBED_MODEL` | Embedding model; default `bge-m3` on a local server. `PLANZ_EMBED_BASE_URL=openai` keeps OpenAI embeddings. |
-| `PLANZ_LLM_TIMEOUT` | Seconds before one call gives up; default 120 on a local server. |
+| `PLANZ_EMBED_MODEL` | Embedding model; default `bge-m3` on a local server, `text-embedding-3-large` on OpenAI. `PLANZ_EMBED_BASE_URL=openai` keeps OpenAI embeddings. |
+| `PLANZ_LLM_TIMEOUT` | Seconds before one call gives up; default 120 (OpenAI's own default is 600). |
+| `PLANZ_LLM_MAX_RETRIES` | Retries per call; default 1 (OpenAI's default is 2, so one call could take 3 x the timeout). |
 | `PLANZ_LLM_REASONING_EFFORT` | Sent as `reasoning_effort`. `none` turns thinking off; thinking models (qwen3.5) can otherwise generate for hours under a JSON schema. |
 | `PLANZ_LLM_STRUCTURED_METHOD` | `json_schema` (default on a local server), `function_calling` or `json_mode`. Many local models write tool calls as plain text. |
 | `PLANZ_LLM_API_KEY` | Only if the server checks one. |
 
 `GET /healthcheck` shows the provider and the model for each role.
+
+OpenAI models do not all take the same parameters, so `llm.py` adjusts them per model: `gpt-4o`/`gpt-4.1` get no `reasoning_effort`; `gpt-5-mini`/`-nano` get temperature 1 and effort `minimal`; `gpt-5.x` get your temperature and effort `none`; o-series get temperature 1 and effort `low`.
+
+**Local fallback.** With a fallback set, OpenAI stays the main model and a local one takes over when OpenAI cannot answer:
+
+```bash
+export PLANZ_LLM_FALLBACK_BASE_URL=http://localhost:11434/v1
+export PLANZ_LLM_FALLBACK_MODEL=gemma4:12b
+export PLANZ_EMBED_FALLBACK_MODEL=bge-m3
+```
+
+- A bad key, a missing model or no credit left (401, 403, 404, 429 `insufficient_quota`) switches every call to the fallback for `PLANZ_LLM_FALLBACK_MINUTES` (default 30), then OpenAI is tried again.
+- A timeout, a lost connection, a 5xx or a rate limit uses the fallback for that one call only.
+- A 400 is a bug in our request and is raised, not hidden.
+- Embeddings pick their provider on the first call and keep it, since vectors from two models cannot be compared.
+- The log and `/healthcheck` (`fallback.active`, `fallback.reason`) say when and why the fallback is on; the reason holds only the error class and code, never the message (it can contain part of the key).
+
+When a model call still fails, the API answers with a plain JSON error instead of a 500: `{"error": "model_timeout"}` (504), `model_unreachable` (503), `model_busy` (429) or `model_unavailable` (503). Model routes are plain `def`, so a slow model call runs in FastAPI's thread pool and does not freeze other requests.
+
+With Docker Compose, the `local-llm` profile adds an Ollama container and pulls the fallback models once (see the comments in `docker-compose.yml`; Docker on macOS has no GPU, so on a Mac run the Ollama app and point the fallback at `http://host.docker.internal:11434/v1`):
+
+```bash
+PLANZ_LLM_FALLBACK_BASE_URL=http://ollama:11434/v1 docker compose --profile local-llm up -d
+```
 
 Model choice, measured on the chat gold set (`tests/sql_gold.json`: 42 questions, each asked in English and Vietnamese, 84 runs; M3 Pro, 18 GB, December 2026):
 
@@ -87,7 +112,7 @@ Model choice, measured on the chat gold set (`tests/sql_gold.json`: 42 questions
 | `qwen3.5:9b` | 44 | 21 | 4 | 69 / 84 |
 | `qwen2.5-coder:7b` | 44 | 20 | 3 | 67 / 84 |
 
-Embeddings were scored by how often a Vietnamese question picks the same three few-shot examples as its English twin: `bge-m3` 73%, `qwen3-embedding:0.6b` 62%, `nomic-embed-text` 6%. One model for every role is enough for now; the role variables are there for when a stronger SQL model appears. The text-to-SQL column has only 9 questions and one run per model, so treat differences of one or two as noise. The writing (`main`) role is not measured yet.
+Embeddings were scored by how often a Vietnamese question picks the same three few-shot examples as its English twin: `bge-m3` 73%, `qwen3-embedding:0.6b` 62%, `nomic-embed-text` 6%; on OpenAI `text-embedding-3-large` 63%, `text-embedding-ada-002` 55%, `text-embedding-3-small` 50%. One model for every role is enough for now; the role variables are there for when a stronger SQL model appears. The text-to-SQL column has only 9 questions and one run per model, so treat differences of one or two as noise. The writing (`main`) role is not measured yet.
 
 Or with Docker:
 

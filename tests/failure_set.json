@@ -464,6 +464,74 @@
    }
   },
   {
+   "id": "budget-per-table",
+   "kind": "budget",
+   "budget": "1tr5 moi mam, 5 mam",
+   "costs": [
+    "6tr"
+   ],
+   "expect": {
+    "status": "within_budget",
+    "budget_limit": "7500000"
+   }
+  },
+  {
+   "id": "budget-per-table-slash",
+   "kind": "budget",
+   "budget": "1tr5/mam x 5 mam",
+   "costs": [
+    "8tr"
+   ],
+   "expect": {
+    "status": "over_budget",
+    "budget_limit": "7500000"
+   }
+  },
+  {
+   "id": "budget-per-table-count-first",
+   "kind": "budget",
+   "budget": "5 m\u00e2m, m\u1ed7i m\u00e2m 1tr5",
+   "costs": [
+    "6tr"
+   ],
+   "expect": {
+    "budget_limit": "7500000"
+   }
+  },
+  {
+   "id": "budget-per-guest-en",
+   "kind": "budget",
+   "budget": "200k per guest, 80 guests",
+   "costs": [
+    "10tr"
+   ],
+   "expect": {
+    "budget_limit": "16000000"
+   }
+  },
+  {
+   "id": "budget-per-table-no-count",
+   "kind": "budget",
+   "budget": "1tr5 moi mam",
+   "costs": [
+    "6tr"
+   ],
+   "expect": {
+    "status": "unreadable_budget"
+   }
+  },
+  {
+   "id": "budget-count-is-not-a-rate",
+   "kind": "budget",
+   "budget": "300 khach, 350tr",
+   "costs": [
+    "100tr"
+   ],
+   "expect": {
+    "budget_limit": "350000000"
+   }
+  },
+  {
    "id": "date-full-solar",
    "kind": "date",
    "input": "tiec toi 18/1/2027",

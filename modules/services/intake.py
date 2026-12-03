@@ -12,7 +12,7 @@ from typing import List
 
 from modules.services.template_planner import INTAKE_SLOTS, TemplateError, load_templates
 from utils.vn_dates import parse_event_dates
-from utils.vn_parsing import normalize_text, parse_vnd_range
+from utils.vn_parsing import normalize_text, parse_budget_range, parse_vnd_range
 
 logger = logging.getLogger(__name__)
 
@@ -74,9 +74,11 @@ def _read(field: str, value, today: date) -> dict:
             return _slot("unreadable", value, note=note)
         return _slot("filled", value, count)
     if field == "budget":
-        rng = parse_vnd_range(value)
+        rng = parse_budget_range(value)
         if rng is None:
-            return _slot("unreadable", value, note=f"Khong doc duoc ngan sach '{value}'; vi du 300tr hoac 15-20tr.")
+            note = (f"'{value}' la gia mot mam/khach; can them so mam/khach hoac tong ngan sach."
+                    if parse_vnd_range(value) else f"Khong doc duoc ngan sach '{value}'; vi du 300tr hoac 15-20tr.")
+            return _slot("unreadable", value, note=note)
         return _slot("filled", value, [rng[0], rng[1]])
     return _slot("filled", value, value)
 
