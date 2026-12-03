@@ -1,0 +1,338 @@
+"""The chat SQL agent: the read-only guard, project scoping, conversation memory and the retry loop.
+
+Written before the code (test-first). The database is a small SQLite file behind LangChain's SQLDatabase,
+so no MySQL server or OpenAI key is needed.
+"""
+import re
+import sqlite3
+
+import pytest
+from langchain_core.example_selectors import BaseExampleSelector
+from langchain_core.messages import AIMessage
+from langchain_core.runnables import RunnableLambda
+
+from conftest import import_graph_module
+
+guard = import_graph_module("modules.services.graphs.event_database.sql_guard")
+memory_mod = import_graph_module("modules.services.graphs.event_database.memory")
+examples_mod = import_graph_module("modules.services.graphs.event_database.examples")
+
+TABLES = ["planz_budgets", "planz_currency", "planz_expenses", "planz_milestones", "planz_projects",
+          "planz_roles", "planz_roles_in_project", "planz_settings", "planz_tasks", "planz_users"]
+
+
+def check(sql, project_id=7):
+    return guard.check_sql(sql, project_id=project_id, allowed_tables=TABLES)
+
+
+def codes(result):
+    return sorted({p["check"] for p in result["problems"]})
+
+
+# ---------- guard: what is allowed ----------
+
+def test_plain_select_gets_a_limit():
+    r = check("select title from planz_tasks where project_id = 7")
+    assert r["ok"] and r["added_limit"]
+    assert r["sql"].rstrip().endswith(f"LIMIT {guard.MAX_ROWS}")
+
+
+def test_existing_limit_and_trailing_semicolon_are_kept():
+    r = check("SELECT title FROM planz_tasks WHERE project_id = '7' LIMIT 5;")
+    assert r["ok"] and not r["added_limit"] and r["sql"].count("LIMIT") == 1 and ";" not in r["sql"]
+
+
+def test_cte_is_allowed_and_cte_names_are_not_tables():
+    sql = """WITH totals AS (SELECT SUM(budget) AS b FROM planz_budgets WHERE project_id = 7)
+             SELECT b FROM totals"""
+    assert check(sql)["ok"]
+
+
+def test_project_row_by_id():
+    assert check("SELECT name FROM planz_projects WHERE id = 7")["ok"]
+    assert codes(check("SELECT name FROM planz_projects WHERE id = 8")) == ["wrong_project"]
+    assert check("SELECT p.name FROM planz_projects p WHERE p.id = 7")["ok"]
+
+
+# ---------- guard: what is refused ----------
+
+@pytest.mark.parametrize("sql,expected", [
+    ("DELETE FROM planz_tasks WHERE project_id = 7", "not_select"),
+    ("UPDATE planz_tasks SET deleted = 1 WHERE project_id = 7", "not_select"),
+    ("SELECT 1 FROM planz_tasks WHERE project_id = 7; DROP TABLE planz_tasks", "multiple_statements"),
+    ("SELECT user, authentication_string FROM mysql.user WHERE project_id = 7", "unknown_table"),
+    ("SELECT * FROM information_schema.tables WHERE project_id = 7", "unknown_table"),
+    # sqlglot cannot parse INTO OUTFILE today, so it is refused as parse_error; Into is checked if it ever parses.
+    ("SELECT title FROM planz_tasks WHERE project_id = 7 INTO OUTFILE '/tmp/x'", ("forbidden_operation", "parse_error")),
+    ("SELECT title FROM planz_tasks WHERE project_id = 7 OR 1 = 1", "no_project_filter"),
+    ("SELECT SLEEP(10) FROM planz_tasks WHERE project_id = 7", "forbidden_function"),
+    ("SELECT LOAD_FILE('/etc/passwd') FROM planz_tasks WHERE project_id = 7", "forbidden_function"),
+    ("SELECT title FROM planz_tasks", "no_project_filter"),
+    ("SELECT title FROM planz_tasks WHERE project_id = 8", "wrong_project"),
+    ("SELECT title FROM planz_tasks WHERE project_id IN (7, 8)", "wrong_project"),
+    ("SELECT title FROM planz_tasks WHERE project_id = 7 OR project_id = 9", "wrong_project"),
+    ("SELEC title FROM", "parse_error"),
+    ("", "parse_error"),
+])
+def test_refused(sql, expected):
+    r = check(sql)
+    expected = expected if isinstance(expected, tuple) else (expected,)
+    assert not r["ok"] and set(expected) & set(codes(r))
+    assert all(p["detail"].isascii() for p in r["problems"])
+
+
+def test_keywords_inside_strings_are_not_refused():
+    # The old substring check refused these; the parser knows they are plain text.
+    assert check("SELECT title FROM planz_tasks WHERE project_id = 7 AND title LIKE '%update venue%'")["ok"]
+
+
+def test_every_check_is_listed():
+    assert set(guard.GUARD_CHECKS) == {"parse_error", "multiple_statements", "not_select", "forbidden_operation",
+                                       "unknown_table", "forbidden_function", "no_project_filter",
+                                       "wrong_project"}
+
+
+# ---------- few-shot examples ----------
+
+def _filled(query):
+    q = query.replace("{workspace_link}", "https://app.example/tasks/").replace("{user_id}", "5")
+    return re.sub(r"\bX\b", "7", q)
+
+
+@pytest.mark.parametrize("example", examples_mod.sql_examples, ids=lambda e: e["input"][:40])
+def test_every_example_passes_the_guard(example):
+    """The model copies these; a broken example teaches broken SQL."""
+    r = check(_filled(example["query"]))
+    assert r["ok"], r["problems"]
+    assert example["project_id"] == "X"
+
+
+def test_examples_load_from_any_working_directory(tmp_path, monkeypatch):
+    import importlib
+    monkeypatch.chdir(tmp_path)
+    assert importlib.reload(examples_mod).sql_examples
+
+
+# ---------- inputs and outputs ----------
+
+@pytest.mark.parametrize("value,expected", [(7, 7), ("7", 7), (" 12 ", 12)])
+def test_project_id_is_an_integer(value, expected):
+    assert guard.parse_project_id(value) == expected
+
+
+@pytest.mark.parametrize("value", ["7 OR 1=1", "", None, 0, -3, True, "1e3", 7.5])
+def test_bad_project_id_is_refused(value):
+    with pytest.raises(ValueError):
+        guard.parse_project_id(value)
+
+
+def test_rows_for_the_answer_are_cut_with_a_note():
+    rows = [{"title": "x" * 100, "id": i} for i in range(200)]
+    kept, note = guard.cut_rows(rows, max_chars=2_000)
+    assert 0 < len(kept) < 200 and "200" in note and str(len(kept)) in note
+    assert guard.cut_rows(rows[:3]) == (rows[:3], None)
+
+
+# ---------- conversation memory ----------
+
+def test_memory_survives_a_restart(tmp_path):
+    path = str(tmp_path / "m.sqlite")
+    memory_mod.ConversationMemory(path).add_interaction("c1", "Show late tasks", "<p>2 late</p>",
+                                                        query="SELECT 1", question_type="task_request")
+    again = memory_mod.ConversationMemory(path)
+    turn = again.get_conversation_history("c1")[0]
+    assert (turn["user_message"], turn["query"], turn["question_type"]) == ("Show late tasks", "SELECT 1",
+                                                                             "task_request")
+    assert again.get_conversation_history("other") == []
+
+
+def test_history_is_recent_last_and_answers_are_short_plain_text(tmp_path):
+    memory = memory_mod.ConversationMemory(str(tmp_path / "m.sqlite"))
+    for i in range(8):
+        memory.add_interaction("c1", f"q{i}", f"<ol><li>{'a' * 2000}</li></ol>" if i == 7 else f"<p>a{i}</p>")
+    history = memory.get_conversation_history("c1", limit=3)
+    assert [t["user_message"] for t in history] == ["q5", "q6", "q7"]
+    text = memory.get_formatted_history("c1", limit=3)
+    assert "<" not in text and "User: q7" in text and len(text) < 1_000
+
+
+def test_old_turns_are_pruned(tmp_path):
+    memory = memory_mod.ConversationMemory(str(tmp_path / "m.sqlite"), keep_per_conversation=4)
+    for i in range(10):
+        memory.add_interaction("c1", f"q{i}", "a")
+    assert [t["user_message"] for t in memory.get_conversation_history("c1", limit=50)] == ["q6", "q7", "q8", "q9"]
+
+
+# ---------- the graph ----------
+
+class NoExamples(BaseExampleSelector):
+    def add_example(self, example):
+        return None
+
+    def select_examples(self, input_variables):
+        return []
+
+
+class FakeLLM:
+    """Structured answers by schema name (one per call, the last repeats); text answers from a function."""
+    model_name = "fake-model"
+
+    def __init__(self, structured, text=lambda prompt: "<p>ok</p>"):
+        self.structured, self.text, self.calls = {k: list(v) for k, v in structured.items()}, text, []
+
+    def with_structured_output(self, schema, **kw):
+        def run(prompt_value):
+            self.calls.append((schema.__name__, prompt_value.to_string()))
+            answers = self.structured[schema.__name__]
+            return answers.pop(0) if len(answers) > 1 else answers[0]
+        return RunnableLambda(run)
+
+    def invoke(self, prompt):
+        prompt = prompt.to_string() if hasattr(prompt, "to_string") else str(prompt)
+        self.calls.append(("text", prompt))
+        return AIMessage(content=self.text(prompt))
+
+
+@pytest.fixture
+def db(tmp_path):
+    from langchain_community.utilities import SQLDatabase
+    path = tmp_path / "planz.sqlite"
+    con = sqlite3.connect(path)
+    con.executescript("""
+        CREATE TABLE planz_users (id INTEGER PRIMARY KEY, first_name TEXT, last_name TEXT);
+        CREATE TABLE planz_tasks (id INTEGER PRIMARY KEY, title TEXT, project_id INTEGER, assigned_to INTEGER,
+                                  status_id INTEGER, deleted INTEGER);
+        CREATE TABLE planz_budgets (id INTEGER PRIMARY KEY, title TEXT, project_id INTEGER, budget REAL);
+        INSERT INTO planz_users VALUES (1, 'Lan', 'Nguyen'), (2, 'Minh', 'Tran');
+        INSERT INTO planz_tasks VALUES (1, 'Book venue', 7, 1, 1, 0), (2, 'Print cards', 7, 2, 2, 0),
+                                       (3, 'Other project task', 8, 1, 1, 0);
+        INSERT INTO planz_budgets VALUES (1, 'Venue', 7, 100), (2, 'Other', 8, 50);
+    """)
+    con.commit()
+    con.close()
+    return SQLDatabase.from_uri(f"sqlite:///{path.as_posix()}")
+
+
+def _models():
+    return import_graph_module("modules.services.graphs.event_database.models")
+
+
+def _classified(kind="TASK_REQUEST", answer=""):
+    m = _models()
+    return m.ClassificationOutput(question_type=getattr(m.QuestionType, kind), requires_clarification=False,
+                                  suggested_clarification="", answer=answer)
+
+
+def _query(sql):
+    return _models().QueryResponse(statement=sql, reasoning="r")
+
+
+def _schema(*tables):
+    return _models().SchemaRelevance(relevant_tables=list(tables), reasoning="r")
+
+
+def _bot(monkeypatch, tmp_path, db, llm):
+    import modules.services.common as common
+    monkeypatch.setattr(common, "create_example_selector", lambda *a, **k: NoExamples())
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-not-used")
+    mod = import_graph_module("modules.services.graphs.event_database.event_sql")
+    bot = mod.EventChatbot("gpt-4o-mini", db, memory=memory_mod.ConversationMemory(str(tmp_path / "m.sqlite")))
+    bot.classify_llm = bot.query_llm = bot.schema_llm = bot.answer_llm = llm
+    return bot
+
+
+GOOD = "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0"
+
+
+def test_first_turn_skips_the_resolver_and_answers_from_rows(monkeypatch, tmp_path, db):
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "QueryResponse": [_query(GOOD)]})
+    bot = _bot(monkeypatch, tmp_path, db, llm)
+    assert bot.execute_workflow("c1", "Show all tasks", "7", 1, "https://app.example/") == "<p>ok</p>"
+    text_prompts = [p for kind, p in llm.calls if kind == "text"]
+    assert len(text_prompts) == 1 and "Book venue" in text_prompts[0]  # only the answer step used text
+    assert "Other project task" not in text_prompts[0]
+
+
+def test_follow_up_is_resolved_with_history(monkeypatch, tmp_path, db):
+    def text(prompt):
+        return "<p>ok</p>" if "Query Details" in prompt else "Show to-do tasks of Lan Nguyen"
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "QueryResponse": [_query(GOOD)]}, text)
+    bot = _bot(monkeypatch, tmp_path, db, llm)
+    bot.execute_workflow("c1", "Show tasks of Lan", "7", 1, "")
+    bot.execute_workflow("c1", "only the to-do ones", "7", 1, "")
+    resolve = [p for kind, p in llm.calls if kind == "text" and "only the to-do ones" in p and "Query Details" not in p]
+    assert len(resolve) == 1 and "Show tasks of Lan" in resolve[0]
+    turns = bot.memory.get_conversation_history("c1")
+    assert turns[-1]["question_type"] == "task_request" and turns[-1]["query"].startswith("SELECT")
+
+
+def test_failed_query_is_retried_and_the_old_error_is_cleared(monkeypatch, tmp_path, db):
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "SchemaRelevance": [_schema("planz_tasks")],
+                   "QueryResponse": [_query("SELECT no_such_column FROM planz_tasks WHERE project_id = 7"),
+                                     _query(GOOD)]})
+    bot = _bot(monkeypatch, tmp_path, db, llm)
+    answer = bot.execute_workflow("c1", "Show all tasks", "7", 1, "")
+    assert answer == "<p>ok</p>"
+    fix_prompt = [p for kind, p in llm.calls if kind == "QueryResponse"][1]
+    assert "no_such_column" in fix_prompt and "planz_tasks" in fix_prompt
+
+
+def test_unsafe_sql_never_reaches_the_db_and_the_loop_stops(monkeypatch, tmp_path, db):
+    seen = []
+    real = db._execute
+    monkeypatch.setattr(db, "_execute", lambda sql, *a, **k: seen.append(sql) or real(sql, *a, **k))
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "SchemaRelevance": [_schema()],
+                   "QueryResponse": [_query("DELETE FROM planz_tasks WHERE project_id = 7")]})
+    bot = _bot(monkeypatch, tmp_path, db, llm)
+    answer = bot.execute_workflow("c1", "Delete my tasks", "7", 1, "")
+    assert answer == bot.MAX_ATTEMPTS_ERROR and not any("DELETE" in str(sql).upper() for sql in seen)
+    assert len([1 for kind, _ in llm.calls if kind == "QueryResponse"]) == 3
+
+
+def test_other_projects_are_blocked(monkeypatch, tmp_path, db):
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "SchemaRelevance": [_schema("planz_tasks")],
+                   "QueryResponse": [_query("SELECT title FROM planz_tasks WHERE project_id = 8"), _query(GOOD)]})
+    bot = _bot(monkeypatch, tmp_path, db, llm)
+    bot.execute_workflow("c1", "Show tasks", "7", 1, "")
+    answer_prompt = next(p for kind, p in llm.calls if kind == "text")
+    assert "Other project task" not in answer_prompt
+    fix_prompt = [p for kind, p in llm.calls if kind == "QueryResponse"][1]
+    assert "wrong_project" in fix_prompt
+
+
+def test_name_lookup_uses_a_bound_parameter(monkeypatch, tmp_path, db):
+    calls = []
+    real = db.run
+    monkeypatch.setattr(db, "run", lambda cmd, *a, **k: calls.append((cmd, k.get("parameters"))) or real(cmd, *a, **k))
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "QueryResponse": [_query(GOOD)]})
+    bot = _bot(monkeypatch, tmp_path, db, llm)
+    bot.execute_workflow("c1", "Tasks of Lan", "7", 1, "")
+    cmd, params = calls[0]
+    assert "7" not in cmd and params == {"project_id": 7}
+    assert "Lan" in next(p for kind, p in llm.calls if kind == "QueryResponse")
+
+
+def test_bad_project_id_is_refused_before_any_model_call(monkeypatch, tmp_path, db):
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "QueryResponse": [_query(GOOD)]})
+    bot = _bot(monkeypatch, tmp_path, db, llm)
+    answer = bot.execute_workflow("c1", "Show tasks", "7 OR 1=1", 1, "")
+    assert "project" in answer.lower() and llm.calls == []
+
+
+def test_non_project_question_gets_the_classifier_answer(monkeypatch, tmp_path, db):
+    llm = FakeLLM({"ClassificationOutput": [_classified("NON_PROJECT", answer="<p>Hi!</p>")]})
+    bot = _bot(monkeypatch, tmp_path, db, llm)
+    assert bot.execute_workflow("c1", "hello", "7", 1, "") == "<p>Hi!</p>"
+
+
+def test_steps_are_traced(monkeypatch, tmp_path, db):
+    from modules.services.trace_store import default_store
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "SchemaRelevance": [_schema("planz_tasks")],
+                   "QueryResponse": [_query("SELECT title FROM planz_tasks"), _query(GOOD)]})
+    bot = _bot(monkeypatch, tmp_path, db, llm)
+    bot.execute_workflow("conv-sql", "Show tasks", "7", 1, "")
+    traces = [t for t in default_store().list(workflow="chat") if t["subject_id"] == "conv-sql"]
+    steps = sorted(t["step"] for t in traces)
+    assert steps == ["answer", "classify", "execute_query", "execute_query", "generate_query", "generate_query"]
+    first = min((t for t in traces if t["step"] == "execute_query"), key=lambda t: t["id"])
+    assert {c["name"]: c["passed"] for c in first["checks"]}["no_project_filter"] is False

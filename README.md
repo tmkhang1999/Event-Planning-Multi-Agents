@@ -74,6 +74,8 @@ The LLM drafts; plain code checks anything that involves numbers or state.
 - **Budget**: the user's budget is never replaced. The model may add an estimate as advice, and `/schedule` returns a `Budget check` (planned total, difference, `within_budget` / `over_budget`) computed in code. A range budget is checked against its upper bound.
 - **Schedule checks**: before the budget loop, code checks every generated schedule: empty tables, costs and efforts that are not numbers, deadlines that cannot be read or sit on the wrong side of the event, tasks already due (when the event date is known) and duplicate tasks. Code fixes what needs no judgement (exact duplicate rows, rows out of date order). The rest goes back to the model with the exact issues and the formats code can read, for up to `PLANZ_CHECK_ROUNDS` rounds (default 2, max 5); a round is kept only if it leaves fewer issues. Anything left is listed under `Schedule check` in the response. User edits are checked but not revised.
 - **Budget loop**: when a generated schedule is over budget, the model gets the exact overage and every costed line (largest first) and returns edits that may only lower or remove lines. Code applies them and re-totals; a round that does not lower the total is discarded. After `PLANZ_BUDGET_ROUNDS` rounds (default 2, max 5) a plan still over budget is left as is, and `Budget fit` lists the largest lines to consider cutting; nothing is cut automatically. Cuts of 70% or more on one line are flagged as possibly unrealistic. User edits are never revised.
+- **SQL from the model** (`/chat`): before a query reaches the database, code parses it with sqlglot and runs it only if it is one SELECT (CTEs allowed), reads only the configured `planz_*` tables, calls no function such as `SLEEP` or `LOAD_FILE`, and filters on this chat's project id (and no other; a filter inside an `OR` does not count). A `LIMIT 50` is added when the query has none. A query that fails a check or the database goes back to the model with the exact reason, up to 3 times; then the user gets a plain error. The project id must be a positive integer, and the lookups for names and budget titles use bound parameters. Tables without a `project_id` column (users, currency, settings) can still be joined across projects, so the MySQL user should also be read-only.
+- **Chat history**: `/chat` keeps the last 50 turns per `conversation_id` in the state DB (`chat_turns` table), so a restart keeps the conversation. Follow-ups ("only the late ones") are rewritten into full questions using the last 5 turns, as short plain text; the first turn skips that model call.
 - **Edits** are typed `update`, `insert` or `delete` operations on numbered rows. `insert` at `-1` appends a task. The header and Total rows are protected. Editing a conversation with no saved plan returns HTTP 409.
 - **Multi-turn intake**: `/try` merges each turn into the details from earlier turns of the same `conversation_id`.
 - **Intake decided in code**: the `/try` form (a `Command` line plus one question per detail) is unchanged, and the response adds an `intake` block computed in code. It names the matching template (keywords in each template's `intake` block; the longest match wins), each detail's state (`filled`, `missing`, `unreadable` with the reason, or `ambiguous` with the solar and lunar options), the required details still missing in order (`next_slot`), `ready`, the template's assumptions and the budget floor check. Required details come from the template (wedding: date, guests, budget) or default to date and guests. Guest counts given as tables ("30 mam") are not converted, since a table seats 6 to 10 people depending on the region. Code also checks the model's form and puts back any value the user gave that the model changed.
@@ -148,7 +150,7 @@ Request formats for every endpoint are in `modules/routers/models.py`.
 
 ## Traces and error analysis
 
-Every model step (intake classify / extract / suggest, schedule budget advice / generate / check revise / budget revise / summary / edit, command bar, questions) writes one row to a `traces` table: workflow, step, model, a hash of the prompt, input, output, code checks (for example `deadlines_parse`, `within_budget`, `understood`), latency and errors. Command-bar traces also get the user's outcome: `confirmed`, `rejected`, `stale` or `failed`.
+Every model step (chat resolve / classify / generate query / answer, plus each query run with its SQL checks; intake classify / extract / suggest, schedule budget advice / generate / check revise / budget revise / summary / edit, command bar, questions) writes one row to a `traces` table: workflow, step, model, a hash of the prompt, input, output, code checks (for example `deadlines_parse`, `within_budget`, `understood`), latency and errors. Command-bar traces also get the user's outcome: `confirmed`, `rejected`, `stale` or `failed`.
 
 The table lives in `PLANZ_TRACE_DB` (default: the state DB). `PLANZ_TRACES=off` stops recording; if SQLite cannot be opened, recording turns itself off and `/traces` says why. Traces contain user text and event data: keep the file private and do not commit it.
 
@@ -161,7 +163,7 @@ Weekly loop (about 30 minutes):
 
 ## Tests
 
-`tests/failure_set.json` collects inputs that broke or misled earlier versions: Vietnamese amounts, effort strings, solar and lunar dates (no year, leap month, day 30 in a 29-day month, ambiguous `15/1`), relative deadlines, command-bar updates and questions, edits, budget checks, mourning topics, and multi-turn intake. Add a case for every new bug.
+`tests/failure_set.json` collects inputs that broke or misled earlier versions: Vietnamese amounts, effort strings, solar and lunar dates (no year, leap month, day 30 in a 29-day month, ambiguous `15/1`), relative deadlines, command-bar updates and questions, edits, budget checks, mourning topics, and multi-turn intake. `tests/test_sql_agent.py` runs the chat agent against a small SQLite database and checks every few-shot SQL example against the guard. Add a case for every new bug.
 
 ```bash
 pytest tests                                    # deterministic cases, no API key, under a second
@@ -178,6 +180,7 @@ modules/
   routers/                # chat_router (/chat, /report), trial_router, plan_router (templates, events, reminders), share_router, trace_router, models
   services/
     graphs/               # event_suggestion, event_schedule, event_database agents
+                          #   event_database/sql_guard.py: checks on model-written SQL; memory.py: chat history
     tools/                # budget_category, dependency, task_description, weekly_reporter
     chain/                # summary chains
     common.py             # shared helpers, few-shot example merging

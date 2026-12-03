@@ -21,7 +21,6 @@ async def generate_chat_response(data: ChatRequest):
         response_message = base_chain.generate_response(
             data.conversation_id, data.project_id, data.user_id, data.workspace_link, data.message
         ) if data.message else "What can I help you with today?"
-        print(f"Output: {response_message}")
 
         content = {
             "conversation_id": data.conversation_id,

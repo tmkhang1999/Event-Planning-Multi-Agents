@@ -1,3 +1,31 @@
+CONTEXT_RESOLUTION_PROMPT = """
+You are analyzing a conversation about event management. Consider the conversation history and the current question.
+
+Conversation history:
+{history}
+
+Current question: {question}
+
+Your task is to:
+1. Determine if the current question contains references to previous messages (such as "it", "them", "those", "that") that need resolution
+2. If it does, rewrite the question to be fully self-contained based on the conversation context
+3. If the current question is introducing new information or changing the topic (like introductions, greetings, or personal statements), return it unchanged
+4. If it's already self-contained, return the original question unchanged
+
+Examples:
+- If history shows "What are my late tasks?" and current question is "How about completed ones?",
+  you should return "What are my completed tasks?"
+- If history shows "Which tasks are high priority?" and current question is "btw, my name is khang",
+  you should return "btw, my name is khang" unchanged as it's introducing new information
+- If current question is "List participants", return it unchanged as it's already self-contained
+- If current question is "Hello", "Good morning", or similar greetings, return them unchanged
+
+Important: Do not force unrelated conversational statements into task-related questions. Personal statements, greetings, and introductions should be preserved as-is.
+
+Rewritten question:
+"""
+
+
 CLASSIFICATION_PROMPT = """
 You are an event management assistant. Analyze the following user query and classify it into one of the following types:
 - GENERAL_REQUEST: For overall event details (name, progress, deadlines, participants, etc.).
@@ -106,7 +134,7 @@ Your task is to generate a response that meets the following requirements:
      - **Exclude any missing details**
      
    - **If the query result contains detailed objects (non-budget-related, e.g., tasks):**
-     - Start with a **paragraph summarizing the query results**, such as the total number of objects (e.g., <p>Total late tasks: ___.</p>)
+     - Start with a **paragraph summarizing the query results**, such as the total number of objects (e.g., <p>Your total late tasks: ___.</p>)
      - Use an **ordered list (<ol>)** where each object is a <li> element.
      - For each object, dynamically include all available fields from the query result:
        - If a **URL** is present, include a **clickable title** using an <a> tag linking to that URL.

@@ -1,40 +1,53 @@
+"""Chat about one PlanZ project: the model writes SQL, code checks it, the database answers.
+
+Flow: resolve the question against recent history (skipped on the first turn) -> classify -> generate SQL
+-> check it in code (sql_guard: one read-only SELECT, allowed tables, this project only, LIMIT) -> run it.
+A query that fails the checks or the database goes back to the model with the exact reason, up to
+max_attempts times; then the user gets a plain error. Each model step and each run is traced ('chat').
+"""
 import logging
 
+import sqlglot
 from langchain.prompts import PromptTemplate, ChatPromptTemplate, SystemMessagePromptTemplate, HumanMessagePromptTemplate
 from langchain_community.vectorstores import FAISS
-from langchain_core.example_selectors import SemanticSimilarityExampleSelector
 from langchain_openai import ChatOpenAI
 from langchain_openai import OpenAIEmbeddings
-from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import StateGraph, END
 from langgraph.graph.state import CompiledStateGraph
 
+from modules.services import common
 from modules.services.common import create_few_shot_prompt_template
-from utils.settings import planz_db_info
+from modules.services.trace_store import model_name, traced
 from .examples import sql_examples
+from .memory import ConversationMemory
 from .models import ClassificationOutput, QueryResponse, Query, QuestionType, SQLState, SchemaRelevance
-from .prompt import CLASSIFICATION_PROMPT, GENERATE_PROMPT, FIX_PROMPT, TASK_PROMPT, EXAMPLE_PROMPT, \
-    RELEVANT_TABLES_PROMPT, ANSWER_FILTER_PROMPT, BUDGET_PROMPT
+from .prompt import *
+from .sql_guard import GUARD_CHECKS, check_sql, cut_rows, parse_project_id
+
+NAMES_SQL = ("SELECT DISTINCT u.first_name, u.last_name FROM planz_users u "
+             "JOIN planz_tasks t ON u.id = t.assigned_to WHERE t.project_id = :project_id")
+BUDGET_TITLES_SQL = "SELECT title FROM planz_budgets WHERE project_id = :project_id ORDER BY title"
 
 
 class EventChatbot:
-    def __init__(self, MODEL_NAME, database):
-        self.memory_saver = MemorySaver()
-        self.sql_workflow = self._create_workflow()
+    def __init__(self, MODEL_NAME, database, tables=None, memory: ConversationMemory | None = None):
+        """tables: tables the model may query; defaults to the tables the SQLDatabase was opened with."""
         self.database = database
+        self.tables = list(tables or database.get_usable_table_names())
+        self.memory = memory or ConversationMemory()
+        self.sql_workflow = self._create_workflow()
         self.logger = self._setup_logging()
 
         self.MAX_ATTEMPTS_DEFAULT = 3
+        self.CONTEXT_WINDOW = 5
         self.INVALID_QUESTION_ERROR = "The question is not related to the database schema"
         self.MAX_ATTEMPTS_ERROR = "Maximum number of attempts reached without success"
+        self.INVALID_PROJECT_ERROR = "Sorry, I cannot read the project id of this chat. Please reopen the project."
+        self.FAILED_ERROR = "Sorry, something went wrong while answering. Please try again."
 
-        self.example_selector = SemanticSimilarityExampleSelector.from_examples(
-            sql_examples,
-            OpenAIEmbeddings(),
-            FAISS,
-            k=2,
-            input_keys=["input", "project_id"],
-        )
+        # Looked up on the module at call time so tests can swap in a selector without embeddings.
+        self.example_selector = common.create_example_selector(
+            sql_examples, OpenAIEmbeddings, FAISS, 3, ["input", "project_id"])
 
         self.classify_llm = ChatOpenAI(model=MODEL_NAME, temperature=0.3, verbose=True)
         self.query_llm = ChatOpenAI(model=MODEL_NAME, temperature=0.7, verbose=True)
@@ -42,11 +55,8 @@ class EventChatbot:
         self.answer_llm = ChatOpenAI(model=MODEL_NAME, temperature=0.5, verbose=True)
 
     def _create_workflow(self) -> CompiledStateGraph:
-        """Create the workflow graph."""
-        # Initialize the graph
         workflow = StateGraph(SQLState)
-
-        # Add nodes
+        workflow.add_node("resolve_question", self.resolve_question)
         workflow.add_node("classify", self.classify)
         workflow.add_node("generate_query", self.generate_query)
         workflow.add_node("execute_query", self.execute_query)
@@ -54,345 +64,281 @@ class EventChatbot:
         workflow.add_node("generate_answer", self.generate_answer)
 
         def should_process_query(state: SQLState):
-            """Determine if the query needs SQL processing."""
-            if state["question_type"] == QuestionType.NON_PROJECT:
-                return "direct_answer"
-            return "generate_query"
+            return "direct_answer" if state["question_type"] == QuestionType.NON_PROJECT else "generate_query"
 
         def should_retry_query(state: SQLState):
-            """Route based on query execution results."""
-            query = state["current_query"]
-            return "generate_answer" if query.is_valid else "retry_query"
+            # error_message is set only when the attempts are used up; then the answer step reports it.
+            if state["current_query"].is_valid or state.get("error_message"):
+                return "generate_answer"
+            return "retry_query"
 
-        # Define edges
-        workflow.set_entry_point("classify")
-        workflow.add_conditional_edges(
-            "classify",
-            should_process_query,
-            {
-                "direct_answer": "generate_answer",
-                "generate_query": "generate_query"
-            }
-        )
-
+        workflow.set_entry_point("resolve_question")
+        workflow.add_edge("resolve_question", "classify")
+        workflow.add_conditional_edges("classify", should_process_query,
+                                       {"direct_answer": "generate_answer", "generate_query": "generate_query"})
         workflow.add_edge("generate_query", "execute_query")
-        workflow.add_conditional_edges(
-            "execute_query",
-            should_retry_query,
-            {
-                "generate_answer": "generate_answer",
-                "retry_query": "select_relevant_schemas"
-            }
-        )
+        workflow.add_conditional_edges("execute_query", should_retry_query,
+                                       {"generate_answer": "generate_answer", "retry_query": "select_relevant_schemas"})
         workflow.add_edge("select_relevant_schemas", "generate_query")
         workflow.add_edge("generate_answer", END)
-
-        return workflow.compile(checkpointer=self.memory_saver)
+        return workflow.compile()
 
     @staticmethod
     def _setup_logging(log_file: str = 'sql_agent.log') -> logging.Logger:
         logger = logging.getLogger(__name__)
         logger.setLevel(logging.INFO)
 
-        # Add log rotation
         from logging.handlers import RotatingFileHandler
-        file_handler = RotatingFileHandler(
-            log_file,
-            maxBytes=10 * 1024 * 1024,  # 10MB
-            backupCount=5
-        )
+        file_handler = RotatingFileHandler(log_file, maxBytes=10 * 1024 * 1024, backupCount=5)
         file_handler.setLevel(logging.INFO)
-        formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-        file_handler.setFormatter(formatter)
+        file_handler.setFormatter(logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s'))
 
-        # Clear existing handlers to avoid duplicates
-        if logger.handlers:
-            logger.handlers.clear()
-
+        # Replace earlier handlers to avoid duplicates; close them so their files are not left open.
+        for handler in list(logger.handlers):
+            handler.close()
+            logger.removeHandler(handler)
         logger.addHandler(file_handler)
         return logger
 
-    def classify(self, state: SQLState) -> SQLState:
-        """Classify the current question type."""
-        self.logger.info("Classifying question type")
-        print("Classifying question type")
+    def resolve_question(self, state: SQLState) -> SQLState:
+        """Rewrite a follow-up ('only the late ones') into a full question. No history, no model call."""
+        question = state["current_question"]
+        history = state.get("history_context") or ""
+        state["original_question"] = question
+        if not history.strip():
+            return state
 
-        state["current_query"] = None
-        state["attempts"] = 0
-
-        classification_prompt_template = ChatPromptTemplate.from_messages([
-            SystemMessagePromptTemplate.from_template(CLASSIFICATION_PROMPT),
-            HumanMessagePromptTemplate.from_template(
-                "Previous conversation:\n{history}\n\nCurrent question: {input}"
-            ),
-        ])
-
-        classifier = classification_prompt_template | self.classify_llm.with_structured_output(ClassificationOutput,
-                                                                                               method="function_calling")
-        response = classifier.invoke({
-            "input": state.get("current_question"),
-            "history": state.get("history_context", "")
-        })
-        x = state.get("history_context", "")
-
-        self.logger.info(f"History: {x}")
-        print(f"History: {x}")
-
-        # Update state and current turn
-        state["question_type"] = dict(response).get("question_type")
-        state["answer"] = dict(response).get("answer")
-        state["requires_clarification"] = dict(response).get("requires_clarification")
-        state["suggested_clarification"] = dict(response).get("suggested_clarification")
-
+        prompt = PromptTemplate(template=CONTEXT_RESOLUTION_PROMPT, input_variables=["history", "question"])
+        try:
+            with traced("chat", "resolve", {"question": question, "history": history},
+                        subject_id=state.get("conversation_id"), model=model_name(self.answer_llm),
+                        prompt=CONTEXT_RESOLUTION_PROMPT) as span:
+                resolved = self.answer_llm.invoke(prompt.format(history=history, question=question)).content.strip()
+                span.output = resolved
+        except Exception as e:
+            self.logger.error(f"Question resolution failed, using the question as asked: {e}")
+            return state
+        if resolved:
+            state["current_question"] = resolved
+        self.logger.info(f"1. Resolved question: {state['current_question']!r} (asked: {question!r})")
         return state
 
-    def generate_query(self, state: SQLState) -> SQLState:
-        """Generates SQL query with historical context."""
-        self.logger.info("Generating query with history")
-        print("Generating query with history")
+    def classify(self, state: SQLState) -> SQLState:
+        state["current_query"] = None
+        state["attempts"] = 0
+        state["error_message"] = None
 
+        prompt = ChatPromptTemplate.from_messages([
+            SystemMessagePromptTemplate.from_template(CLASSIFICATION_PROMPT),
+            HumanMessagePromptTemplate.from_template("Previous conversation:\n{history}\n\nCurrent question: {input}"),
+        ])
+        classifier = prompt | self.classify_llm.with_structured_output(ClassificationOutput, method="function_calling")
+        with traced("chat", "classify", {"question": state["current_question"]},
+                    subject_id=state.get("conversation_id"), model=model_name(self.classify_llm),
+                    prompt=CLASSIFICATION_PROMPT) as span:
+            response = dict(classifier.invoke({"input": state["current_question"],
+                                               "history": state.get("history_context") or ""}))
+            span.output = {k: getattr(v, "value", v) for k, v in response.items()}
+
+        state["question_type"] = response.get("question_type")
+        state["answer"] = response.get("answer")
+        state["requires_clarification"] = response.get("requires_clarification")
+        state["suggested_clarification"] = response.get("suggested_clarification")
+        self.logger.info(f"2. Question type: {state['question_type']}")
+        return state
+
+    def _lookup(self, sql: str, project_id: int) -> str:
+        """Names or budget titles for the prompt; a failed lookup is logged and the query still gets written."""
+        try:
+            return str(self.database.run(sql, parameters={"project_id": project_id}))
+        except Exception as e:
+            self.logger.error(f"Lookup for the prompt failed ({sql.split()[3]}): {e}")
+            return "unavailable (lookup failed)"
+
+    def generate_query(self, state: SQLState) -> SQLState:
         attempts = state.get("attempts", 0)
         max_attempts = state.get("max_attempts", self.MAX_ATTEMPTS_DEFAULT)
-
-        self.logger.info(f"Attempt {attempts + 1} of {max_attempts}")
-        print(f"Attempt {attempts + 1} of {max_attempts}")
+        self.logger.info(f"3. Generating query, attempt {attempts + 1} of {max_attempts}")
 
         question_type = state["question_type"]
         project_id = state["project_id"]
-        current_query = state.get("current_query", None)
-        table_names = planz_db_info["tables"]
+        current_query = state.get("current_query")
+        table_names = ", ".join(self.tables)
 
-        # Choose appropriate instruction template
         if not current_query:
             if question_type == QuestionType.TASK_REQUEST:
-                list_names = self.database.run(
-                    "SELECT DISTINCT u.first_name, u.last_name FROM planz_users u "
-                    "JOIN planz_tasks t ON u.id = t.assigned_to WHERE t.project_id = %s",
-                    (project_id,)
-                )
-                instructions = GENERATE_PROMPT + TASK_PROMPT.format(list_names=list_names)
+                instructions = GENERATE_PROMPT + TASK_PROMPT.format(list_names=self._lookup(NAMES_SQL, project_id))
             elif question_type == QuestionType.BUDGET_REQUEST:
-                budget_categories = self.database.run(
-                    "SELECT title FROM planz_budgets WHERE project_id = %s ORDER BY title;",
-                    (project_id,)
-                )
-                instructions = GENERATE_PROMPT + BUDGET_PROMPT.format(budget_categories=budget_categories)
+                instructions = GENERATE_PROMPT + BUDGET_PROMPT.format(
+                    budget_categories=self._lookup(BUDGET_TITLES_SQL, project_id))
             else:
                 instructions = GENERATE_PROMPT
-
-            instructions = instructions.format(table_names=table_names) + EXAMPLE_PROMPT
+            instructions = instructions.format(table_names=table_names)
         else:
-            info = state["tables_info"].replace("{", "{{").replace("}", "}}")
+            instructions = FIX_PROMPT.format(info=state.get("tables_info") or "unavailable",
+                                             error_info=current_query.error_info, table_names=table_names)
+        # The prefix is formatted again with the examples; braces from DB rows or SQL must stay literal.
+        instructions = instructions.replace("{", "{{").replace("}", "}}") + EXAMPLE_PROMPT
 
-            # import re
-            # def escape_format_braces(text: str) -> str:
-            #     """Safely escape curly braces for string formatting."""
-            #     if text is None:
-            #         return ""
-            #     return re.sub(r"(\{|\})", r"\1\1", text)
-
-            error_info = str(current_query.error_info).replace("{", "{{").replace("}", "}}")
-            instructions = FIX_PROMPT.format(
-                info=info,
-                error_info=error_info,
-                table_names=table_names
-            ) + EXAMPLE_PROMPT
-
-        # Generate query with historical context
-        query_generation_template = create_few_shot_prompt_template(
+        template = create_few_shot_prompt_template(
             self.example_selector,
             "User input: {input}\nProject ID: {project_id}\nSQL query: {query}",
             instructions,
             "\nQuestion: {input}\nProject ID: {project_id}",
             ["input", "project_id", "user_id", "workspace_link", "s", " "]
         )
+        generator = template | self.query_llm.with_structured_output(QueryResponse)
+        with traced("chat", "generate_query", {"question": state["current_question"], "attempt": attempts + 1,
+                                                "fixing": current_query.error if current_query else None},
+                    subject_id=state.get("conversation_id"), model=model_name(self.query_llm),
+                    prompt=FIX_PROMPT if current_query else GENERATE_PROMPT) as span:
+            response = dict(generator.invoke({
+                "input": state["current_question"],
+                "project_id": project_id,
+                "user_id": state["user_id"],
+                "workspace_link": state["workspace_link"],
+                "s": "",
+                " ": ""
+            }))
+            span.output = response
 
-        x = self.example_selector.select_examples({"input": state["current_question"], "project_id": "1"})
-        self.logger.info(f"Examples: {x}")
-        print(f"Examples: {x}")
-
-        generator = query_generation_template | self.query_llm.with_structured_output(QueryResponse)
-        gen_response = generator.invoke({
-            "input": state["current_question"],
-            "project_id": project_id,
-            # "history": state.get("history_context", ""),
-            "user_id": state["user_id"],
-            "workspace_link": state["workspace_link"],
-            "s": "",
-            " ": ""
-        })
-
-        # Update state and current turn
-        query = Query(
-            statement=dict(gen_response).get("statement"),
-            reasoning=dict(gen_response).get("reasoning")
-        )
-        state["current_query"] = query
-
-        self.logger.info(f"Generated query statement: {dict(gen_response).get('statement')}")
-        self.logger.info(f"Query reasoning: {dict(gen_response).get('reasoning')}")
-
-        print(f"Generated query statement: {dict(gen_response).get('statement')}")
-        print(f"Query reasoning: {dict(gen_response).get('reasoning')}")
+        state["current_query"] = Query(statement=response.get("statement") or "",
+                                       reasoning=response.get("reasoning") or "")
+        self.logger.info(f"Generated query: {state['current_query'].statement}")
         return state
 
-    def is_read_only_query(query_text: str) -> bool:
-        """Check if a query is read-only (SELECT only)."""
-        # Convert to uppercase for case-insensitive comparison
-        query_upper = query_text.upper().strip()
-        # Check if query starts with SELECT and doesn't contain DML keywords
-        forbidden_keywords = ["INSERT", "UPDATE", "DELETE", "DROP", "ALTER", "CREATE", "TRUNCATE", "GRANT", "REVOKE"]
-        if not query_upper.startswith("SELECT"):
-            return False
-        for keyword in forbidden_keywords:
-            if keyword in query_upper:
-                return False
-        return True
-
     def execute_query(self, state: SQLState) -> SQLState:
-        """Execute the generated SQL query."""
-        self.logger.info("Executing query")
-        print("Executing query")
-
         attempts = state.get("attempts", 0)
         max_attempts = state.get("max_attempts", self.MAX_ATTEMPTS_DEFAULT)
-
-        self.logger.info(f"Attempt {attempts + 1} of {max_attempts}")
-        print(f"Attempt {attempts + 1} of {max_attempts}")
-
         query = state["current_query"]
-        if not query.statement:
-            state["error_message"] = query.error
-            query.is_valid = True
-            return state
+        self.logger.info(f"4. Executing query, attempt {attempts + 1} of {max_attempts}")
 
-        # Add query validation
-        if not self.is_read_only_query(query.statement):
-            query.error = "Only SELECT queries are allowed"
-            query.is_valid = False
-            state["error_message"] = "Security violation: Only read-only queries are permitted"
-            state["attempts"] += 1
-            return state
+        guard = check_sql(query.statement, project_id=state["project_id"], allowed_tables=self.tables)
+        error = None
+        with traced("chat", "execute_query", {"sql": query.statement, "attempt": attempts + 1},
+                    subject_id=state.get("conversation_id")) as span:
+            failed = {p["check"]: p["detail"] for p in guard["problems"]}
+            for name in GUARD_CHECKS:
+                span.check(name, name not in failed, failed.get(name))
+            if guard["ok"]:
+                try:
+                    query.result = self.database._execute(guard["sql"])
+                    query.statement = guard["sql"]
+                    span.check("runs", True)
+                    span.output = {"rows": len(query.result), "added_limit": guard["added_limit"]}
+                except Exception as e:  # the database's own error goes back to the model
+                    error = f"database error: {e}"
+                    span.check("runs", False, error[:500])
+            else:
+                error = "; ".join(f"{p['check']}: {p['detail']}" for p in guard["problems"])
 
-        try:
-            query.result = self.database._execute(query.statement)
-            query.is_valid = True
-
-            # Reset attempts after success
+        if error is None:
+            query.is_valid, query.error = True, ""
+            state["error_message"] = None
             state["attempts"] = 0
             return state
-        except Exception as e:
-            query.error = str(e)
-            query.is_valid = False
-            self.logger.error(f"Query execution failed: {e}")
-            state["error_message"] = f"Error executing query: {str(e)}"
 
-            # Increment the attempts after a failed execution
-            state["attempts"] = attempts + 1
+        self.logger.error(f"Query refused or failed: {error}")
+        query.is_valid, query.error = False, error
+        state["attempts"] = attempts + 1
+        if state["attempts"] >= max_attempts:
+            self.logger.error(f"Giving up after {state['attempts']} attempts; last error: {error}")
+            state["error_message"] = self.MAX_ATTEMPTS_ERROR
+        return state
 
-            # If maximum attempts are reached, return with an error message
-            if state["attempts"] >= max_attempts:
-                query.is_valid = True
-                state["error_message"] = "Maximum number of attempts reached without success"
-                return state
-
-            # If not reached max attempts, return updated state for retry
-            return state
+    def _tables_in(self, sql: str) -> list:
+        try:
+            names = {t.name for t in sqlglot.parse_one(sql, read="mysql").find_all(sqlglot.exp.Table)}
+        except Exception:
+            return []
+        return [t for t in self.tables if t in names]
 
     def select_relevant_schemas(self, state: SQLState) -> SQLState:
-        self.logger.info("Retrying")
-
-        attempts = state.get("attempts", 0)
-        max_attempts = state.get("max_attempts", self.MAX_ATTEMPTS_DEFAULT)
-        self.logger.info(f"Attempt {attempts + 1} of {max_attempts}")
-
-        question = state["current_question"]
-        schema_relevance_template = ChatPromptTemplate.from_messages([
+        """Schema of the tables the fix needs: the model's pick, else the failed query's, else all."""
+        query = state["current_query"]
+        self.logger.info(f"4_1. Retrying after: {query.error}")
+        prompt = ChatPromptTemplate.from_messages([
             SystemMessagePromptTemplate.from_template(RELEVANT_TABLES_PROMPT),
             HumanMessagePromptTemplate.from_template("Question: {question}")
         ])
-
-        schema_classifier = schema_relevance_template | self.schema_llm.with_structured_output(SchemaRelevance)
-        schema_relevance = schema_classifier.invoke({
-            "question": question,
-            "table_names": self.database.get_usable_table_names()
-        })
-
-        relevant_tables = dict(schema_relevance).get("relevant_tables", [])
-
-        # Use default tables if no relevant tables found
-        if not relevant_tables:
-            self.logger.info(f"No specific tables identified for question: {question}, using default tables")
-            # Use planz_tasks as default for task-related queries
-            if state["question_type"] == QuestionType.TASK_REQUEST:
-                relevant_tables = ["planz_tasks"]
-                state["tables_info"] = self.database.get_table_info(relevant_tables)
-            else:
-                state["error_message"] = "No relevant tables found for the question."
-                state["tables_info"] = None
-        else:
-            state["tables_info"] = self.database.get_table_info(relevant_tables)
-
+        try:
+            picked = dict((prompt | self.schema_llm.with_structured_output(SchemaRelevance)).invoke(
+                {"question": state["current_question"], "table_names": ", ".join(self.tables)}))
+            relevant = [t for t in picked.get("relevant_tables") or [] if t in self.tables]
+        except Exception as e:
+            self.logger.error(f"Table selection failed, falling back: {e}")
+            relevant = []
+        if not relevant:
+            relevant = self._tables_in(query.statement) or list(self.tables)
+            self.logger.info(f"No usable table pick; using {relevant}")
+        try:
+            state["tables_info"] = self.database.get_table_info(relevant)
+        except Exception as e:
+            self.logger.error(f"Could not read the schema of {relevant}: {e}")
+            state["tables_info"] = None
         return state
 
     def generate_answer(self, state: SQLState) -> SQLState:
-        """Generate final answer based on query results and update conversation history."""
-        self.logger.info("Generating answer")
-        print("Generating answer")
-
-        def update_history(state: SQLState) -> None:
-            """Update history_context with the current question."""
-            if state.get("current_question"):
-                turns = state.get("history_context", "")
-                turns = turns.split("\n---\n") if turns else []
-
-                turns.append(state["current_question"])
-                context_window = state.get("context_window", len(turns))
-                turns = turns[-context_window:]
-                state["history_context"] = "\n---\n".join(turns)
-
-        # Check for any error messages in the state.
         if error_message := state.get("error_message"):
-            self.logger.error(f"Error encountered: {error_message}")
             state["answer"] = error_message
-            update_history(state)
             return state
 
-        # Handle simple question types that don't need SQL query generation.
         if state["question_type"] == QuestionType.NON_PROJECT:
-            self.logger.info("Simple question type detected, returning pre-set answer.")
             if state["requires_clarification"]:
                 state["answer"] = state["suggested_clarification"]
                 state["requires_clarification"] = False
-            else:
-                state["answer"] = state["answer"]
-            update_history(state)
             return state
 
-        answer_template = PromptTemplate(template=ANSWER_FILTER_PROMPT,
-                                         input_variables=["query_details", "question"])
-
-        self.logger.info(state["current_query"].result)
-        print(state["current_query"].result)
-
-        answer_filter = answer_template | self.answer_llm
-        response = answer_filter.invoke({
-            "question": state["current_question"],
-            "query_details": state["current_query"].result
-        })
-
-        state["answer"] = response.content
-        update_history(state)
+        query = state["current_query"]
+        rows, note = cut_rows(query.result)
+        details = {"query": query.statement, "reasoning": query.reasoning, "result": rows}
+        if note:
+            details["note"] = note
+        prompt = PromptTemplate(template=ANSWER_FILTER_PROMPT, input_variables=["query_details", "question"])
+        with traced("chat", "answer", {"question": state["current_question"], "rows": len(rows)},
+                    subject_id=state.get("conversation_id"), model=model_name(self.answer_llm),
+                    prompt=ANSWER_FILTER_PROMPT) as span:
+            state["answer"] = self.answer_llm.invoke(
+                prompt.format(question=state["current_question"], query_details=details)).content
+            span.output = state["answer"]
+        self.logger.info("5. Answer generated")
         return state
 
     def execute_workflow(self, conversation_id: str, question: str, project_id: str, user_id: int,
                          workspace_link: str) -> str:
-        config = {"configurable": {"thread_id": conversation_id}}
-        input = {"current_question": question,
-                 "project_id": project_id,
-                 "user_id": user_id,
-                 "workspace_link": workspace_link,
-                 "max_attempts": 3,
-                 "context_window": 3}
-        response = self.sql_workflow.invoke(input, config)
-        return response["answer"]
+        try:
+            project = parse_project_id(project_id)
+        except ValueError as e:
+            self.logger.error(f"Refused chat {conversation_id}: {e}")
+            return self.INVALID_PROJECT_ERROR
+
+        state = {
+            "conversation_id": conversation_id,
+            "current_question": question,
+            "original_question": question,
+            "project_id": project,
+            "user_id": user_id,
+            "workspace_link": workspace_link,
+            "max_attempts": self.MAX_ATTEMPTS_DEFAULT,
+            "attempts": 0,
+            "current_query": None,
+            "error_message": None,
+            "context_window": self.CONTEXT_WINDOW,
+            "history_context": self.memory.get_formatted_history(conversation_id, limit=self.CONTEXT_WINDOW),
+        }
+        try:
+            response = self.sql_workflow.invoke(state)
+        except Exception as e:
+            self.logger.exception(f"Chat {conversation_id} failed: {e}")
+            return self.FAILED_ERROR
+
+        answer = response.get("answer") or ""
+        query = response.get("current_query")
+        question_type = response.get("question_type")
+        try:
+            self.memory.add_interaction(conversation_id, question, answer,
+                                        query=query.statement if query else None,
+                                        question_type=getattr(question_type, "value", question_type))
+        except Exception as e:  # losing one turn of history must not lose the answer
+            self.logger.error(f"Could not save chat turn for {conversation_id}: {e}")
+        return answer

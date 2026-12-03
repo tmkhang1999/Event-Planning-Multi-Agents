@@ -5,6 +5,7 @@ langchainhub
 langchain_openai
 langchain_experimental
 langchain-community
+sqlglot>=30,<31  # parses model-written SQL before it runs
 faiss-cpu~=1.8.0
 
 openai
