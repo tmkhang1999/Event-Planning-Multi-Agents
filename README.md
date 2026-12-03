@@ -66,7 +66,7 @@ export PLANZ_LLM_BASE_URL=http://localhost:11434/v1
 export PLANZ_LLM_MODEL=qwen2.5-coder:7b
 ```
 
-`PLANZ_LLM_MODEL` replaces every agent's model name. Embeddings use the same server with `nomic-embed-text` unless `PLANZ_EMBED_MODEL` names another; `PLANZ_EMBED_BASE_URL=openai` keeps OpenAI embeddings. `PLANZ_LLM_API_KEY` is only needed if the server checks one. `GET /healthcheck` shows which provider is in use. Small models break structured output more often than `gpt-4o-mini`, so local scores test the harness (checks, retries, lookups), not production quality.
+`PLANZ_LLM_MODEL` replaces every agent's model name. Embeddings use the same server with `nomic-embed-text` unless `PLANZ_EMBED_MODEL` names another; `PLANZ_EMBED_BASE_URL=openai` keeps OpenAI embeddings. `PLANZ_LLM_API_KEY` is only needed if the server checks one. On a local server, structured answers use the server's JSON schema mode, since many local models write tool calls as plain text; `PLANZ_LLM_STRUCTURED_METHOD` (`json_schema`, `function_calling`, `json_mode`) changes that. `GET /healthcheck` shows which provider is in use. Small models break structured output more often than `gpt-4o-mini`, so local scores test the harness (checks, retries, lookups), not production quality. On the SQL gold set, `qwen2.5-coder:7b` answered 17 of 22 questions on the first working run.
 
 Or with Docker:
 

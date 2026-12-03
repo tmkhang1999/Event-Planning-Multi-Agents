@@ -65,6 +65,10 @@ def test_project_row_by_id():
     # sqlglot cannot parse INTO OUTFILE today, so it is refused as parse_error; Into is checked if it ever parses.
     ("SELECT title FROM planz_tasks WHERE project_id = 7 INTO OUTFILE '/tmp/x'", ("forbidden_operation", "parse_error")),
     ("SELECT title FROM planz_tasks WHERE project_id = 7 OR 1 = 1", "no_project_filter"),
+    # Seen with qwen2.5-coder:7b: the OR lets other projects in, and the subquery's filter must not count.
+    ("SELECT SUM(amount), (SELECT currency_symbol FROM planz_currency WHERE project_id = 7 LIMIT 1) "
+     "FROM planz_expenses WHERE project_id = 7 AND title LIKE '%catering%' OR title LIKE '%food%'",
+     "no_project_filter"),
     ("SELECT SLEEP(10) FROM planz_tasks WHERE project_id = 7", "forbidden_function"),
     ("SELECT LOAD_FILE('/etc/passwd') FROM planz_tasks WHERE project_id = 7", "forbidden_function"),
     ("SELECT title FROM planz_tasks", "no_project_filter"),
@@ -79,6 +83,10 @@ def test_refused(sql, expected):
     expected = expected if isinstance(expected, tuple) else (expected,)
     assert not r["ok"] and set(expected) & set(codes(r))
     assert all(p["detail"].isascii() for p in r["problems"])
+
+
+def test_or_inside_parentheses_is_fine():
+    assert check("SELECT title FROM planz_tasks WHERE project_id = 7 AND (title LIKE '%a%' OR title LIKE '%b%')")["ok"]
 
 
 def test_keywords_inside_strings_are_not_refused():
@@ -418,3 +426,20 @@ def test_lookup_check_is_traced(monkeypatch, tmp_path, planz):
                    if t["subject_id"] == "conv-hint" and t["step"] == "execute_query"), key=lambda t: t["id"])
     checks = [{c["name"]: c["passed"] for c in t["checks"]} for t in runs]
     assert checks[0]["named_values_found"] is False and checks[1]["named_values_found"] is True
+
+
+def test_real_example_selector_gets_a_text_project_id(monkeypatch, tmp_path, db):
+    """The project id is an int after validation; the few-shot selector joins its inputs as text.
+    Every other graph test stubs the selector, which hid this crash."""
+    import modules.services.common as common
+    from langchain_community.vectorstores import FAISS
+    from langchain_core.embeddings import DeterministicFakeEmbedding
+    real = common.create_example_selector
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "QueryResponse": [_query(GOOD)]})
+    bot = _bot(monkeypatch, tmp_path, db, llm)
+    bot.example_selector = real(examples_mod.sql_examples, lambda: DeterministicFakeEmbedding(size=16), FAISS, 3,
+                                ["input", "project_id"])
+    out = bot.answer_with_details("c1", "Show all tasks", "7", 1, "https://app.example/")
+    assert out["answer"] == "<p>ok</p>" and out["rows"]
+    prompt = next(p for kind, p in llm.calls if kind == "QueryResponse")
+    assert "SQL query:" in prompt  # examples were selected and shown

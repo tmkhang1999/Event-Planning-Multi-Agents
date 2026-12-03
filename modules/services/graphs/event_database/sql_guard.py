@@ -72,7 +72,7 @@ def _scope_problems(tree, project_id: int, real_tables: set) -> List[dict]:
         return node.name == "id" and (node.table in project_aliases or
                                       (not node.table and real_tables == {"planz_projects"}))
 
-    problems, scoped = [], False
+    problems, scoped, loose = [], False, []
     for pred in tree.find_all(exp.EQ, exp.In):
         if isinstance(pred, exp.EQ):
             pairs = [(pred.left, pred.right), (pred.right, pred.left)]
@@ -84,9 +84,16 @@ def _scope_problems(tree, project_id: int, real_tables: set) -> List[dict]:
             if v.strip() != str(project_id):
                 problems.append(_problem("wrong_project", f"filters on project {v}, but this chat is about project "
                                                           f"{project_id}: {pred.sql(dialect='mysql')}"))
-            elif not _under_or(pred) and not (isinstance(pred, exp.In) and len(values) > 1):
+            elif _under_or(pred):
+                loose.append(pred.sql(dialect="mysql"))
+            elif not (isinstance(pred, exp.In) and len(values) > 1):
                 scoped = True
-    if not scoped and not problems:
+    if loose and not problems:
+        # A filter under OR lets rows of other projects through, even if a subquery elsewhere is scoped.
+        problems.append(_problem("no_project_filter", f"'{loose[0]}' sits inside an OR, so rows of other projects "
+                                                      f"can match; put the OR part in parentheses and AND it with "
+                                                      f"'project_id = {project_id}'"))
+    elif not scoped and not problems:
         problems.append(_problem("no_project_filter", f"add 'project_id = {project_id}' (or planz_projects.id = "
                                                       f"{project_id}) to the WHERE clause, joined with AND"))
     return problems

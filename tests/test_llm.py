@@ -11,7 +11,7 @@ from modules.services import llm
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV = ("PLANZ_LLM_BASE_URL", "PLANZ_LLM_API_KEY", "PLANZ_LLM_MODEL", "PLANZ_EMBED_MODEL", "PLANZ_EMBED_BASE_URL",
-       "OPENAI_API_KEY")
+       "PLANZ_LLM_STRUCTURED_METHOD", "OPENAI_API_KEY")
 
 
 @pytest.fixture(autouse=True)
@@ -40,7 +40,8 @@ def test_local_server(monkeypatch):
     assert e.check_embedding_ctx_length is False  # OpenAI's tokenizer means nothing to a local model
     d = llm.describe()
     assert d == {"provider": "http://localhost:11434/v1", "chat_model": "qwen2.5-coder:7b",
-                 "embed_model": llm.DEFAULT_LOCAL_EMBED_MODEL, "embed_base_url": "http://localhost:11434/v1"}
+                 "embed_model": llm.DEFAULT_LOCAL_EMBED_MODEL, "embed_base_url": "http://localhost:11434/v1",
+                 "structured_method": "json_schema"}
 
 
 def test_local_chat_with_openai_embeddings(monkeypatch):
@@ -91,3 +92,59 @@ def test_no_module_builds_openai_clients_directly():
         if "ChatOpenAI(" in text or "OpenAIEmbeddings" in text:
             offenders.append(str(path.relative_to(ROOT)))
     assert offenders == []
+
+
+# ---------- structured output on local servers ----------
+
+from pydantic import BaseModel
+
+
+class Verdict(BaseModel):
+    kind: str
+    sure: bool
+
+
+@pytest.fixture
+def server(monkeypatch):
+    from fake_openai_server import FakeOpenAIServer
+    srv = FakeOpenAIServer(lambda body: {"content": '{"kind": "budget_request", "sure": true}'})
+    monkeypatch.setenv("PLANZ_LLM_BASE_URL", srv.url)
+    monkeypatch.setenv("PLANZ_LLM_MODEL", "qwen2.5-coder:7b")
+    yield srv
+    srv.close()
+
+
+def test_local_servers_use_json_schema_even_when_code_asks_for_function_calling(server):
+    """Many local models write the tool call as text instead of a real tool call, so it parses to None."""
+    result = llm.chat_model("gpt-4o-mini").with_structured_output(Verdict, method="function_calling").invoke("x")
+    assert result == Verdict(kind="budget_request", sure=True)
+    body = server.requests[-1][1]
+    assert body["response_format"]["type"] == "json_schema" and "tools" not in body
+
+
+def test_structured_method_can_be_chosen(server, monkeypatch):
+    monkeypatch.setenv("PLANZ_LLM_STRUCTURED_METHOD", "function_calling")
+    server.reply = lambda body: {"tool_calls": [{"id": "c1", "type": "function", "function": {
+        "name": "Verdict", "arguments": '{"kind": "task_request", "sure": false}'}}]}
+    result = llm.chat_model("m").with_structured_output(Verdict).invoke("x")
+    assert result.kind == "task_request" and "tools" in server.requests[-1][1]
+
+
+def test_bad_structured_method_says_why(monkeypatch):
+    monkeypatch.setenv("PLANZ_LLM_BASE_URL", "http://localhost:11434/v1")
+    monkeypatch.setenv("PLANZ_LLM_STRUCTURED_METHOD", "xml")
+    with pytest.raises(ValueError, match="PLANZ_LLM_STRUCTURED_METHOD"):
+        llm.chat_model("m")
+
+
+def test_no_structured_answer_is_a_clear_error(server, monkeypatch):
+    # The failure seen with qwen2.5-coder:7b: the tool call came back as plain text.
+    monkeypatch.setenv("PLANZ_LLM_STRUCTURED_METHOD", "function_calling")
+    server.reply = lambda body: {"content": '{"name": "Verdict", "arguments": {"kind": "x", "sure": true}}'}
+    with pytest.raises(ValueError, match=r"qwen2.5-coder:7b returned no Verdict.*PLANZ_LLM_STRUCTURED_METHOD"):
+        llm.chat_model("m").with_structured_output(Verdict).invoke("x")
+
+
+def test_include_raw_is_left_alone(server):
+    out = llm.chat_model("m").with_structured_output(Verdict, include_raw=True).invoke("x")
+    assert set(out) == {"raw", "parsed", "parsing_error"} and out["parsed"].kind == "budget_request"

@@ -199,7 +199,7 @@ class EventChatbot:
                     prompt=FIX_PROMPT if current_query else GENERATE_PROMPT) as span:
             response = dict(generator.invoke({
                 "input": state["current_question"],
-                "project_id": project_id,
+                "project_id": str(project_id),  # the example selector joins its inputs as text
                 "user_id": state["user_id"],
                 "workspace_link": state["workspace_link"],
                 "s": "",
