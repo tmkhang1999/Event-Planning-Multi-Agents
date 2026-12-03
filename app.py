@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from modules.services import llm
 from utils.config import ConfigManager
 
 logger = logging.getLogger(__name__)
@@ -51,8 +52,12 @@ for module_name, attr, tag in ROUTERS:
 @app.get("/healthcheck")
 async def healthcheck():
     healthy = all(s["loaded"] for s in router_status.values())
+    try:
+        model = llm.describe()
+    except ValueError as e:  # a bad PLANZ_LLM_BASE_URL should show here, not only in the logs
+        model = {"error": str(e)}
     return JSONResponse(status_code=200, content={"status": "OK" if healthy else "DEGRADED",
-                                                  "routers": router_status})
+                                                  "routers": router_status, "llm": model})
 
 
 if __name__ == "__main__":

@@ -35,7 +35,7 @@ In production, PlanZ handled hundreds of requests a day. After adding LangSmith 
 
 ## Quick start
 
-Requirements: Python 3.11+, an OpenAI API key, and a MySQL or MariaDB database.
+Requirements: Python 3.11+, an OpenAI API key (or a local model, see below), and a MySQL or MariaDB database.
 
 Create a `.env` file:
 
@@ -54,6 +54,19 @@ Run locally (serves on port 8000, set in `utils/config.yml`):
 pip install -r requirements.txt
 python app.py
 ```
+
+### Local models
+
+Every chat model and embedding is built in `modules/services/llm.py`, so any OpenAI-compatible server can stand in for OpenAI. With [Ollama](https://ollama.com) (a 7-8B model needs about 5 GB of disk and runs on 16 GB of RAM):
+
+```bash
+ollama pull qwen2.5-coder:7b
+ollama pull nomic-embed-text
+export PLANZ_LLM_BASE_URL=http://localhost:11434/v1
+export PLANZ_LLM_MODEL=qwen2.5-coder:7b
+```
+
+`PLANZ_LLM_MODEL` replaces every agent's model name. Embeddings use the same server with `nomic-embed-text` unless `PLANZ_EMBED_MODEL` names another; `PLANZ_EMBED_BASE_URL=openai` keeps OpenAI embeddings. `PLANZ_LLM_API_KEY` is only needed if the server checks one. `GET /healthcheck` shows which provider is in use. Small models break structured output more often than `gpt-4o-mini`, so local scores test the harness (checks, retries, lookups), not production quality.
 
 Or with Docker:
 
@@ -167,7 +180,7 @@ Weekly loop (about 30 minutes):
 
 ```bash
 pytest tests                                    # deterministic cases, no API key, under a second
-PLANZ_LIVE_EVAL=1 pytest -m live tests          # live cases against the real agents (needs OPENAI_API_KEY)
+PLANZ_LIVE_EVAL=1 pytest -m live tests          # live cases against the real agents (OPENAI_API_KEY or a local model)
 ```
 
 The live cases check invariants (three tables, totals that match their rows, the user's budget kept, one row fewer after a delete, details kept across turns), not exact wording. `PLANZ_EVAL_MODEL` picks the model (default `gpt-4o-mini`).
@@ -192,6 +205,7 @@ modules/
     reminders.py          # D-7/D-3/D-1/D-0 reminders, digest, outbox, log sender
     trace_store.py        # one row per model step, checks, user outcomes, review labels
     state_store.py        # SQLite checkpointer, /try intake store and event store
+    llm.py                # builds every chat model and embedding: OpenAI or a local OpenAI-compatible server
     event_model.py        # event, sub-events, tasks, money lines, vendors, people
     template_planner.py   # template loading, plan building, date shift, thoi noi date options
     event_ops.py          # typed writes, validation and the activity log

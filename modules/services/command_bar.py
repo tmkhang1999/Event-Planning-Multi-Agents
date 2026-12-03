@@ -332,12 +332,12 @@ def _llm_options(event: Event, text: str, today: date, llm) -> dict:
 
 
 def default_llm():
-    """ChatOpenAI when a key is configured, else None (the command bar then works on rules only)."""
+    """A chat model when OpenAI or a local server is configured, else None (rules only)."""
     import os
-    if not os.getenv("OPENAI_API_KEY"):
+    from modules.services import llm
+    if not llm.configured():
         return None
-    from langchain_openai import ChatOpenAI
-    return ChatOpenAI(model_name=os.getenv("PLANZ_MODEL", "gpt-4o-mini"), temperature=0)
+    return llm.chat_model(os.getenv("PLANZ_MODEL", "gpt-4o-mini"), temperature=0)
 
 
 def interpret(event: Event, text: str, *, today: date | None = None, llm="default") -> dict:

@@ -9,13 +9,14 @@ import uuid
 import pytest
 
 from conftest import cases, import_graph_module
+from modules.services import llm
 from modules.services.schedule_ops import recompute_totals
 from utils.vn_parsing import is_sensitive_topic
 
 pytestmark = [
     pytest.mark.live,
-    pytest.mark.skipif(os.getenv("PLANZ_LIVE_EVAL") != "1" or not os.getenv("OPENAI_API_KEY"),
-                       reason="live eval is opt-in: set PLANZ_LIVE_EVAL=1 and OPENAI_API_KEY"),
+    pytest.mark.skipif(os.getenv("PLANZ_LIVE_EVAL") != "1" or not llm.configured(),
+                       reason="live eval is opt-in: set PLANZ_LIVE_EVAL=1 and OPENAI_API_KEY or PLANZ_LLM_BASE_URL"),
 ]
 
 TABLE_KEYS = ("Before the event day", "On the event day", "After the event day")

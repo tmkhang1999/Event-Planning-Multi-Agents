@@ -6,8 +6,6 @@ from langchain.prompts import ChatPromptTemplate, SystemMessagePromptTemplate, H
 from langchain_community.vectorstores import FAISS
 from langchain_core.output_parsers import PydanticOutputParser
 from langchain_core.prompts import PromptTemplate
-from langchain_openai import ChatOpenAI
-from langchain_openai import OpenAIEmbeddings
 from langgraph.graph import StateGraph, END, START
 from langgraph.graph.state import CompiledStateGraph
 
@@ -21,9 +19,10 @@ from modules.services.trace_store import model_name, traced
 from .examples import event_schedule_examples
 from .models import ScheduleUpdateList, EventBudget, EventSummary, ScheduleTables, ScheduleState
 from .prompt import UPDATE_PROMPT, BUDGET_RECOMMENDATION_PROMPT, EVENT_SUMMARY_PROMPT, SCHEDULE_GENERATION_PROMPT
+from modules.services.llm import chat_model, embeddings
 
 EVENT_SCHEDULE_PROMPT_TEMPLATE = create_few_shot_prompt_template(
-    create_example_selector(event_schedule_examples, OpenAIEmbeddings, FAISS, 1, ["input"]),
+    create_example_selector(event_schedule_examples, embeddings, FAISS, 1, ["input"]),
     "User: {input}\nAI: {answer}",
     SCHEDULE_GENERATION_PROMPT,
     "\nRespond by generating structured schedules based on the event details provided."
@@ -51,7 +50,7 @@ class EventPlanner:
         # Persisted per conversation, so edits still find the plan after a restart.
         self.memory_saver = make_checkpointer()
         self.planner_workflow = self._create_workflow()
-        self.llm = ChatOpenAI(model_name=MODEL_NAME, temperature=TEMPERATURE)
+        self.llm = chat_model(MODEL_NAME, temperature=TEMPERATURE)
 
     def _create_workflow(self) -> CompiledStateGraph:
         # Define the graph

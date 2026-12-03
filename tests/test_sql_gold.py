@@ -14,6 +14,7 @@ import pytest
 
 from conftest import import_graph_module
 from fake_planz import ME, PROJECT, make_fake_db
+from modules.services import llm
 
 GOLD = json.loads((Path(__file__).parent / "sql_gold.json").read_text(encoding="utf-8"))
 guard = import_graph_module("modules.services.graphs.event_database.sql_guard")
@@ -83,8 +84,8 @@ def test_members_example_lists_people_not_one_count(db):
 
 
 @pytest.mark.live
-@pytest.mark.skipif(os.getenv("PLANZ_LIVE_EVAL") != "1" or not os.getenv("OPENAI_API_KEY"),
-                    reason="live eval: set PLANZ_LIVE_EVAL=1 and OPENAI_API_KEY")
+@pytest.mark.skipif(os.getenv("PLANZ_LIVE_EVAL") != "1" or not llm.configured(),
+                    reason="live eval: set PLANZ_LIVE_EVAL=1 and OPENAI_API_KEY or PLANZ_LLM_BASE_URL")
 @pytest.mark.parametrize("case", GOLD["cases"], ids=lambda c: c["id"])
 def test_live_agent_matches_the_gold_rows(case, db, tmp_path):
     mod = import_graph_module("modules.services.graphs.event_database.event_sql")

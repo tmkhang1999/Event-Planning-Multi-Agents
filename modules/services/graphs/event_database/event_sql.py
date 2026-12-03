@@ -10,8 +10,6 @@ import logging
 import sqlglot
 from langchain.prompts import PromptTemplate, ChatPromptTemplate, SystemMessagePromptTemplate, HumanMessagePromptTemplate
 from langchain_community.vectorstores import FAISS
-from langchain_openai import ChatOpenAI
-from langchain_openai import OpenAIEmbeddings
 from langgraph.graph import StateGraph, END
 from langgraph.graph.state import CompiledStateGraph
 
@@ -24,6 +22,7 @@ from .models import ClassificationOutput, QueryResponse, Query, QuestionType, SQ
 from .prompt import *
 from .sql_guard import GUARD_CHECKS, check_sql, cut_rows, parse_project_id
 from .value_hints import TEXT_COLUMNS, named_values, suggest
+from modules.services.llm import chat_model, embeddings
 
 NAMES_SQL = ("SELECT DISTINCT u.first_name, u.last_name FROM planz_users u "
              "JOIN planz_tasks t ON u.id = t.assigned_to WHERE t.project_id = :project_id")
@@ -52,12 +51,12 @@ class EventChatbot:
 
         # Looked up on the module at call time so tests can swap in a selector without embeddings.
         self.example_selector = common.create_example_selector(
-            sql_examples, OpenAIEmbeddings, FAISS, 3, ["input", "project_id"])
+            sql_examples, embeddings, FAISS, 3, ["input", "project_id"])
 
-        self.classify_llm = ChatOpenAI(model=MODEL_NAME, temperature=0.3, verbose=True)
-        self.query_llm = ChatOpenAI(model=MODEL_NAME, temperature=0.7, verbose=True)
-        self.schema_llm = ChatOpenAI(model_name=MODEL_NAME, temperature=0.5, verbose=True)
-        self.answer_llm = ChatOpenAI(model=MODEL_NAME, temperature=0.5, verbose=True)
+        self.classify_llm = chat_model(MODEL_NAME, temperature=0.3, verbose=True)
+        self.query_llm = chat_model(MODEL_NAME, temperature=0.7, verbose=True)
+        self.schema_llm = chat_model(MODEL_NAME, temperature=0.5, verbose=True)
+        self.answer_llm = chat_model(MODEL_NAME, temperature=0.5, verbose=True)
 
     def _create_workflow(self) -> CompiledStateGraph:
         workflow = StateGraph(SQLState)

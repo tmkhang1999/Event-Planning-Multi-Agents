@@ -4,13 +4,12 @@ import logging
 from langchain.chains import LLMChain
 from langchain.prompts import ChatPromptTemplate, SystemMessagePromptTemplate, HumanMessagePromptTemplate
 from langchain_community.vectorstores import FAISS
-from langchain_openai import ChatOpenAI
-from langchain_openai import OpenAIEmbeddings
 from langgraph.graph import StateGraph, END
 from langgraph.graph.state import CompiledStateGraph
 
 from modules.services.common import create_few_shot_prompt_template, create_example_selector
 from modules.services.intake import assess_intake, check_form
+from modules.services.llm import chat_model, embeddings
 from modules.services.state_store import IntakeStore, merge_details
 from modules.services.trace_store import model_name, traced
 from utils.vn_parsing import is_sensitive_topic
@@ -27,9 +26,9 @@ class EventSuggester:
         # Details from earlier /try turns, keyed by conversation_id and kept across restarts.
         self.intake_store = IntakeStore()
         self.planner_workflow = self._create_workflow()
-        self.llm = ChatOpenAI(model_name=MODEL_NAME, temperature=TEMPERATURE)
+        self.llm = chat_model(MODEL_NAME, temperature=TEMPERATURE)
         self.EVENT_SUGGESTION_PROMPT_TEMPLATE = create_few_shot_prompt_template(
-            create_example_selector(event_extraction_examples, OpenAIEmbeddings, FAISS, 2, ["input"]),
+            create_example_selector(event_extraction_examples, embeddings, FAISS, 2, ["input"]),
             "User: {input}\nLanguage: {language}\nAI: {answer}",
             EVENT_SUGGESTION_PROMPT,
             "Extracted event details: {input}\nPlease respond in {language}\nAI:",
