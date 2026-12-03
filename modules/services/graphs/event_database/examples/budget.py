@@ -196,7 +196,7 @@ budget_examples = [
                   ) AS currency_symbol
           )
           SELECT
-              RANK() OVER (ORDER BY be.total_spent DESC) AS ranking,
+              RANK() OVER (ORDER BY be.category_spent DESC) AS ranking,
               be.title,
               be.category_spent,
               c.currency_symbol

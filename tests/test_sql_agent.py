@@ -336,3 +336,85 @@ def test_steps_are_traced(monkeypatch, tmp_path, db):
     assert steps == ["answer", "classify", "execute_query", "execute_query", "generate_query", "generate_query"]
     first = min((t for t in traces if t["step"] == "execute_query"), key=lambda t: t["id"])
     assert {c["name"]: c["passed"] for c in first["checks"]}["no_project_filter"] is False
+
+
+# ---------- zero rows on a named value ----------
+
+hints = import_graph_module("modules.services.graphs.event_database.value_hints")
+
+
+@pytest.mark.parametrize("sql,expected", [
+    ("SELECT t.title FROM planz_tasks t JOIN planz_users u ON u.id = t.assigned_to "
+     "WHERE u.first_name = 'Lan' AND t.project_id = 7", [("planz_users", "first_name", "Lan")]),
+    ("SELECT title FROM planz_tasks WHERE project_id = 7 AND assigned_to = "
+     "(SELECT id FROM planz_users WHERE first_name = 'Lan' AND last_name = 'Nguyen')",
+     [("planz_users", "first_name", "Lan"), ("planz_users", "last_name", "Nguyen")]),
+    ("SELECT title FROM planz_budgets WHERE project_id = 7 AND title LIKE '%catring%'",
+     [("planz_budgets", "title", "catring")]),
+    ("SELECT title FROM planz_tasks WHERE project_id = 7 AND status_id = 1", []),
+    ("SELECT t.title FROM planz_tasks t JOIN planz_budgets b ON b.id = t.budget_id WHERE title = 'x' "
+     "AND t.project_id = 7", []),  # unqualified and two tables: unknown owner, skipped
+    ("not sql at all", []),
+])
+def test_named_values(sql, expected):
+    assert [(v["table"], v["column"], v["value"]) for v in hints.named_values(sql)] == expected
+
+
+def test_suggestions_only_for_values_that_do_not_exist():
+    named = [{"table": "planz_users", "column": "first_name", "value": "Lan"},
+             {"table": "planz_users", "column": "last_name", "value": "NGUYEN"},
+             {"table": "planz_budgets", "column": "title", "value": "Fireworks"}]
+    values = {("planz_users", "first_name"): ["Lan Anh", "Minh", "James"],
+              ("planz_users", "last_name"): ["Nguyen", "Tran"],
+              ("planz_budgets", "title"): ["Venue", "Catering"]}
+    found = hints.suggest(named, lambda table, column: values[(table, column)])
+    assert [(h["value"], h["closest"]) for h in found] == [("Lan", ["Lan Anh"])]
+    assert hints.suggest(named, lambda t, c: (_ for _ in ()).throw(RuntimeError("db down"))) == []
+
+
+@pytest.fixture
+def planz(tmp_path):
+    from fake_planz import make_fake_db
+    return make_fake_db(tmp_path / "planz.sqlite")
+
+
+LAN = ("SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND assigned_to = "
+       "(SELECT id FROM planz_users WHERE first_name = '{}')")
+
+
+def test_zero_rows_on_a_name_asks_the_model_to_use_the_real_name(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "SchemaRelevance": [_schema("planz_users")],
+                   "QueryResponse": [_query(LAN.format("Lan")), _query(LAN.format("Lan Anh"))]})
+    bot = _bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "Show the tasks of Lan", 7, 5, "")
+    fix_prompt = [p for kind, p in llm.calls if kind == "QueryResponse"][1]
+    assert "value_not_found" in fix_prompt and "Lan Anh" in fix_prompt
+    assert [r["title"] for r in out["rows"]] == ["Book venue"] and "Lan Anh" in out["query"]
+    assert out["answer"] == "<p>ok</p>"
+
+
+def test_names_from_other_projects_are_never_suggested(monkeypatch, tmp_path, planz):
+    # Hoa works only on project 8; 'Hoaa' is a typo of her name, so only an unscoped lookup would offer it.
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "QueryResponse": [_query(LAN.format("Hoaa"))]})
+    bot = _bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "Show the tasks of Hoaa", 7, 5, "")
+    assert out["rows"] == [] and len([1 for kind, _ in llm.calls if kind == "QueryResponse"]) == 1
+
+
+def test_the_lookup_runs_once_per_question(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "SchemaRelevance": [_schema("planz_users")],
+                   "QueryResponse": [_query(LAN.format("Lan")), _query(LAN.format("Lan A"))]})
+    bot = _bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "Show the tasks of Lan", 7, 5, "")
+    assert out["rows"] == [] and len([1 for kind, _ in llm.calls if kind == "QueryResponse"]) == 2
+
+
+def test_lookup_check_is_traced(monkeypatch, tmp_path, planz):
+    from modules.services.trace_store import default_store
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "SchemaRelevance": [_schema("planz_users")],
+                   "QueryResponse": [_query(LAN.format("Lan")), _query(LAN.format("Lan Anh"))]})
+    _bot(monkeypatch, tmp_path, planz, llm).answer_with_details("conv-hint", "Show the tasks of Lan", 7, 5, "")
+    runs = sorted((t for t in default_store().list(workflow="chat")
+                   if t["subject_id"] == "conv-hint" and t["step"] == "execute_query"), key=lambda t: t["id"])
+    checks = [{c["name"]: c["passed"] for c in t["checks"]} for t in runs]
+    assert checks[0]["named_values_found"] is False and checks[1]["named_values_found"] is True

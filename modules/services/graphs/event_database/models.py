@@ -70,6 +70,7 @@ class SQLState(TypedDict):
     requires_clarification: bool
     suggested_clarification: str
     question_type: Optional[QuestionType]
+    values_checked: bool
 
 
 class SchemaRelevance(BaseModel):

@@ -23,10 +23,15 @@ from .memory import ConversationMemory
 from .models import ClassificationOutput, QueryResponse, Query, QuestionType, SQLState, SchemaRelevance
 from .prompt import *
 from .sql_guard import GUARD_CHECKS, check_sql, cut_rows, parse_project_id
+from .value_hints import TEXT_COLUMNS, named_values, suggest
 
 NAMES_SQL = ("SELECT DISTINCT u.first_name, u.last_name FROM planz_users u "
              "JOIN planz_tasks t ON u.id = t.assigned_to WHERE t.project_id = :project_id")
 BUDGET_TITLES_SQL = "SELECT title FROM planz_budgets WHERE project_id = :project_id ORDER BY title"
+# People of a project are the ones with tasks in it; planz_users itself has no project column.
+USER_VALUES_SQL = ("SELECT DISTINCT {column} FROM planz_users WHERE id IN "
+                   "(SELECT assigned_to FROM planz_tasks WHERE project_id = :project_id) LIMIT 500")
+TABLE_VALUES_SQL = "SELECT DISTINCT {column} FROM {table} WHERE project_id = :project_id LIMIT 500"
 
 
 class EventChatbot:
@@ -127,6 +132,7 @@ class EventChatbot:
         state["current_query"] = None
         state["attempts"] = 0
         state["error_message"] = None
+        state["values_checked"] = False
 
         prompt = ChatPromptTemplate.from_messages([
             SystemMessagePromptTemplate.from_template(CLASSIFICATION_PROMPT),
@@ -226,6 +232,14 @@ class EventChatbot:
                     query.statement = guard["sql"]
                     span.check("runs", True)
                     span.output = {"rows": len(query.result), "added_limit": guard["added_limit"]}
+                    hints = self._value_hints(state, query) if not query.result else []
+                    span.check("named_values_found", not hints,
+                               "; ".join(f"{h['value']} -> {h['closest']}" for h in hints) or None)
+                    if hints:
+                        error = "value_not_found: the query ran but returned 0 rows. " + "; ".join(
+                            f"{h['table']}.{h['column']} = '{h['value']}' matches nothing in this project, "
+                            f"closest: {', '.join(repr(c) for c in h['closest'])}" for h in hints) + \
+                            ". If one of these is what the user meant, use it; keep everything else."
                 except Exception as e:  # the database's own error goes back to the model
                     error = f"database error: {e}"
                     span.check("runs", False, error[:500])
@@ -245,6 +259,25 @@ class EventChatbot:
             self.logger.error(f"Giving up after {state['attempts']} attempts; last error: {error}")
             state["error_message"] = self.MAX_ATTEMPTS_ERROR
         return state
+
+    def _value_hints(self, state: SQLState, query: Query) -> list:
+        """Closest real values for names in a 0-row query; once per question, and never on the last try."""
+        if state.get("values_checked") or state.get("attempts", 0) + 1 >= state.get("max_attempts",
+                                                                                 self.MAX_ATTEMPTS_DEFAULT):
+            return []
+        state["values_checked"] = True
+        project_id = state["project_id"]
+        return suggest(named_values(query.statement), lambda table, column: self._distinct_values(table, column,
+                                                                                                project_id))
+
+    def _distinct_values(self, table: str, column: str, project_id: int) -> list:
+        # Identifiers come from fixed lists, never from the model's text; the project id is bound.
+        if column not in TEXT_COLUMNS or table not in self.tables:
+            return []
+        sql = USER_VALUES_SQL.format(column=column) if table == "planz_users" else \
+            TABLE_VALUES_SQL.format(column=column, table=table)
+        rows = self.database._execute(sql, parameters={"project_id": project_id})
+        return [row[column] for row in rows]
 
     def _tables_in(self, sql: str) -> list:
         try:
@@ -306,11 +339,17 @@ class EventChatbot:
 
     def execute_workflow(self, conversation_id: str, question: str, project_id: str, user_id: int,
                          workspace_link: str) -> str:
+        return self.answer_with_details(conversation_id, question, project_id, user_id, workspace_link)["answer"]
+
+    def answer_with_details(self, conversation_id: str, question: str, project_id, user_id: int,
+                            workspace_link: str) -> dict:
+        """The answer plus the final SQL, its rows and the question type (used by the gold-set eval)."""
+        out = {"answer": "", "query": None, "rows": [], "question_type": None}
         try:
             project = parse_project_id(project_id)
         except ValueError as e:
             self.logger.error(f"Refused chat {conversation_id}: {e}")
-            return self.INVALID_PROJECT_ERROR
+            return {**out, "answer": self.INVALID_PROJECT_ERROR}
 
         state = {
             "conversation_id": conversation_id,
@@ -323,6 +362,7 @@ class EventChatbot:
             "attempts": 0,
             "current_query": None,
             "error_message": None,
+            "values_checked": False,
             "context_window": self.CONTEXT_WINDOW,
             "history_context": self.memory.get_formatted_history(conversation_id, limit=self.CONTEXT_WINDOW),
         }
@@ -330,15 +370,16 @@ class EventChatbot:
             response = self.sql_workflow.invoke(state)
         except Exception as e:
             self.logger.exception(f"Chat {conversation_id} failed: {e}")
-            return self.FAILED_ERROR
+            return {**out, "answer": self.FAILED_ERROR}
 
-        answer = response.get("answer") or ""
         query = response.get("current_query")
-        question_type = response.get("question_type")
+        question_type = getattr(response.get("question_type"), "value", response.get("question_type"))
+        out.update(answer=response.get("answer") or "", question_type=question_type,
+                   query=query.statement if query else None,
+                   rows=query.result if query and query.is_valid and isinstance(query.result, list) else [])
         try:
-            self.memory.add_interaction(conversation_id, question, answer,
-                                        query=query.statement if query else None,
-                                        question_type=getattr(question_type, "value", question_type))
+            self.memory.add_interaction(conversation_id, question, out["answer"], query=out["query"],
+                                        question_type=question_type)
         except Exception as e:  # losing one turn of history must not lose the answer
             self.logger.error(f"Could not save chat turn for {conversation_id}: {e}")
-        return answer
+        return out
