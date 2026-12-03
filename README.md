@@ -57,16 +57,37 @@ python app.py
 
 ### Local models
 
-Every chat model and embedding is built in `modules/services/llm.py`, so any OpenAI-compatible server can stand in for OpenAI. With [Ollama](https://ollama.com) (a 7-8B model needs about 5 GB of disk and runs on 16 GB of RAM):
+Every chat model and embedding is built in `modules/services/llm.py`, so any OpenAI-compatible server can stand in for OpenAI. With [Ollama](https://ollama.com) (`gemma4:12b` needs about 8 GB of disk and 10 GB of RAM while loaded):
 
 ```bash
-ollama pull qwen2.5-coder:7b
-ollama pull nomic-embed-text
+ollama pull gemma4:12b
+ollama pull bge-m3
 export PLANZ_LLM_BASE_URL=http://localhost:11434/v1
-export PLANZ_LLM_MODEL=qwen2.5-coder:7b
+export PLANZ_LLM_MODEL=gemma4:12b
+export PLANZ_LLM_REASONING_EFFORT=none
 ```
 
-`PLANZ_LLM_MODEL` replaces every agent's model name. Embeddings use the same server with `nomic-embed-text` unless `PLANZ_EMBED_MODEL` names another; `PLANZ_EMBED_BASE_URL=openai` keeps OpenAI embeddings. `PLANZ_LLM_API_KEY` is only needed if the server checks one. On a local server, structured answers use the server's JSON schema mode, since many local models write tool calls as plain text; `PLANZ_LLM_STRUCTURED_METHOD` (`json_schema`, `function_calling`, `json_mode`) changes that. `GET /healthcheck` shows which provider is in use. Small models break structured output more often than `gpt-4o-mini`, so local scores test the harness (checks, retries, lookups), not production quality. On the SQL gold set, `qwen2.5-coder:7b` answered 17 of 22 questions on the first working run.
+| Variable | What it does |
+|---|---|
+| `PLANZ_LLM_MODEL` | Replaces every agent's model name. |
+| `PLANZ_LLM_MODEL_FAST`, `_SQL`, `_MAIN` | A model for one role; unset roles use `PLANZ_LLM_MODEL`. `fast`: routing and extraction (chat classify, pick a tool, pick tables, command bar). `sql`: writing SQL when no fixed query fits. `main`: planning and Vietnamese writing (the default). |
+| `PLANZ_EMBED_MODEL` | Embedding model; default `bge-m3` on a local server. `PLANZ_EMBED_BASE_URL=openai` keeps OpenAI embeddings. |
+| `PLANZ_LLM_TIMEOUT` | Seconds before one call gives up; default 120 on a local server. |
+| `PLANZ_LLM_REASONING_EFFORT` | Sent as `reasoning_effort`. `none` turns thinking off; thinking models (qwen3.5) can otherwise generate for hours under a JSON schema. |
+| `PLANZ_LLM_STRUCTURED_METHOD` | `json_schema` (default on a local server), `function_calling` or `json_mode`. Many local models write tool calls as plain text. |
+| `PLANZ_LLM_API_KEY` | Only if the server checks one. |
+
+`GET /healthcheck` shows the provider and the model for each role.
+
+Model choice, measured on the chat gold set (`tests/sql_gold.json`: 42 questions, each asked in English and Vietnamese, 84 runs; M3 Pro, 18 GB, December 2026):
+
+| Model | Basic (44) | Hard, a fixed query fits (22) | Hard, text-to-SQL only (18) | Total |
+|---|---|---|---|---|
+| `gemma4:12b` | 44 | 20 | 9 | **73 / 84** |
+| `qwen3.5:9b` | 44 | 21 | 4 | 69 / 84 |
+| `qwen2.5-coder:7b` | 44 | 20 | 3 | 67 / 84 |
+
+Embeddings were scored by how often a Vietnamese question picks the same three few-shot examples as its English twin: `bge-m3` 73%, `qwen3-embedding:0.6b` 62%, `nomic-embed-text` 6%. One model for every role is enough for now; the role variables are there for when a stronger SQL model appears. The text-to-SQL column has only 9 questions and one run per model, so treat differences of one or two as noise. The writing (`main`) role is not measured yet.
 
 Or with Docker:
 
@@ -87,7 +108,8 @@ The LLM drafts; plain code checks anything that involves numbers or state.
 - **Budget**: the user's budget is never replaced. The model may add an estimate as advice, and `/schedule` returns a `Budget check` (planned total, difference, `within_budget` / `over_budget`) computed in code. A range budget is checked against its upper bound.
 - **Schedule checks**: before the budget loop, code checks every generated schedule: empty tables, costs and efforts that are not numbers, deadlines that cannot be read or sit on the wrong side of the event, tasks already due (when the event date is known) and duplicate tasks. Code fixes what needs no judgement (exact duplicate rows, rows out of date order). The rest goes back to the model with the exact issues and the formats code can read, for up to `PLANZ_CHECK_ROUNDS` rounds (default 2, max 5); a round is kept only if it leaves fewer issues. Anything left is listed under `Schedule check` in the response. User edits are checked but not revised.
 - **Budget loop**: when a generated schedule is over budget, the model gets the exact overage and every costed line (largest first) and returns edits that may only lower or remove lines. Code applies them and re-totals; a round that does not lower the total is discarded. After `PLANZ_BUDGET_ROUNDS` rounds (default 2, max 5) a plan still over budget is left as is, and `Budget fit` lists the largest lines to consider cutting; nothing is cut automatically. Cuts of 70% or more on one line are flagged as possibly unrealistic. User edits are never revised.
-- **SQL from the model** (`/chat`): before a query reaches the database, code parses it with sqlglot and runs it only if it is one SELECT (CTEs allowed), reads only the configured `planz_*` tables, calls no function such as `SLEEP` or `LOAD_FILE`, and filters on this chat's project id (and no other; a filter inside an `OR` does not count). A `LIMIT 50` is added when the query has none. A query that fails a check or the database goes back to the model with the exact reason, up to 3 times; then the user gets a plain error. When a query runs but returns 0 rows, code checks the names it filters on (`first_name`, `last_name`, `title`): if a name does not exist in this project, the model gets the closest real values for one more try ("Lan" -> "Lan Anh"). Only this project's values are looked up. The project id must be a positive integer, and the lookups for names and budget titles use bound parameters. Tables without a `project_id` column (users, currency, settings) can still be joined across projects, so the MySQL user should also be read-only.
+- **Fixed queries first** (`/chat`): the model picks one of nine fixed queries in `chat_tools.py` (budget summary, budget per category, over budget, expenses, task counts, task lists, milestones, event info, members) and fills a few fields (status, person, category, milestone); code matches names against this project's data, binds every value as a parameter and runs SQL written by hand. Code also checks the model's fields: a field the question never mentions is dropped (a name must appear in the question; `late` needs a word such as "late", "tre" or "qua han"; a final "khong" is a question, not a negation). If the question needs something the chosen query cannot do (a milestone filter on tasks, a name the project does not have), text-to-SQL answers instead. Plain "Minh" is a name; only "minh" with its accent, "toi" or "me" mean the user asking. `PLANZ_CHAT_TOOLS=off` turns this off for comparisons.
+- **SQL from the model** (`/chat`): when no fixed query fits, before a query reaches the database, code parses it with sqlglot and runs it only if it is one SELECT (CTEs allowed), reads only the configured `planz_*` tables, calls no function such as `SLEEP` or `LOAD_FILE`, and filters on this chat's project id (and no other; a filter inside an `OR` does not count). A `LIMIT 50` is added when the query has none. A query that fails a check or the database goes back to the model with the exact reason, up to 3 times; then the user gets a plain error. When a query runs but returns 0 rows, code checks the names it filters on (`first_name`, `last_name`, `title`): if a name does not exist in this project, the model gets the closest real values for one more try ("Lan" -> "Lan Anh"). Only this project's values are looked up. The project id must be a positive integer, and the lookups for names and budget titles use bound parameters. Tables without a `project_id` column (users, currency, settings) can still be joined across projects, so the MySQL user should also be read-only.
 - **Chat history**: `/chat` keeps the last 50 turns per `conversation_id` in the state DB (`chat_turns` table), so a restart keeps the conversation. Follow-ups ("only the late ones") are rewritten into full questions using the last 5 turns, as short plain text; the first turn skips that model call.
 - **Edits** are typed `update`, `insert` or `delete` operations on numbered rows. `insert` at `-1` appends a task. The header and Total rows are protected. Editing a conversation with no saved plan returns HTTP 409.
 - **Multi-turn intake**: `/try` merges each turn into the details from earlier turns of the same `conversation_id`.
@@ -176,7 +198,7 @@ Weekly loop (about 30 minutes):
 
 ## Tests
 
-`tests/failure_set.json` collects inputs that broke or misled earlier versions: Vietnamese amounts, effort strings, solar and lunar dates (no year, leap month, day 30 in a 29-day month, ambiguous `15/1`), relative deadlines, command-bar updates and questions, edits, budget checks, mourning topics, and multi-turn intake. `tests/test_sql_agent.py` runs the chat agent against a small SQLite database. `tests/fake_planz.py` is a fake PlanZ database that runs the agent's MySQL through sqlglot; every few-shot example must pass the guard and run on it. `tests/sql_gold.json` holds 22 questions with the rows a correct answer needs; offline, the reference queries are checked against them, and `PLANZ_LIVE_EVAL=1 pytest -m live tests/test_sql_gold.py` scores the real agent. Add a case for every new bug.
+`tests/failure_set.json` collects inputs that broke or misled earlier versions: Vietnamese amounts, effort strings, solar and lunar dates (no year, leap month, day 30 in a 29-day month, ambiguous `15/1`), relative deadlines, command-bar updates and questions, edits, budget checks, mourning topics, and multi-turn intake. `tests/test_sql_agent.py` runs the chat agent against a small SQLite database. `tests/fake_planz.py` is a fake PlanZ database that runs the agent's MySQL through sqlglot; every few-shot example must pass the guard and run on it. `tests/sql_gold.json` holds 42 questions (22 basic, 20 hard), each in English and Vietnamese, with the rows a correct answer needs and the fixed query that should answer it (or none); offline, the reference queries and fixed queries are checked against them, and `PLANZ_LIVE_EVAL=1 pytest -m live tests/test_sql_gold.py` scores the real agent (`PLANZ_GOLD_LANG=en` or `vi` for one language). Add a case for every new bug.
 
 ```bash
 pytest tests                                    # deterministic cases, no API key, under a second
@@ -193,7 +215,8 @@ modules/
   routers/                # chat_router (/chat, /report), trial_router, plan_router (templates, events, reminders), share_router, trace_router, models
   services/
     graphs/               # event_suggestion, event_schedule, event_database agents
-                          #   event_database/sql_guard.py: checks on model-written SQL; value_hints.py: names behind 0-row answers; memory.py: chat history
+                          #   event_database/chat_tools.py: fixed queries tried first; sql_guard.py: checks on model-written SQL;
+                          #   value_hints.py: names behind 0-row answers; memory.py: chat history
     tools/                # budget_category, dependency, task_description, weekly_reporter
     chain/                # summary chains
     common.py             # shared helpers, few-shot example merging

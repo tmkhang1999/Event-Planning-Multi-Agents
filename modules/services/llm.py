@@ -4,8 +4,16 @@ provider: OpenAI by default, or any OpenAI-compatible server (Ollama, LM Studio,
   PLANZ_LLM_BASE_URL    e.g. http://localhost:11434/v1 (Ollama). Unset: OpenAI.
   PLANZ_LLM_API_KEY     key for that server; local servers ignore it, so a placeholder is used if unset.
   PLANZ_LLM_MODEL       replaces every agent's model name (a local server does not know 'gpt-4o-mini').
-  PLANZ_EMBED_MODEL     embedding model; default nomic-embed-text on a local server, OpenAI's default otherwise.
+  PLANZ_LLM_MODEL_FAST, PLANZ_LLM_MODEL_SQL, PLANZ_LLM_MODEL_MAIN
+                        a model for one role only; unset roles fall back to PLANZ_LLM_MODEL. Roles:
+                        fast = short routing and extraction (classify, pick a tool, pick tables),
+                        sql = writing SQL, main = Vietnamese planning and writing (the default).
+  PLANZ_EMBED_MODEL     embedding model; default bge-m3 on a local server, OpenAI's default otherwise.
   PLANZ_EMBED_BASE_URL  a different server for embeddings, or 'openai' to keep OpenAI embeddings.
+  PLANZ_LLM_TIMEOUT     seconds before one call gives up (default 120 on a local server, the client's
+                        default on OpenAI). A thinking model under a JSON schema once ran for 4 hours.
+  PLANZ_LLM_REASONING_EFFORT   sent as reasoning_effort when set; 'none' turns thinking off on Ollama
+                        (qwen3.5 and other thinking models answer JSON in about a second instead of never).
   PLANZ_LLM_STRUCTURED_METHOD  how structured answers are asked for on a local server: json_schema (default;
                         the server constrains the output), function_calling or json_mode. Many local models
                         write a tool call as plain text, which function_calling reads as no answer.
@@ -19,8 +27,12 @@ from urllib.parse import urlparse
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_LOCAL_EMBED_MODEL = "nomic-embed-text"
+# Multilingual: on the gold set a Vietnamese question picked the same few-shot examples as its English twin
+# 73% of the time with bge-m3, 62% with qwen3-embedding:0.6b and 6% with nomic-embed-text.
+DEFAULT_LOCAL_EMBED_MODEL = "bge-m3"
 STRUCTURED_METHODS = ("json_schema", "function_calling", "json_mode")
+ROLES = ("fast", "sql", "main")
+DEFAULT_LOCAL_TIMEOUT = 120.0
 _PLACEHOLDER_KEY = "not-needed-for-local-server"
 
 
@@ -95,10 +107,31 @@ def _chat_cls():
     return PlanzChat
 
 
-def chat_model(model_name: str, temperature: float = 0, **kwargs):
+def _role_model(role: str) -> str | None:
+    if role not in ROLES:
+        raise ValueError(f"unknown model role {role!r}; use one of {', '.join(ROLES)}")
+    return os.getenv(f"PLANZ_LLM_MODEL_{role.upper()}") or os.getenv("PLANZ_LLM_MODEL")
+
+
+def _timeout(base_url: str | None) -> dict:
+    raw = (os.getenv("PLANZ_LLM_TIMEOUT") or "").strip()
+    if raw:
+        try:
+            value = float(raw)
+        except ValueError:
+            raise ValueError(f"PLANZ_LLM_TIMEOUT={raw!r} is not a number of seconds") from None
+        return {"request_timeout": value}
+    return {"request_timeout": DEFAULT_LOCAL_TIMEOUT} if base_url else {}
+
+
+def chat_model(model_name: str, temperature: float = 0, role: str = "main", **kwargs):
     base_url = _base_url("PLANZ_LLM_BASE_URL")
-    model = os.getenv("PLANZ_LLM_MODEL") or model_name
+    model = _role_model(role) or model_name
     extra = {"base_url": base_url} if base_url else {}
+    extra.update(_timeout(base_url))
+    effort = (os.getenv("PLANZ_LLM_REASONING_EFFORT") or "").strip()
+    if effort:
+        extra["extra_body"] = {"reasoning_effort": effort}
     return _chat_cls()(model=model, temperature=temperature, structured_method=_structured_method(base_url),
                        **extra, **_key(base_url), **kwargs)
 
@@ -118,9 +151,11 @@ def embeddings():
 def describe() -> dict:
     """What the app will call, for logs and the health check. Never includes keys."""
     base_url = _base_url("PLANZ_LLM_BASE_URL")
+    roles = {role: _role_model(role) or "(each agent's default)" for role in ROLES}
     if base_url is None:
-        return {"provider": "openai"}
-    return {"provider": base_url, "chat_model": os.getenv("PLANZ_LLM_MODEL") or "(each agent's default)",
+        overridden = {r: m for r, m in roles.items() if os.getenv(f"PLANZ_LLM_MODEL_{r.upper()}")}
+        return {"provider": "openai", **({"roles": overridden} if overridden else {})}
+    return {"provider": base_url, "chat_model": os.getenv("PLANZ_LLM_MODEL") or "(each agent's default)", "roles": roles,
             "embed_model": os.getenv("PLANZ_EMBED_MODEL") or DEFAULT_LOCAL_EMBED_MODEL,
             "embed_base_url": _embed_base_url() or "openai",
             "structured_method": _structured_method(base_url)}

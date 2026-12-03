@@ -337,7 +337,7 @@ def default_llm():
     from modules.services import llm
     if not llm.configured():
         return None
-    return llm.chat_model(os.getenv("PLANZ_MODEL", "gpt-4o-mini"), temperature=0)
+    return llm.chat_model(os.getenv("PLANZ_MODEL", "gpt-4o-mini"), temperature=0, role="fast")
 
 
 def interpret(event: Event, text: str, *, today: date | None = None, llm="default") -> dict:

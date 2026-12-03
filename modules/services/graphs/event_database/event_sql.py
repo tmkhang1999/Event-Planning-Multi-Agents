@@ -1,11 +1,12 @@
 """Chat about one PlanZ project: the model writes SQL, code checks it, the database answers.
 
-Flow: resolve the question against recent history (skipped on the first turn) -> classify -> generate SQL
--> check it in code (sql_guard: one read-only SELECT, allowed tables, this project only, LIMIT) -> run it.
+Flow: resolve the question against recent history (skipped on the first turn) -> classify -> pick a fixed
+query (chat_tools; PLANZ_CHAT_TOOLS=off skips it) -> if none fits, generate SQL -> check it in code (sql_guard: one read-only SELECT, allowed tables, this project only, LIMIT) -> run it.
 A query that fails the checks or the database goes back to the model with the exact reason, up to
 max_attempts times; then the user gets a plain error. Each model step and each run is traced ('chat').
 """
 import logging
+import os
 
 import sqlglot
 from langchain.prompts import PromptTemplate, ChatPromptTemplate, SystemMessagePromptTemplate, HumanMessagePromptTemplate
@@ -16,6 +17,7 @@ from langgraph.graph.state import CompiledStateGraph
 from modules.services import common
 from modules.services.common import create_few_shot_prompt_template
 from modules.services.trace_store import model_name, traced
+from . import chat_tools
 from .examples import sql_examples
 from .memory import ConversationMemory
 from .models import ClassificationOutput, QueryResponse, Query, QuestionType, SQLState, SchemaRelevance
@@ -53,22 +55,27 @@ class EventChatbot:
         self.example_selector = common.create_example_selector(
             sql_examples, embeddings, FAISS, 3, ["input", "project_id"])
 
-        self.classify_llm = chat_model(MODEL_NAME, temperature=0.3, verbose=True)
-        self.query_llm = chat_model(MODEL_NAME, temperature=0.7, verbose=True)
-        self.schema_llm = chat_model(MODEL_NAME, temperature=0.5, verbose=True)
+        self.classify_llm = chat_model(MODEL_NAME, temperature=0.3, role="fast", verbose=True)
+        self.tool_llm = chat_model(MODEL_NAME, temperature=0, role="fast", verbose=True)
+        self.query_llm = chat_model(MODEL_NAME, temperature=0.7, role="sql", verbose=True)
+        self.schema_llm = chat_model(MODEL_NAME, temperature=0.5, role="fast", verbose=True)
         self.answer_llm = chat_model(MODEL_NAME, temperature=0.5, verbose=True)
 
     def _create_workflow(self) -> CompiledStateGraph:
         workflow = StateGraph(SQLState)
         workflow.add_node("resolve_question", self.resolve_question)
         workflow.add_node("classify", self.classify)
+        workflow.add_node("pick_tool", self.pick_tool)
         workflow.add_node("generate_query", self.generate_query)
         workflow.add_node("execute_query", self.execute_query)
         workflow.add_node("select_relevant_schemas", self.select_relevant_schemas)
         workflow.add_node("generate_answer", self.generate_answer)
 
         def should_process_query(state: SQLState):
-            return "direct_answer" if state["question_type"] == QuestionType.NON_PROJECT else "generate_query"
+            return "direct_answer" if state["question_type"] == QuestionType.NON_PROJECT else "pick_tool"
+
+        def tool_answered(state: SQLState):
+            return "generate_answer" if state.get("tool") else "generate_query"
 
         def should_retry_query(state: SQLState):
             # error_message is set only when the attempts are used up; then the answer step reports it.
@@ -79,7 +86,9 @@ class EventChatbot:
         workflow.set_entry_point("resolve_question")
         workflow.add_edge("resolve_question", "classify")
         workflow.add_conditional_edges("classify", should_process_query,
-                                       {"direct_answer": "generate_answer", "generate_query": "generate_query"})
+                                       {"direct_answer": "generate_answer", "pick_tool": "pick_tool"})
+        workflow.add_conditional_edges("pick_tool", tool_answered,
+                                       {"generate_answer": "generate_answer", "generate_query": "generate_query"})
         workflow.add_edge("generate_query", "execute_query")
         workflow.add_conditional_edges("execute_query", should_retry_query,
                                        {"generate_answer": "generate_answer", "retry_query": "select_relevant_schemas"})
@@ -150,6 +159,48 @@ class EventChatbot:
         state["requires_clarification"] = response.get("requires_clarification")
         state["suggested_clarification"] = response.get("suggested_clarification")
         self.logger.info(f"2. Question type: {state['question_type']}")
+        return state
+
+    def pick_tool(self, state: SQLState) -> SQLState:
+        """Answer with a fixed query when one fits; any failure falls back to text-to-SQL with the reason logged."""
+        state["tool"], state["tool_note"], state["tool_matched"] = None, None, None
+        if os.getenv("PLANZ_CHAT_TOOLS", "on").lower() in ("off", "0", "false", "no"):
+            return state
+        prompt = ChatPromptTemplate.from_messages([
+            SystemMessagePromptTemplate.from_template(chat_tools.TOOL_PROMPT),
+            HumanMessagePromptTemplate.from_template("Question: {question}"),
+        ])
+        try:
+            user_id = int(state.get("user_id")) if str(state.get("user_id") or "").strip().isdigit() else None
+            with traced("chat", "pick_tool", {"question": state["current_question"]},
+                        subject_id=state.get("conversation_id"), model=model_name(self.tool_llm),
+                        prompt=chat_tools.TOOL_PROMPT) as span:
+                choice = (prompt | self.tool_llm.with_structured_output(chat_tools.ToolChoice)).invoke(
+                    {"question": state["current_question"]})
+                choice, dropped = chat_tools.ground(choice, state["current_question"])
+                span.check("fields_grounded", not dropped, f"dropped fields the question does not mention: {dropped}")
+                span.output = choice.model_dump()
+                unused = chat_tools.unused_fields(choice) if choice.tool != "none" else []
+                span.check("fields_fit", not unused, f"{choice.tool} cannot use {unused}; text-to-SQL answers instead")
+                if unused:
+                    return state
+                if choice.tool == "none":
+                    return state
+                result = chat_tools.run_tool(choice, self.database, project_id=state["project_id"], user_id=user_id,
+                                             workspace_link=state.get("workspace_link") or "")
+                span.check("names_matched", result["note"] is None, result["note"])
+                span.output = {**choice.model_dump(), "matched": result["matched"], "rows": len(result["rows"])}
+                if result["note"]:
+                    # A name this project does not have ('hoa' for the Flowers expense): text-to-SQL can still
+                    # find it, and its zero-row lookup suggests close values; a fixed query can only say no.
+                    return state
+        except Exception as e:
+            self.logger.error(f"Tool step failed, using text-to-SQL: {e}")
+            return state
+        state["tool"], state["tool_note"], state["tool_matched"] = choice.tool, result["note"], result["matched"]
+        state["current_query"] = Query(statement=result["sql"], reasoning=f"Fixed query '{choice.tool}'",
+                                       result=result["rows"], is_valid=True)
+        self.logger.info(f"3. Answered by tool {choice.tool} ({len(result['rows'])} rows)")
         return state
 
     def _lookup(self, sql: str, project_id: int) -> str:
@@ -324,8 +375,11 @@ class EventChatbot:
         query = state["current_query"]
         rows, note = cut_rows(query.result)
         details = {"query": query.statement, "reasoning": query.reasoning, "result": rows}
-        if note:
-            details["note"] = note
+        if state.get("tool_matched"):
+            details["matched"] = state["tool_matched"]  # e.g. 'Lan' was read as 'Lan Anh Nguyen'
+        notes = [n for n in (state.get("tool_note"), note) if n]
+        if notes:
+            details["note"] = " ".join(notes)
         prompt = PromptTemplate(template=ANSWER_FILTER_PROMPT, input_variables=["query_details", "question"])
         with traced("chat", "answer", {"question": state["current_question"], "rows": len(rows)},
                     subject_id=state.get("conversation_id"), model=model_name(self.answer_llm),
@@ -343,7 +397,7 @@ class EventChatbot:
     def answer_with_details(self, conversation_id: str, question: str, project_id, user_id: int,
                             workspace_link: str) -> dict:
         """The answer plus the final SQL, its rows and the question type (used by the gold-set eval)."""
-        out = {"answer": "", "query": None, "rows": [], "question_type": None}
+        out = {"answer": "", "query": None, "rows": [], "question_type": None, "tool": None}
         try:
             project = parse_project_id(project_id)
         except ValueError as e:
@@ -362,6 +416,7 @@ class EventChatbot:
             "current_query": None,
             "error_message": None,
             "values_checked": False,
+            "tool": None,
             "context_window": self.CONTEXT_WINDOW,
             "history_context": self.memory.get_formatted_history(conversation_id, limit=self.CONTEXT_WINDOW),
         }
@@ -373,7 +428,7 @@ class EventChatbot:
 
         query = response.get("current_query")
         question_type = getattr(response.get("question_type"), "value", response.get("question_type"))
-        out.update(answer=response.get("answer") or "", question_type=question_type,
+        out.update(answer=response.get("answer") or "", question_type=question_type, tool=response.get("tool"),
                    query=query.statement if query else None,
                    rows=query.result if query and query.is_valid and isinstance(query.result, list) else [])
         try:

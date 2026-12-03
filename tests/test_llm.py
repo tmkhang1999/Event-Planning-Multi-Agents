@@ -11,7 +11,9 @@ from modules.services import llm
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV = ("PLANZ_LLM_BASE_URL", "PLANZ_LLM_API_KEY", "PLANZ_LLM_MODEL", "PLANZ_EMBED_MODEL", "PLANZ_EMBED_BASE_URL",
-       "PLANZ_LLM_STRUCTURED_METHOD", "OPENAI_API_KEY")
+       "PLANZ_LLM_STRUCTURED_METHOD", "OPENAI_API_KEY",
+       "PLANZ_LLM_MODEL_FAST", "PLANZ_LLM_MODEL_SQL", "PLANZ_LLM_MODEL_MAIN", "PLANZ_LLM_TIMEOUT",
+       "PLANZ_LLM_REASONING_EFFORT")
 
 
 @pytest.fixture(autouse=True)
@@ -41,7 +43,8 @@ def test_local_server(monkeypatch):
     d = llm.describe()
     assert d == {"provider": "http://localhost:11434/v1", "chat_model": "qwen2.5-coder:7b",
                  "embed_model": llm.DEFAULT_LOCAL_EMBED_MODEL, "embed_base_url": "http://localhost:11434/v1",
-                 "structured_method": "json_schema"}
+                 "structured_method": "json_schema",
+                 "roles": {"fast": "qwen2.5-coder:7b", "sql": "qwen2.5-coder:7b", "main": "qwen2.5-coder:7b"}}
 
 
 def test_local_chat_with_openai_embeddings(monkeypatch):
@@ -148,3 +151,55 @@ def test_no_structured_answer_is_a_clear_error(server, monkeypatch):
 def test_include_raw_is_left_alone(server):
     out = llm.chat_model("m").with_structured_output(Verdict, include_raw=True).invoke("x")
     assert set(out) == {"raw", "parsed", "parsing_error"} and out["parsed"].kind == "budget_request"
+
+
+# ---------- model roles ----------
+
+def test_roles_pick_their_own_model(monkeypatch):
+    monkeypatch.setenv("PLANZ_LLM_BASE_URL", "http://localhost:11434/v1")
+    monkeypatch.setenv("PLANZ_LLM_MODEL", "main-model")
+    monkeypatch.setenv("PLANZ_LLM_MODEL_FAST", "fast-model")
+    assert llm.chat_model("gpt-4o-mini", role="fast").model_name == "fast-model"
+    assert llm.chat_model("gpt-4o-mini", role="sql").model_name == "main-model"  # no sql override: falls back
+    assert llm.chat_model("gpt-4o-mini").model_name == "main-model"
+    assert llm.describe()["roles"] == {"fast": "fast-model", "sql": "main-model", "main": "main-model"}
+
+
+def test_role_override_works_without_a_global_model(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-not-used")
+    monkeypatch.setenv("PLANZ_LLM_MODEL_SQL", "gpt-4.1-mini")
+    assert llm.chat_model("gpt-4o-mini", role="sql").model_name == "gpt-4.1-mini"
+    assert llm.chat_model("gpt-4o-mini", role="main").model_name == "gpt-4o-mini"
+
+
+def test_unknown_role_says_why():
+    with pytest.raises(ValueError, match="role"):
+        llm.chat_model("m", role="planner")
+
+
+# ---------- local servers: never wait forever, thinking can be turned off ----------
+
+def test_local_calls_have_a_timeout(monkeypatch):
+    """A thinking model under a JSON schema once generated for 4 hours; one stuck call must not hang a request."""
+    monkeypatch.setenv("PLANZ_LLM_BASE_URL", "http://localhost:11434/v1")
+    assert llm.chat_model("m").request_timeout == llm.DEFAULT_LOCAL_TIMEOUT
+    monkeypatch.setenv("PLANZ_LLM_TIMEOUT", "30")
+    assert llm.chat_model("m").request_timeout == 30.0
+
+
+def test_bad_timeout_says_why(monkeypatch):
+    monkeypatch.setenv("PLANZ_LLM_BASE_URL", "http://localhost:11434/v1")
+    monkeypatch.setenv("PLANZ_LLM_TIMEOUT", "soon")
+    with pytest.raises(ValueError, match="PLANZ_LLM_TIMEOUT"):
+        llm.chat_model("m")
+
+
+def test_reasoning_effort_is_sent(server, monkeypatch):
+    monkeypatch.setenv("PLANZ_LLM_REASONING_EFFORT", "none")
+    llm.chat_model("m").with_structured_output(Verdict).invoke("x")
+    assert server.requests[-1][1]["reasoning_effort"] == "none"
+
+
+def test_no_reasoning_effort_by_default(server):
+    llm.chat_model("m").with_structured_output(Verdict).invoke("x")
+    assert "reasoning_effort" not in server.requests[-1][1]

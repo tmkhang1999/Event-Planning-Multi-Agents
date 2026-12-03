@@ -2,8 +2,8 @@
 
 Offline: every reference query and every few-shot example passes the guard and runs, and the reference
 queries return the expected rows (so the expectations and the fake data agree).
-Live (PLANZ_LIVE_EVAL=1 and OPENAI_API_KEY): the real agent answers each question; the rows of its final
-query must match. Run it before and after a prompt or loop change and compare the pass counts.
+Live (PLANZ_LIVE_EVAL=1 and OPENAI_API_KEY): the real agent answers each question, in English and in
+Vietnamese (PLANZ_GOLD_LANG=en or vi for one); the rows of its final query must match. Run it before and after a prompt or loop change and compare the pass counts.
 """
 import json
 import os
@@ -44,6 +44,17 @@ def rows_match(expected, rows) -> tuple[bool, str]:
     return True, ""
 
 
+def matches_case(case, rows) -> tuple[bool, str]:
+    """rows_match against 'expect', or against any answer listed in 'expect_any'."""
+    reasons = []
+    for expected in case.get("expect_any") or [case["expect"]]:
+        ok, why = rows_match(expected, rows)
+        if ok:
+            return True, ""
+        reasons.append(why)
+    return False, " | ".join(reasons)
+
+
 def test_rows_match():
     assert rows_match([["Venue", 100]], [{"t": "venue", "b": 100.0, "extra": 1}])[0]
     assert not rows_match([["Venue"]], [{"t": "Venue"}, {"t": "Catering"}])[0]
@@ -63,8 +74,16 @@ def _allowed(db):
 def test_reference_query_returns_the_expected_rows(case, db):
     checked = guard.check_sql(case["sql"], project_id=PROJECT, allowed_tables=_allowed(db))
     assert checked["ok"], checked["problems"]
-    ok, why = rows_match(case["expect"], db._execute(checked["sql"]))
+    ok, why = matches_case(case, db._execute(checked["sql"]))
     assert ok, why
+
+
+def test_cases_are_well_formed():
+    ids = [c["id"] for c in GOLD["cases"]]
+    assert len(ids) == len(set(ids))
+    for case in GOLD["cases"]:
+        assert case["question_vi"].strip() and case["level"] in ("basic", "hard"), case["id"]
+        assert ("expect" in case) != ("expect_any" in case), case["id"]
 
 
 @pytest.mark.parametrize("example", examples_mod.sql_examples, ids=lambda e: e["input"][:40])
@@ -83,16 +102,21 @@ def test_members_example_lists_people_not_one_count(db):
     assert len(rows) == 4 and {r["total_event_members"] for r in rows} == {4}
 
 
+LANGS = [lang for lang in ("en", "vi") if os.getenv("PLANZ_GOLD_LANG", lang) == lang]
+
+
 @pytest.mark.live
 @pytest.mark.skipif(os.getenv("PLANZ_LIVE_EVAL") != "1" or not llm.configured(),
                     reason="live eval: set PLANZ_LIVE_EVAL=1 and OPENAI_API_KEY or PLANZ_LLM_BASE_URL")
+@pytest.mark.parametrize("lang", LANGS)
 @pytest.mark.parametrize("case", GOLD["cases"], ids=lambda c: c["id"])
-def test_live_agent_matches_the_gold_rows(case, db, tmp_path):
+def test_live_agent_matches_the_gold_rows(case, lang, db, tmp_path):
     mod = import_graph_module("modules.services.graphs.event_database.event_sql")
     memory = import_graph_module("modules.services.graphs.event_database.memory")
     bot = mod.EventChatbot(os.getenv("PLANZ_EVAL_MODEL", "gpt-4o-mini"), db,
                            memory=memory.ConversationMemory(str(tmp_path / "m.sqlite")))
-    out = bot.answer_with_details(f"gold-{case['id']}", case["question"], GOLD["project_id"], GOLD["user_id"],
+    question = case["question_vi"] if lang == "vi" else case["question"]
+    out = bot.answer_with_details(f"gold-{case['id']}-{lang}", question, GOLD["project_id"], GOLD["user_id"],
                                   "https://app.example/tasks/")
-    ok, why = rows_match(case["expect"], out["rows"])
-    assert ok, f"{why}\nSQL: {out['query']}"
+    ok, why = matches_case(case, out["rows"])
+    assert ok, f"{why}\ntool: {out.get('tool')}\nSQL: {out['query']}"

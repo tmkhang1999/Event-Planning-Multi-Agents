@@ -245,7 +245,7 @@ def _bot(monkeypatch, tmp_path, db, llm):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-not-used")
     mod = import_graph_module("modules.services.graphs.event_database.event_sql")
     bot = mod.EventChatbot("gpt-4o-mini", db, memory=memory_mod.ConversationMemory(str(tmp_path / "m.sqlite")))
-    bot.classify_llm = bot.query_llm = bot.schema_llm = bot.answer_llm = llm
+    bot.classify_llm = bot.tool_llm = bot.query_llm = bot.schema_llm = bot.answer_llm = llm
     return bot
 
 
@@ -341,7 +341,9 @@ def test_steps_are_traced(monkeypatch, tmp_path, db):
     bot.execute_workflow("conv-sql", "Show tasks", "7", 1, "")
     traces = [t for t in default_store().list(workflow="chat") if t["subject_id"] == "conv-sql"]
     steps = sorted(t["step"] for t in traces)
-    assert steps == ["answer", "classify", "execute_query", "execute_query", "generate_query", "generate_query"]
+    # pick_tool is recorded as an error here (the fake model has no ToolChoice answer) and falls back.
+    assert steps == ["answer", "classify", "execute_query", "execute_query", "generate_query", "generate_query",
+                     "pick_tool"]
     first = min((t for t in traces if t["step"] == "execute_query"), key=lambda t: t["id"])
     assert {c["name"]: c["passed"] for c in first["checks"]}["no_project_filter"] is False
 
@@ -443,3 +445,49 @@ def test_real_example_selector_gets_a_text_project_id(monkeypatch, tmp_path, db)
     assert out["answer"] == "<p>ok</p>" and out["rows"]
     prompt = next(p for kind, p in llm.calls if kind == "QueryResponse")
     assert "SQL query:" in prompt  # examples were selected and shown
+
+
+# ---------- tools first ----------
+
+def _tool(**kw):
+    return import_graph_module("modules.services.graphs.event_database.chat_tools").ToolChoice(**kw)
+
+
+def test_a_tool_answers_without_writing_sql(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "ToolChoice": [_tool(tool="list_tasks", person="Lan")]})
+    out = _bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "Show the tasks of Lan", 7, 5, "")
+    assert out["tool"] == "list_tasks" and sorted(r["title"] for r in out["rows"]) == ["Book venue", "Plan music"]
+    assert not any(kind == "QueryResponse" for kind, _ in llm.calls)
+    answer_prompt = next(p for kind, p in llm.calls if kind == "text")
+    assert "Lan Anh Nguyen" in answer_prompt  # the answer says whose tasks these are
+
+
+def test_no_fitting_tool_falls_back_to_text_to_sql(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "ToolChoice": [_tool(tool="none")],
+                   "QueryResponse": [_query(GOOD)]})
+    out = _bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "Odd question", 7, 5, "")
+    assert out["tool"] is None and out["rows"] and any(kind == "QueryResponse" for kind, _ in llm.calls)
+
+
+def test_tools_can_be_turned_off_for_comparison(monkeypatch, tmp_path, planz):
+    monkeypatch.setenv("PLANZ_CHAT_TOOLS", "off")
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "QueryResponse": [_query(GOOD)]})
+    out = _bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "Show tasks", 7, 5, "")
+    assert out["tool"] is None and not any(kind == "ToolChoice" for kind, _ in llm.calls)
+
+
+def test_a_failing_tool_falls_back(monkeypatch, tmp_path, planz):
+    tools_mod = import_graph_module("modules.services.graphs.event_database.chat_tools")
+    monkeypatch.setattr(tools_mod, "run_tool", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("db down")))
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "ToolChoice": [_tool(tool="task_counts")],
+                   "QueryResponse": [_query(GOOD)]})
+    out = _bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "How many tasks?", 7, 5, "")
+    assert out["tool"] is None and out["rows"]
+
+
+def test_an_unknown_name_falls_back_to_text_to_sql(monkeypatch, tmp_path, planz):
+    """'hoa' (flowers) is no category; text-to-SQL can still find the Flowers expense, a fixed query cannot."""
+    llm = FakeLLM({"ClassificationOutput": [_classified()],
+                   "ToolChoice": [_tool(tool="expenses", category="hoa")], "QueryResponse": [_query(GOOD)]})
+    out = _bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "Minh da tra bao nhieu cho hoa?", 7, 5, "")
+    assert out["tool"] is None and any(kind == "QueryResponse" for kind, _ in llm.calls)

@@ -52,7 +52,7 @@ def named_values(sql: str) -> List[dict]:
     return found
 
 
-def _closest(value: str, options: List[str], limit: int = 3) -> List[str]:
+def closest(value: str, options: List[str], limit: int = 3) -> List[str]:
     v = value.lower()
     scored = []
     for option in options:
@@ -79,7 +79,7 @@ def suggest(named: List[dict], fetch: Callable[[str, str], List[str]]) -> List[d
         options = cache[key]
         if not options or item["value"].lower() in {o.lower() for o in options}:
             continue  # the value exists (0 rows come from another filter) or nothing to compare
-        closest = _closest(item["value"], options)
-        if closest:
-            out.append({**item, "closest": closest})
+        found = closest(item["value"], options)
+        if found:
+            out.append({**item, "closest": found})
     return out

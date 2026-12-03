@@ -71,6 +71,9 @@ class SQLState(TypedDict):
     suggested_clarification: str
     question_type: Optional[QuestionType]
     values_checked: bool
+    tool: Optional[str]
+    tool_note: Optional[str]
+    tool_matched: Optional[dict]
 
 
 class SchemaRelevance(BaseModel):

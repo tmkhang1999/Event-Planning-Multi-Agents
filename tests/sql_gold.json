@@ -1,74 +1,779 @@
 {
-  "about": "Questions about project 7 in tests/fake_planz.py, asked by user 5. 'expect' lists the key values of every row the answer needs; extra columns are fine, extra or missing rows are not. 'sql' is one correct MySQL query, used to keep the expectations honest. Late tasks follow the few-shot examples: not done and past the deadline, or done after it.",
+  "about": "Questions about project 7 in tests/fake_planz.py, asked by user 5. 'expect' lists the key values of every row the answer needs; extra columns are fine, extra or missing rows are not. 'sql' is one correct MySQL query, used to keep the expectations honest. Late tasks follow the few-shot examples: not done and past the deadline, or done after it. 'tool' is the fixed query (chat_tools) that should answer it. 'question_vi' asks the same in Vietnamese; the live test asks both. 'expect_any' lists answers that are all fine (a count or the rows behind it). 'tool' is null when no fixed query answers it and text-to-SQL must. 'level' is basic or hard.",
   "project_id": 7,
   "user_id": 5,
   "cases": [
-    {"id": "total_budget", "question": "What is the total budget of the event?",
-     "sql": "SELECT SUM(budget) FROM planz_budgets WHERE project_id = 7",
-     "expect": [[200000000]]},
-    {"id": "total_spent", "question": "How much have we spent so far?",
-     "sql": "SELECT SUM(amount) FROM planz_expenses WHERE project_id = 7",
-     "expect": [[57000000]]},
-    {"id": "remaining_budget", "question": "How much budget is left?",
-     "sql": "SELECT (SELECT SUM(budget) FROM planz_budgets WHERE project_id = 7) - (SELECT SUM(amount) FROM planz_expenses WHERE project_id = 7)",
-     "expect": [[143000000]]},
-    {"id": "budget_by_category", "question": "How much budget does each category have?",
-     "sql": "SELECT title, budget FROM planz_budgets WHERE project_id = 7",
-     "expect": [["Venue", 100000000], ["Catering", 80000000], ["Decoration", 20000000]]},
-    {"id": "over_budget", "question": "Which categories are over budget?",
-     "sql": "SELECT b.title FROM planz_budgets b JOIN planz_expenses e ON e.budget_id = b.id WHERE b.project_id = 7 GROUP BY b.id, b.title, b.budget HAVING SUM(e.amount) > b.budget",
-     "expect": [["Decoration"]]},
-    {"id": "spent_on_catering", "question": "How much did we spend on catering?",
-     "sql": "SELECT SUM(e.amount) FROM planz_expenses e JOIN planz_budgets b ON e.budget_id = b.id WHERE b.project_id = 7 AND b.title = 'Catering'",
-     "expect": [[2000000]]},
-    {"id": "top_expense", "question": "What is our biggest expense?",
-     "sql": "SELECT title, amount FROM planz_expenses WHERE project_id = 7 ORDER BY amount DESC LIMIT 1",
-     "expect": [["Venue deposit", 30000000]]},
-    {"id": "count_tasks", "question": "How many tasks does the event have?",
-     "sql": "SELECT COUNT(*) FROM planz_tasks WHERE project_id = 7 AND deleted = 0",
-     "expect": [[6]]},
-    {"id": "late_tasks", "question": "Which tasks are late?",
-     "sql": "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND deadline <= NOW() AND (status_id IN (1, 2) OR (status_id = 3 AND status_changed_at > deadline))",
-     "expect": [["Book venue"], ["Hire photographer"], ["Pay venue deposit"]]},
-    {"id": "my_tasks", "question": "Show my tasks",
-     "sql": "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND (assigned_to = 5 OR FIND_IN_SET('5', collaborators))",
-     "expect": [["Book venue"], ["Order flowers"], ["Hire photographer"], ["Plan music"]]},
-    {"id": "my_late_tasks", "question": "Which of my tasks are late?",
-     "sql": "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND deadline <= NOW() AND (status_id IN (1, 2) OR (status_id = 3 AND status_changed_at > deadline)) AND (assigned_to = 5 OR FIND_IN_SET('5', collaborators))",
-     "expect": [["Book venue"], ["Hire photographer"]]},
-    {"id": "tasks_of_lan", "question": "Show the tasks of Lan",
-     "note": "The user is 'Lan Anh' in the database: the zero-row lookup should find her.",
-     "sql": "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND (assigned_to = 1 OR FIND_IN_SET('1', collaborators))",
-     "expect": [["Book venue"], ["Plan music"]]},
-    {"id": "todo_of_james", "question": "Show to-do tasks of James Nguyen",
-     "sql": "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND status_id = 1 AND assigned_to = (SELECT id FROM planz_users WHERE first_name = 'James' AND last_name = 'Nguyen')",
-     "expect": [["Plan music"]]},
-    {"id": "in_progress", "question": "Which tasks are in progress?",
-     "sql": "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND status_id = 2",
-     "expect": [["Print invitations"], ["Hire photographer"]]},
-    {"id": "done", "question": "Which tasks are done?",
-     "sql": "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND status_id = 3",
-     "expect": [["Order flowers"], ["Pay venue deposit"]]},
-    {"id": "no_budget_tasks", "question": "Which tasks have no budget?",
-     "sql": "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND budget_id = 0",
-     "expect": [["Hire photographer"], ["Plan music"]]},
-    {"id": "milestones", "question": "List the milestones",
-     "sql": "SELECT title FROM planz_milestones WHERE project_id = 7 AND deleted = 0",
-     "expect": [["Engagement"], ["Wedding day"]]},
-    {"id": "wedding_day_progress", "question": "How many tasks does the Wedding day milestone have, and how many of them are done?",
-     "sql": "SELECT COUNT(*) AS total, SUM(t.status_id = 3) AS done FROM planz_tasks t JOIN planz_milestones m ON t.milestone_id = m.id WHERE t.project_id = 7 AND t.deleted = 0 AND m.title = 'Wedding day'",
-     "expect": [[4, 1]]},
-    {"id": "event_name", "question": "What is the name of the event?",
-     "sql": "SELECT title FROM planz_projects WHERE id = 7",
-     "expect": [["Dam cuoi Lan Anh & Minh"]]},
-    {"id": "event_deadline", "question": "When is the event?",
-     "sql": "SELECT deadline FROM planz_projects WHERE id = 7",
-     "expect": [["2027-04-18 00:00:00"]]},
-    {"id": "members", "question": "Who is working on this event?",
-     "sql": "SELECT first_name, last_name FROM planz_users WHERE id IN (SELECT assigned_to FROM planz_tasks WHERE project_id = 7 AND deleted = 0)",
-     "expect": [["Lan Anh", "Nguyen"], ["Minh", "Tran"], ["James", "Nguyen"], ["Khang", "Pham"]]},
-    {"id": "venue_expenses", "question": "List the expenses of the Venue category",
-     "sql": "SELECT e.title, e.amount FROM planz_expenses e JOIN planz_budgets b ON e.budget_id = b.id WHERE b.project_id = 7 AND b.title = 'Venue'",
-     "expect": [["Venue deposit", 30000000]]}
+    {
+      "id": "total_budget",
+      "question": "What is the total budget of the event?",
+      "sql": "SELECT SUM(budget) FROM planz_budgets WHERE project_id = 7",
+      "expect": [
+        [
+          200000000
+        ]
+      ],
+      "tool": {
+        "tool": "budget_summary"
+      },
+      "question_vi": "T\u1ed5ng ng\u00e2n s\u00e1ch c\u1ee7a s\u1ef1 ki\u1ec7n l\u00e0 bao nhi\u00eau?",
+      "level": "basic"
+    },
+    {
+      "id": "total_spent",
+      "question": "How much have we spent so far?",
+      "sql": "SELECT SUM(amount) FROM planz_expenses WHERE project_id = 7",
+      "expect": [
+        [
+          57000000
+        ]
+      ],
+      "tool": {
+        "tool": "budget_summary"
+      },
+      "question_vi": "M\u00ecnh \u0111\u00e3 chi bao nhi\u00eau ti\u1ec1n r\u1ed3i?",
+      "level": "basic"
+    },
+    {
+      "id": "remaining_budget",
+      "question": "How much budget is left?",
+      "sql": "SELECT (SELECT SUM(budget) FROM planz_budgets WHERE project_id = 7) - (SELECT SUM(amount) FROM planz_expenses WHERE project_id = 7)",
+      "expect": [
+        [
+          143000000
+        ]
+      ],
+      "tool": {
+        "tool": "budget_summary"
+      },
+      "question_vi": "Ng\u00e2n s\u00e1ch c\u00f2n l\u1ea1i bao nhi\u00eau?",
+      "level": "basic"
+    },
+    {
+      "id": "budget_by_category",
+      "question": "How much budget does each category have?",
+      "sql": "SELECT title, budget FROM planz_budgets WHERE project_id = 7",
+      "expect": [
+        [
+          "Venue",
+          100000000
+        ],
+        [
+          "Catering",
+          80000000
+        ],
+        [
+          "Decoration",
+          20000000
+        ]
+      ],
+      "tool": {
+        "tool": "budget_by_category"
+      },
+      "question_vi": "M\u1ed7i h\u1ea1ng m\u1ee5c c\u00f3 ng\u00e2n s\u00e1ch bao nhi\u00eau?",
+      "level": "basic"
+    },
+    {
+      "id": "over_budget",
+      "question": "Which categories are over budget?",
+      "sql": "SELECT b.title FROM planz_budgets b JOIN planz_expenses e ON e.budget_id = b.id WHERE b.project_id = 7 GROUP BY b.id, b.title, b.budget HAVING SUM(e.amount) > b.budget",
+      "expect": [
+        [
+          "Decoration"
+        ]
+      ],
+      "tool": {
+        "tool": "over_budget"
+      },
+      "question_vi": "H\u1ea1ng m\u1ee5c n\u00e0o b\u1ecb v\u01b0\u1ee3t ng\u00e2n s\u00e1ch?",
+      "level": "basic"
+    },
+    {
+      "id": "spent_on_catering",
+      "question": "How much did we spend on catering?",
+      "sql": "SELECT SUM(e.amount) FROM planz_expenses e JOIN planz_budgets b ON e.budget_id = b.id WHERE b.project_id = 7 AND b.title = 'Catering'",
+      "expect": [
+        [
+          2000000
+        ]
+      ],
+      "tool": {
+        "tool": "budget_by_category",
+        "category": "catering"
+      },
+      "question_vi": "M\u00ecnh \u0111\u00e3 chi bao nhi\u00eau cho catering?",
+      "level": "basic"
+    },
+    {
+      "id": "top_expense",
+      "question": "What is our biggest expense?",
+      "sql": "SELECT title, amount FROM planz_expenses WHERE project_id = 7 ORDER BY amount DESC LIMIT 1",
+      "expect": [
+        [
+          "Venue deposit",
+          30000000
+        ]
+      ],
+      "tool": {
+        "tool": "expenses",
+        "order": "largest",
+        "limit": 1
+      },
+      "question_vi": "Kho\u1ea3n chi l\u1edbn nh\u1ea5t l\u00e0 g\u00ec?",
+      "level": "basic"
+    },
+    {
+      "id": "count_tasks",
+      "question": "How many tasks does the event have?",
+      "sql": "SELECT COUNT(*) FROM planz_tasks WHERE project_id = 7 AND deleted = 0",
+      "expect": [
+        [
+          6
+        ]
+      ],
+      "tool": {
+        "tool": "task_counts"
+      },
+      "question_vi": "S\u1ef1 ki\u1ec7n c\u00f3 bao nhi\u00eau c\u00f4ng vi\u1ec7c?",
+      "level": "basic"
+    },
+    {
+      "id": "late_tasks",
+      "question": "Which tasks are late?",
+      "sql": "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND deadline <= NOW() AND (status_id IN (1, 2) OR (status_id = 3 AND status_changed_at > deadline))",
+      "expect": [
+        [
+          "Book venue"
+        ],
+        [
+          "Hire photographer"
+        ],
+        [
+          "Pay venue deposit"
+        ]
+      ],
+      "tool": {
+        "tool": "list_tasks",
+        "status": "late"
+      },
+      "question_vi": "Nh\u1eefng c\u00f4ng vi\u1ec7c n\u00e0o b\u1ecb tr\u1ec5 h\u1ea1n?",
+      "level": "basic"
+    },
+    {
+      "id": "my_tasks",
+      "question": "Show my tasks",
+      "sql": "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND (assigned_to = 5 OR FIND_IN_SET('5', collaborators))",
+      "expect": [
+        [
+          "Book venue"
+        ],
+        [
+          "Order flowers"
+        ],
+        [
+          "Hire photographer"
+        ],
+        [
+          "Plan music"
+        ]
+      ],
+      "tool": {
+        "tool": "list_tasks",
+        "person": "me"
+      },
+      "question_vi": "Cho t\u00f4i xem c\u00f4ng vi\u1ec7c c\u1ee7a t\u00f4i",
+      "level": "basic"
+    },
+    {
+      "id": "my_late_tasks",
+      "question": "Which of my tasks are late?",
+      "sql": "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND deadline <= NOW() AND (status_id IN (1, 2) OR (status_id = 3 AND status_changed_at > deadline)) AND (assigned_to = 5 OR FIND_IN_SET('5', collaborators))",
+      "expect": [
+        [
+          "Book venue"
+        ],
+        [
+          "Hire photographer"
+        ]
+      ],
+      "tool": {
+        "tool": "list_tasks",
+        "status": "late",
+        "person": "me"
+      },
+      "question_vi": "C\u00f4ng vi\u1ec7c n\u00e0o c\u1ee7a t\u00f4i \u0111ang b\u1ecb tr\u1ec5?",
+      "level": "basic"
+    },
+    {
+      "id": "tasks_of_lan",
+      "question": "Show the tasks of Lan",
+      "note": "The user is 'Lan Anh' in the database: the zero-row lookup should find her.",
+      "sql": "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND (assigned_to = 1 OR FIND_IN_SET('1', collaborators))",
+      "expect": [
+        [
+          "Book venue"
+        ],
+        [
+          "Plan music"
+        ]
+      ],
+      "tool": {
+        "tool": "list_tasks",
+        "person": "Lan"
+      },
+      "question_vi": "Cho xem c\u00f4ng vi\u1ec7c c\u1ee7a Lan",
+      "level": "basic"
+    },
+    {
+      "id": "todo_of_james",
+      "question": "Show to-do tasks of James Nguyen",
+      "sql": "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND status_id = 1 AND assigned_to = (SELECT id FROM planz_users WHERE first_name = 'James' AND last_name = 'Nguyen')",
+      "expect": [
+        [
+          "Plan music"
+        ]
+      ],
+      "tool": {
+        "tool": "list_tasks",
+        "status": "todo",
+        "person": "James Nguyen"
+      },
+      "question_vi": "C\u00e1c vi\u1ec7c c\u1ea7n l\u00e0m c\u1ee7a James Nguyen",
+      "level": "basic"
+    },
+    {
+      "id": "in_progress",
+      "question": "Which tasks are in progress?",
+      "sql": "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND status_id = 2",
+      "expect": [
+        [
+          "Print invitations"
+        ],
+        [
+          "Hire photographer"
+        ]
+      ],
+      "tool": {
+        "tool": "list_tasks",
+        "status": "in_progress"
+      },
+      "question_vi": "Nh\u1eefng vi\u1ec7c n\u00e0o \u0111ang l\u00e0m?",
+      "level": "basic"
+    },
+    {
+      "id": "done",
+      "question": "Which tasks are done?",
+      "sql": "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND status_id = 3",
+      "expect": [
+        [
+          "Order flowers"
+        ],
+        [
+          "Pay venue deposit"
+        ]
+      ],
+      "tool": {
+        "tool": "list_tasks",
+        "status": "done"
+      },
+      "question_vi": "Nh\u1eefng vi\u1ec7c n\u00e0o \u0111\u00e3 xong?",
+      "level": "basic"
+    },
+    {
+      "id": "no_budget_tasks",
+      "question": "Which tasks have no budget?",
+      "sql": "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND budget_id = 0",
+      "expect": [
+        [
+          "Hire photographer"
+        ],
+        [
+          "Plan music"
+        ]
+      ],
+      "tool": {
+        "tool": "list_tasks",
+        "without": "budget"
+      },
+      "question_vi": "C\u00f4ng vi\u1ec7c n\u00e0o ch\u01b0a c\u00f3 ng\u00e2n s\u00e1ch?",
+      "level": "basic"
+    },
+    {
+      "id": "milestones",
+      "question": "List the milestones",
+      "sql": "SELECT title FROM planz_milestones WHERE project_id = 7 AND deleted = 0",
+      "expect": [
+        [
+          "Engagement"
+        ],
+        [
+          "Wedding day"
+        ]
+      ],
+      "tool": {
+        "tool": "milestones"
+      },
+      "question_vi": "Li\u1ec7t k\u00ea c\u00e1c c\u1ed9t m\u1ed1c",
+      "level": "basic"
+    },
+    {
+      "id": "wedding_day_progress",
+      "question": "How many tasks does the Wedding day milestone have, and how many of them are done?",
+      "sql": "SELECT COUNT(*) AS total, SUM(t.status_id = 3) AS done FROM planz_tasks t JOIN planz_milestones m ON t.milestone_id = m.id WHERE t.project_id = 7 AND t.deleted = 0 AND m.title = 'Wedding day'",
+      "expect": [
+        [
+          4,
+          1
+        ]
+      ],
+      "tool": {
+        "tool": "milestones",
+        "milestone": "wedding day"
+      },
+      "question_vi": "C\u1ed9t m\u1ed1c Wedding day c\u00f3 bao nhi\u00eau vi\u1ec7c, v\u00e0 bao nhi\u00eau vi\u1ec7c \u0111\u00e3 xong?",
+      "level": "basic"
+    },
+    {
+      "id": "event_name",
+      "question": "What is the name of the event?",
+      "sql": "SELECT title FROM planz_projects WHERE id = 7",
+      "expect": [
+        [
+          "Dam cuoi Lan Anh & Minh"
+        ]
+      ],
+      "tool": {
+        "tool": "event_info"
+      },
+      "question_vi": "T\u00ean s\u1ef1 ki\u1ec7n l\u00e0 g\u00ec?",
+      "level": "basic"
+    },
+    {
+      "id": "event_deadline",
+      "question": "When is the event?",
+      "sql": "SELECT deadline FROM planz_projects WHERE id = 7",
+      "expect": [
+        [
+          "2027-04-18 00:00:00"
+        ]
+      ],
+      "tool": {
+        "tool": "event_info"
+      },
+      "question_vi": "Khi n\u00e0o di\u1ec5n ra s\u1ef1 ki\u1ec7n?",
+      "level": "basic"
+    },
+    {
+      "id": "members",
+      "question": "Who is working on this event?",
+      "sql": "SELECT first_name, last_name FROM planz_users WHERE id IN (SELECT assigned_to FROM planz_tasks WHERE project_id = 7 AND deleted = 0)",
+      "expect": [
+        [
+          "Lan Anh",
+          "Nguyen"
+        ],
+        [
+          "Minh",
+          "Tran"
+        ],
+        [
+          "James",
+          "Nguyen"
+        ],
+        [
+          "Khang",
+          "Pham"
+        ]
+      ],
+      "tool": {
+        "tool": "members"
+      },
+      "question_vi": "Ai \u0111ang tham gia s\u1ef1 ki\u1ec7n n\u00e0y?",
+      "level": "basic"
+    },
+    {
+      "id": "venue_expenses",
+      "question": "List the expenses of the Venue category",
+      "sql": "SELECT e.title, e.amount FROM planz_expenses e JOIN planz_budgets b ON e.budget_id = b.id WHERE b.project_id = 7 AND b.title = 'Venue'",
+      "expect": [
+        [
+          "Venue deposit",
+          30000000
+        ]
+      ],
+      "tool": {
+        "tool": "expenses",
+        "category": "Venue"
+      },
+      "question_vi": "Li\u1ec7t k\u00ea c\u00e1c kho\u1ea3n chi c\u1ee7a h\u1ea1ng m\u1ee5c Venue",
+      "level": "basic"
+    },
+    {
+      "id": "minh_tasks",
+      "level": "hard",
+      "question": "What is Minh working on?",
+      "question_vi": "Minh \u0111ang l\u00e0m nh\u1eefng vi\u1ec7c g\u00ec?",
+      "sql": "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND (assigned_to = 2 OR FIND_IN_SET('2', collaborators))",
+      "expect": [
+        [
+          "Print invitations"
+        ],
+        [
+          "Pay venue deposit"
+        ]
+      ],
+      "tool": {
+        "tool": "list_tasks",
+        "person": "Minh"
+      },
+      "note": "'Minh' is a person here; in Vietnamese 'minh' without accents also reads as 'm\u00ecnh' (me)."
+    },
+    {
+      "id": "minh_done",
+      "level": "hard",
+      "question": "Which of Minh's tasks are done?",
+      "question_vi": "Nh\u1eefng vi\u1ec7c n\u00e0o c\u1ee7a Minh \u0111\u00e3 xong?",
+      "sql": "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND status_id = 3 AND assigned_to = 2",
+      "expect": [
+        [
+          "Pay venue deposit"
+        ]
+      ],
+      "tool": {
+        "tool": "list_tasks",
+        "person": "Minh",
+        "status": "done"
+      }
+    },
+    {
+      "id": "done_vs_total",
+      "level": "hard",
+      "question": "How many tasks are done out of the total?",
+      "question_vi": "\u0110\u00e3 xong bao nhi\u00eau vi\u1ec7c tr\u00ean t\u1ed5ng s\u1ed1 vi\u1ec7c?",
+      "sql": "SELECT COUNT(*), SUM(status_id = 3) FROM planz_tasks WHERE project_id = 7 AND deleted = 0",
+      "expect": [
+        [
+          6,
+          2
+        ]
+      ],
+      "tool": {
+        "tool": "task_counts"
+      }
+    },
+    {
+      "id": "catering_left",
+      "level": "hard",
+      "question": "How much is left in the Catering budget?",
+      "question_vi": "Ng\u00e2n s\u00e1ch Catering c\u00f2n l\u1ea1i bao nhi\u00eau?",
+      "sql": "SELECT b.budget - COALESCE(SUM(e.amount), 0) FROM planz_budgets b LEFT JOIN planz_expenses e ON e.budget_id = b.id WHERE b.project_id = 7 AND b.title = 'Catering' GROUP BY b.id, b.budget",
+      "expect_any": [
+        [
+          [
+            78000000
+          ]
+        ],
+        [
+          [
+            80000000,
+            2000000
+          ]
+        ]
+      ],
+      "tool": {
+        "tool": "budget_by_category",
+        "category": "Catering"
+      },
+      "note": "Either the remainder or the budget and spent figures to compute it from."
+    },
+    {
+      "id": "november_expenses",
+      "level": "hard",
+      "question": "Which expenses were made in November 2026?",
+      "question_vi": "Nh\u1eefng kho\u1ea3n chi n\u00e0o ph\u00e1t sinh trong th\u00e1ng 11/2026?",
+      "sql": "SELECT title FROM planz_expenses WHERE project_id = 7 AND expense_date >= '2026-11-01' AND expense_date < '2026-12-01'",
+      "expect": [
+        [
+          "Menu tasting"
+        ],
+        [
+          "Flowers"
+        ]
+      ],
+      "tool": null
+    },
+    {
+      "id": "venue_and_decoration_spent",
+      "level": "hard",
+      "question": "How much have we spent on Venue and Decoration together?",
+      "question_vi": "T\u1ed5ng chi cho Venue v\u00e0 Decoration l\u00e0 bao nhi\u00eau?",
+      "sql": "SELECT SUM(e.amount) FROM planz_expenses e JOIN planz_budgets b ON e.budget_id = b.id WHERE b.project_id = 7 AND b.title IN ('Venue', 'Decoration')",
+      "expect": [
+        [
+          55000000
+        ]
+      ],
+      "tool": null
+    },
+    {
+      "id": "top_spending_category",
+      "level": "hard",
+      "question": "Which category has spent the most money?",
+      "question_vi": "H\u1ea1ng m\u1ee5c n\u00e0o \u0111\u00e3 chi nhi\u1ec1u ti\u1ec1n nh\u1ea5t?",
+      "sql": "SELECT b.title, SUM(e.amount) AS spent FROM planz_budgets b JOIN planz_expenses e ON e.budget_id = b.id WHERE b.project_id = 7 GROUP BY b.id, b.title ORDER BY spent DESC LIMIT 1",
+      "expect": [
+        [
+          "Venue",
+          30000000
+        ]
+      ],
+      "tool": null
+    },
+    {
+      "id": "planners",
+      "level": "hard",
+      "question": "Who are the planners of this event?",
+      "question_vi": "Ai l\u00e0 planner c\u1ee7a s\u1ef1 ki\u1ec7n n\u00e0y?",
+      "sql": "SELECT u.first_name, u.last_name FROM planz_users u JOIN planz_roles_in_project rp ON rp.user_id = u.id JOIN planz_roles r ON r.id = rp.role_id WHERE r.title = 'Planner' AND u.id IN (SELECT assigned_to FROM planz_tasks WHERE project_id = 7 AND deleted = 0)",
+      "expect": [
+        [
+          "Khang",
+          "Pham"
+        ]
+      ],
+      "tool": null,
+      "note": "Hoa Le is a Planner too, but on another project."
+    },
+    {
+      "id": "engagement_late",
+      "level": "hard",
+      "question": "Which tasks in the Engagement milestone are late?",
+      "question_vi": "Vi\u1ec7c n\u00e0o trong c\u1ed9t m\u1ed1c Engagement b\u1ecb tr\u1ec5?",
+      "sql": "SELECT t.title FROM planz_tasks t JOIN planz_milestones m ON t.milestone_id = m.id WHERE t.project_id = 7 AND t.deleted = 0 AND m.title = 'Engagement' AND t.deadline <= NOW() AND (t.status_id IN (1, 2) OR (t.status_id = 3 AND t.status_changed_at > t.deadline))",
+      "expect": [
+        [
+          "Book venue"
+        ],
+        [
+          "Pay venue deposit"
+        ]
+      ],
+      "tool": null
+    },
+    {
+      "id": "tasks_per_person",
+      "level": "hard",
+      "question": "How many tasks is each person assigned?",
+      "question_vi": "M\u1ed7i ng\u01b0\u1eddi \u0111ang \u0111\u01b0\u1ee3c giao bao nhi\u00eau vi\u1ec7c?",
+      "sql": "SELECT u.first_name, COUNT(*) FROM planz_tasks t JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = 7 AND t.deleted = 0 GROUP BY u.id, u.first_name",
+      "expect": [
+        [
+          "Lan Anh",
+          1
+        ],
+        [
+          "Minh",
+          2
+        ],
+        [
+          "Khang",
+          2
+        ],
+        [
+          "James",
+          1
+        ]
+      ],
+      "tool": null,
+      "note": "Assigned only; collaborators do not count."
+    },
+    {
+      "id": "late_no_budget",
+      "level": "hard",
+      "question": "Which late tasks have no budget?",
+      "question_vi": "Vi\u1ec7c tr\u1ec5 h\u1ea1n n\u00e0o ch\u01b0a c\u00f3 ng\u00e2n s\u00e1ch?",
+      "sql": "SELECT t.title FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.budget_id = 0 AND t.deadline <= NOW() AND (t.status_id IN (1, 2) OR (t.status_id = 3 AND t.status_changed_at > t.deadline))",
+      "expect": [
+        [
+          "Hire photographer"
+        ]
+      ],
+      "tool": {
+        "tool": "list_tasks",
+        "status": "late",
+        "without": "budget"
+      }
+    },
+    {
+      "id": "flowers_spent",
+      "level": "hard",
+      "question": "How much did we pay for flowers?",
+      "question_vi": "M\u00ecnh \u0111\u00e3 tr\u1ea3 bao nhi\u00eau cho hoa?",
+      "sql": "SELECT SUM(amount) FROM planz_expenses WHERE project_id = 7 AND title = 'Flowers'",
+      "expect": [
+        [
+          25000000
+        ]
+      ],
+      "tool": null,
+      "note": "'Flowers' is an expense, not a category; 'hoa' is Vietnamese for flowers."
+    },
+    {
+      "id": "decoration_enough",
+      "level": "hard",
+      "question": "Is the Decoration budget enough for what we spent?",
+      "question_vi": "Ng\u00e2n s\u00e1ch Decoration c\u00f3 \u0111\u1ee7 cho s\u1ed1 \u0111\u00e3 chi kh\u00f4ng?",
+      "sql": "SELECT b.title, b.budget, SUM(e.amount) FROM planz_budgets b JOIN planz_expenses e ON e.budget_id = b.id WHERE b.project_id = 7 AND b.title = 'Decoration' GROUP BY b.id, b.title, b.budget",
+      "expect": [
+        [
+          "Decoration",
+          20000000,
+          25000000
+        ]
+      ],
+      "tool": {
+        "tool": "budget_by_category",
+        "category": "Decoration"
+      }
+    },
+    {
+      "id": "james_not_done",
+      "level": "hard",
+      "question": "Which of James's tasks are not done yet?",
+      "question_vi": "Vi\u1ec7c n\u00e0o c\u1ee7a James ch\u01b0a xong?",
+      "sql": "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND status_id IN (1, 2) AND (assigned_to = 3 OR FIND_IN_SET('3', collaborators))",
+      "expect": [
+        [
+          "Plan music"
+        ]
+      ],
+      "tool": {
+        "tool": "list_tasks",
+        "person": "James",
+        "status": "open"
+      }
+    },
+    {
+      "id": "expenses_ranked",
+      "level": "hard",
+      "question": "List all expenses from largest to smallest",
+      "question_vi": "Li\u1ec7t k\u00ea t\u1ea5t c\u1ea3 kho\u1ea3n chi t\u1eeb l\u1edbn \u0111\u1ebfn nh\u1ecf",
+      "sql": "SELECT title, amount FROM planz_expenses WHERE project_id = 7 ORDER BY amount DESC",
+      "expect": [
+        [
+          "Venue deposit",
+          30000000
+        ],
+        [
+          "Flowers",
+          25000000
+        ],
+        [
+          "Menu tasting",
+          2000000
+        ]
+      ],
+      "tool": {
+        "tool": "expenses",
+        "order": "largest"
+      }
+    },
+    {
+      "id": "top_two_expenses",
+      "level": "hard",
+      "question": "What are our 2 biggest expenses?",
+      "question_vi": "2 kho\u1ea3n chi l\u1edbn nh\u1ea5t l\u00e0 g\u00ec?",
+      "sql": "SELECT title, amount FROM planz_expenses WHERE project_id = 7 ORDER BY amount DESC LIMIT 2",
+      "expect": [
+        [
+          "Venue deposit",
+          30000000
+        ],
+        [
+          "Flowers",
+          25000000
+        ]
+      ],
+      "tool": {
+        "tool": "expenses",
+        "order": "largest",
+        "limit": 2
+      }
+    },
+    {
+      "id": "my_open_tasks",
+      "level": "hard",
+      "question": "How many of my tasks are still open?",
+      "question_vi": "T\u00f4i c\u00f2n bao nhi\u00eau vi\u1ec7c ch\u01b0a xong?",
+      "sql": "SELECT COUNT(*) FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND status_id IN (1, 2) AND (assigned_to = 5 OR FIND_IN_SET('5', collaborators))",
+      "expect_any": [
+        [
+          [
+            3
+          ]
+        ],
+        [
+          [
+            "Book venue"
+          ],
+          [
+            "Hire photographer"
+          ],
+          [
+            "Plan music"
+          ]
+        ]
+      ],
+      "tool": {
+        "tool": "list_tasks",
+        "person": "me",
+        "status": "open"
+      },
+      "note": "A count or the three tasks."
+    },
+    {
+      "id": "first_milestone",
+      "level": "hard",
+      "question": "Which milestone comes first?",
+      "question_vi": "C\u1ed9t m\u1ed1c n\u00e0o \u0111\u1ebfn tr\u01b0\u1edbc?",
+      "sql": "SELECT title FROM planz_milestones WHERE project_id = 7 AND deleted = 0 ORDER BY due_date LIMIT 1",
+      "expect": [
+        [
+          "Engagement"
+        ]
+      ],
+      "tool": null
+    },
+    {
+      "id": "wedding_day_due",
+      "level": "hard",
+      "question": "When is the Wedding day milestone due?",
+      "question_vi": "C\u1ed9t m\u1ed1c Wedding day \u0111\u1ebfn h\u1ea1n khi n\u00e0o?",
+      "sql": "SELECT due_date FROM planz_milestones WHERE project_id = 7 AND title = 'Wedding day'",
+      "expect": [
+        [
+          "2027-04-18"
+        ]
+      ],
+      "tool": {
+        "tool": "milestones",
+        "milestone": "Wedding day"
+      }
+    },
+    {
+      "id": "plan_music_people",
+      "level": "hard",
+      "question": "Who are the collaborators on Plan music?",
+      "question_vi": "Ai c\u00f9ng l\u00e0m vi\u1ec7c Plan music?",
+      "sql": "SELECT first_name FROM planz_users WHERE FIND_IN_SET(id, (SELECT collaborators FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND title = 'Plan music'))",
+      "expect": [
+        [
+          "Lan Anh"
+        ],
+        [
+          "Khang"
+        ]
+      ],
+      "tool": null
+    }
   ]
 }
