@@ -6,6 +6,7 @@ proposed, then confirmed). Rules and typed queries run in code; the LLM is only 
 they miss, and it sees one event at a time.
 """
 import logging
+import os
 from datetime import date
 from typing import Any, Dict, List, Literal
 
@@ -17,6 +18,7 @@ from modules.services.command_bar import interpret
 from modules.services.event_model import ActivityEntry, new_id
 from modules.services.event_ops import OpError, apply_ops
 from modules.services.event_queries import ask, looks_like_question, typed_answer
+from modules.services.reminders import LogSender, ReminderOutbox, digest, reminders_for, run_reminders
 from modules.services.state_store import EventStore, ProposalStore
 from modules.services.trace_store import default_store
 from modules.services.template_planner import (TemplateError, build_event, event_summary, first_birthday_options,
@@ -60,6 +62,8 @@ class BudgetCheckRequest(BaseModel):
 class ShiftDateRequest(BaseModel):
     new_date: date
     actor: str | None = None
+    preview: bool = False  # show what would move, save nothing
+    expected_version: int | None = None  # refuse if the event changed since the user looked at it
 
 
 class CommandRequest(BaseModel):
@@ -164,6 +168,14 @@ def list_events(workspace_id: str):
 @plan_router.post("/events/{event_id}/shift-date")
 def shift_date(event_id: str, data: ShiftDateRequest):
     event = _load_or_404(event_id)
+    if data.expected_version is not None and data.expected_version != event.version:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                            detail=f"The event is at version {event.version}, not {data.expected_version}; "
+                                   "reload it and check the new dates again.")
+    if data.preview:
+        result = shift_event_date(event.model_copy(deep=True), data.new_date)
+        return _event_response(event, preview=True, changes=result["changes"],
+                               vendors_to_call=result["vendors_to_call"], note=result["note"])
     result = shift_event_date(event, data.new_date)
     event.version += 1
     event.activity.append(ActivityEntry(actor=data.actor, source="user", text=result["note"],
@@ -171,6 +183,27 @@ def shift_date(event_id: str, data: ShiftDateRequest):
     event_store.save(result["event"])
     return _event_response(result["event"], changes=result["changes"],
                            vendors_to_call=result["vendors_to_call"], note=result["note"])
+
+
+@plan_router.get("/events/{event_id}/reminders")
+def event_reminders(event_id: str, today: date | None = None):
+    """Reminders that would go out on that day (D-7, D-3, D-1, D-0), without sending anything."""
+    return {"data": reminders_for(_load_or_404(event_id), today or date.today())}
+
+
+@plan_router.get("/events/{event_id}/digest")
+def event_digest(event_id: str, today: date | None = None, owner: str | None = None):
+    return {"data": digest(_load_or_404(event_id), today or date.today(), owner)}
+
+
+@plan_router.post("/reminders/run")
+def run_reminder_job(today: date | None = None):
+    """For a scheduler (cron) to call once or more a day; sends each reminder once. Off unless
+    PLANZ_JOBS_API=1. The only channel today is the log."""
+    if os.getenv("PLANZ_JOBS_API") != "1":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    events = event_store.list_all()
+    return {"data": run_reminders(events, today or date.today(), ReminderOutbox(), LogSender())}
 
 
 @plan_router.post("/events/{event_id}/ops")

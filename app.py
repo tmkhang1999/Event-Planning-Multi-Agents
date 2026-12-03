@@ -32,6 +32,7 @@ ROUTERS = [
     ("modules.routers.chat_router", "chat_router", "chat"),
     ("modules.routers.plan_router", "plan_router", "plan"),
     ("modules.routers.trace_router", "trace_router", "traces"),
+    ("modules.routers.share_router", "share_router", "share"),
 ]
 router_status = {}
 for module_name, attr, tag in ROUTERS:

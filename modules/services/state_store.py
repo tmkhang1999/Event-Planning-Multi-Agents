@@ -145,6 +145,19 @@ class EventStore:
             ).fetchall()
         return [Event.model_validate_json(r[0]) for r in rows]
 
+    def list_all(self) -> list:
+        """Every event, for jobs such as reminders. A row that no longer parses is skipped and logged."""
+        from modules.services.event_model import Event
+        with self._lock:
+            rows = self._conn.execute("SELECT id, data FROM events").fetchall()
+        events = []
+        for event_id, data in rows:
+            try:
+                events.append(Event.model_validate_json(data))
+            except ValueError as e:
+                logger.error("Event %s skipped by list_all: %s", event_id, e)
+        return events
+
 
 class ProposalStore:
     """Command-bar proposals waiting for a yes. Each keeps the event version it was made against, so a

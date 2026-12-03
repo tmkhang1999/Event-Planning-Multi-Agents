@@ -24,6 +24,7 @@ class AssignTask(BaseModel):
     task_id: str
     owner_name: str
     owner_kind: Literal["person", "role", "guest_link"] = "person"
+    link_id: str | None = None
 
 
 class SetTaskDue(BaseModel):
@@ -162,7 +163,7 @@ def apply_ops(event: Event, ops, *, text: str, actor: str | None = None,
         if isinstance(op, SetTaskStatus):
             _task(event, op.task_id).status = op.status
         elif isinstance(op, AssignTask):
-            _task(event, op.task_id).owner = Owner(kind=op.owner_kind, name=op.owner_name)
+            _task(event, op.task_id).owner = Owner(kind=op.owner_kind, name=op.owner_name, link_id=op.link_id)
         elif isinstance(op, SetTaskDue):
             task = _task(event, op.task_id)
             task.due_date, task.pinned_date = op.due_date, True

@@ -18,6 +18,7 @@ class Owner(BaseModel):
     # person: a named member; role: "Nha trai", "Ke toan"; guest_link: someone without an account
     kind: Literal["person", "role", "guest_link"] = "role"
     name: str
+    link_id: str | None = None  # the share link that claimed the task, for guest_link owners
 
 
 class SubEvent(BaseModel):
@@ -81,7 +82,7 @@ class Person(BaseModel):
 class ActivityEntry(BaseModel):
     at: datetime = Field(default_factory=datetime.now)
     actor: str | None = None
-    source: Literal["user", "command", "template", "system"] = "user"
+    source: Literal["user", "command", "template", "system", "share_link"] = "user"
     text: str  # what the person typed or did
     changes: List[str] = Field(default_factory=list)  # what was applied, in plain words
 

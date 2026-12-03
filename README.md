@@ -91,6 +91,12 @@ Flow:
 3. `POST /events` with `template_id`, the chosen `date`, `guests`, `budget` (as written, e.g. `"15-20tr"`) and optional `sub_events` creates the plan. Every task and payment gets an absolute date; tasks or payments already due, a budget below per-guest costs, and an unreviewed template come back as `warnings`. A budget below the floor is refused with the same numbers and options (400) unless the request sets `"accept_low_budget": true`.
 4. `POST /events/{id}/shift-date` moves the event. Open tasks and unpaid payments move with it; done tasks and dates a person pinned stay put. The response lists the changes and the vendors to call.
 
+## Sharing, reminders and date changes
+
+- **Share links**: `POST /events/{id}/share-links` with a `label` ("Nha gai"), `role` (`viewer` reads; `helper` also claims open tasks and moves the tasks it claimed) and `include_money` (default off) returns a token once; only its SHA-256 is stored. People open `/s/{token}` with no account, claim a task with their own name (`POST /s/{token}/tasks/{task_id}/claim`) and mark it doing or done (`.../status`). A task owned by a named person or by another link cannot be claimed. Every change shows in the event's activity log as `share_link` with the link label and the name given. Links expire two weeks after the event unless `expires_on` says otherwise; `DELETE /events/{id}/share-links/{link_id}` revokes one. Unknown, revoked and expired links all answer 404.
+- **Reminders**: open tasks and unpaid deposits or balances are reminded 7, 3 and 1 days before their due date and on the day. `GET /events/{id}/reminders?today=` previews them, `GET /events/{id}/digest?owner=` lists overdue, today and the next 7 days for one person. `POST /reminders/run` (off unless `PLANZ_JOBS_API=1`) is for a scheduler: each reminder is sent once (an outbox table remembers it), and a failed send is kept with its error and retried on the next run. The only channel built is the log; email, push or Zalo need a sender with the same `send(item)` shape.
+- **Date change**: `POST /events/{id}/shift-date` with `"preview": true` lists what would move and the vendors to call, and saves nothing. With `expected_version`, the change is refused (409) if the event changed since the user looked.
+
 ## Command bar and questions
 
 One text box tracks the event. Writes are never saved until the user confirms them.
@@ -169,7 +175,7 @@ The live cases check invariants (three tables, totals that match their rows, the
 ```
 app.py                    # FastAPI entry point
 modules/
-  routers/                # chat_router (/chat, /report), trial_router, plan_router (templates, events), trace_router, models
+  routers/                # chat_router (/chat, /report), trial_router, plan_router (templates, events, reminders), share_router, trace_router, models
   services/
     graphs/               # event_suggestion, event_schedule, event_database agents
     tools/                # budget_category, dependency, task_description, weekly_reporter
@@ -179,6 +185,8 @@ modules/
     budget_fit.py         # budget floor from template prices, revise loop for over-budget schedules
     schedule_checks.py    # schedule checks, code-only fixes, revise loop for the rest
     intake.py             # /try: event type, detail states, next required detail, form check
+    share_links.py        # share links for people without an account, guest view
+    reminders.py          # D-7/D-3/D-1/D-0 reminders, digest, outbox, log sender
     trace_store.py        # one row per model step, checks, user outcomes, review labels
     state_store.py        # SQLite checkpointer, /try intake store and event store
     event_model.py        # event, sub-events, tasks, money lines, vendors, people
