@@ -1,0 +1,344 @@
+{
+  "id": "wedding_north",
+  "version": 1,
+  "name": "Dam cuoi (mien Bac)",
+  "event_type": "wedding",
+  "region": "north",
+  "reviewed": false,
+  "reviewed_by": null,
+  "sensitive": false,
+  "notes": [
+    "Draft, not yet reviewed by someone who knows the customs. Customs differ by region and family.",
+    "North: an hoi is usually 1-10 days before the wedding; the South often holds it on the same day.",
+    "The family chooses the date (often with a fortune teller or a date calculator). The app only converts dates."
+  ],
+  "sources": [
+    "https://voh.com.vn/song-dep/cac-le-trong-dam-cuoi-475255.html (order of rites, an hoi timing, odd trays)",
+    "https://vnexpress.net/an-cuoi-dat-do-4810963.html (2024-11-06: 5-7 million VND per 10-person table)",
+    "https://luatminhkhue.vn/tuoi-kim-lau-la-gi.aspx (Kim Lau custom in date choice)",
+    "https://paperlust.co/blog/?p=20862 (25-50% deposit, balance 30-60 days before; not Vietnam-specific)"
+  ],
+  "sub_events": [
+    {
+      "key": "dam_ngo",
+      "name": "Dam ngo",
+      "offset_days": -60,
+      "optional": true,
+      "default_on": true
+    },
+    {
+      "key": "an_hoi",
+      "name": "An hoi",
+      "offset_days": -7,
+      "optional": true,
+      "default_on": true
+    },
+    {
+      "key": "le_cuoi",
+      "name": "Le cuoi (xin dau, ruoc dau, le gia tien)",
+      "offset_days": 0
+    },
+    {
+      "key": "tiec_cuoi",
+      "name": "Tiec cuoi",
+      "offset_days": 0
+    },
+    {
+      "key": "lai_mat",
+      "name": "Lai mat",
+      "offset_days": 1,
+      "optional": true,
+      "default_on": true
+    }
+  ],
+  "tasks": [
+    {
+      "title": "Hai gia dinh chot ngay cuoi va ngay an hoi",
+      "sub_event": "tiec_cuoi",
+      "offset_days": -180,
+      "owner_role": "Bo me hai ben",
+      "notes": "The family decides the date; the app shows solar and lunar dates side by side."
+    },
+    {
+      "title": "Chot tong ngan sach va phan chia chi phi giua hai nha",
+      "sub_event": "tiec_cuoi",
+      "offset_days": -170,
+      "owner_role": "Co dau chu re"
+    },
+    {
+      "title": "Lap danh sach khach moi tung ben",
+      "sub_event": "tiec_cuoi",
+      "offset_days": -150,
+      "owner_role": "Co dau chu re"
+    },
+    {
+      "title": "Chon nha hang / trung tam tiec cuoi va dat coc",
+      "sub_event": "tiec_cuoi",
+      "offset_days": -150,
+      "owner_role": "Co dau chu re"
+    },
+    {
+      "title": "Chon va dat coc chup anh cuoi, quay phim",
+      "sub_event": "tiec_cuoi",
+      "offset_days": -150,
+      "owner_role": "Co dau chu re"
+    },
+    {
+      "title": "Dat trang diem, ao dai, vay cuoi, vest",
+      "sub_event": "tiec_cuoi",
+      "offset_days": -120,
+      "owner_role": "Co dau chu re"
+    },
+    {
+      "title": "Mua nhan cuoi",
+      "sub_event": "tiec_cuoi",
+      "offset_days": -90,
+      "owner_role": "Co dau chu re"
+    },
+    {
+      "title": "Dat MC va ban nhac",
+      "sub_event": "tiec_cuoi",
+      "offset_days": -90,
+      "owner_role": "Co dau chu re"
+    },
+    {
+      "title": "Dat xe cuoi",
+      "sub_event": "tiec_cuoi",
+      "offset_days": -60,
+      "owner_role": "Nha trai"
+    },
+    {
+      "title": "In thiep moi",
+      "sub_event": "tiec_cuoi",
+      "offset_days": -45,
+      "owner_role": "Co dau chu re"
+    },
+    {
+      "title": "Gui thiep moi",
+      "sub_event": "tiec_cuoi",
+      "offset_days": -30,
+      "owner_role": "Co dau chu re"
+    },
+    {
+      "title": "Chot so ban voi nha hang",
+      "sub_event": "tiec_cuoi",
+      "offset_days": -10,
+      "owner_role": "Co dau chu re"
+    },
+    {
+      "title": "Thanh toan phan con lai cho cac nha cung cap theo hop dong",
+      "sub_event": "tiec_cuoi",
+      "offset_days": -7,
+      "owner_role": "Co dau chu re"
+    },
+    {
+      "title": "Lap kich ban ngay cuoi va gio den cua tung nha cung cap",
+      "sub_event": "tiec_cuoi",
+      "offset_days": -7,
+      "owner_role": "Co dau chu re"
+    },
+    {
+      "title": "Chuan bi qua dam ngo, hen ngay voi nha gai",
+      "sub_event": "dam_ngo",
+      "offset_days": -7,
+      "owner_role": "Nha trai"
+    },
+    {
+      "title": "Gap mat hai gia dinh (dam ngo)",
+      "sub_event": "dam_ngo",
+      "offset_days": 0,
+      "owner_role": "Bo me hai ben"
+    },
+    {
+      "title": "Chot so mam qua an hoi (so le) va le vat",
+      "sub_event": "an_hoi",
+      "offset_days": -30,
+      "owner_role": "Nha trai",
+      "notes": "Number of trays and items varies by region and family; confirm with the elders."
+    },
+    {
+      "title": "Dat mam qua / trap an hoi",
+      "sub_event": "an_hoi",
+      "offset_days": -21,
+      "owner_role": "Nha trai"
+    },
+    {
+      "title": "Chon doi bung qua",
+      "sub_event": "an_hoi",
+      "offset_days": -14,
+      "owner_role": "Nha trai"
+    },
+    {
+      "title": "Le an hoi tai nha gai",
+      "sub_event": "an_hoi",
+      "offset_days": 0,
+      "owner_role": "Bo me hai ben"
+    },
+    {
+      "title": "Chuan bi ban tho gia tien",
+      "sub_event": "le_cuoi",
+      "offset_days": -1,
+      "owner_role": "Nha gai"
+    },
+    {
+      "title": "Le xin dau, ruoc dau, le gia tien",
+      "sub_event": "le_cuoi",
+      "offset_days": 0,
+      "owner_role": "Bo me hai ben"
+    },
+    {
+      "title": "Kiem tra nha cung cap den dung gio",
+      "sub_event": "tiec_cuoi",
+      "offset_days": 0,
+      "owner_role": "Nguoi dieu phoi"
+    },
+    {
+      "title": "Don khach, nhan va giu tien mung (nguoi tin cay)",
+      "sub_event": "tiec_cuoi",
+      "offset_days": 0,
+      "owner_role": "Nguoi than tin cay"
+    },
+    {
+      "title": "Co dau chu re ve tham nha gai (lai mat)",
+      "sub_event": "lai_mat",
+      "offset_days": 0,
+      "owner_role": "Co dau chu re"
+    },
+    {
+      "title": "Ghi so tien mung de dap le sau nay",
+      "sub_event": "tiec_cuoi",
+      "offset_days": 3,
+      "owner_role": "Co dau chu re"
+    },
+    {
+      "title": "Quyet toan, tra not cac khoan con lai",
+      "sub_event": "tiec_cuoi",
+      "offset_days": 7,
+      "owner_role": "Co dau chu re"
+    },
+    {
+      "title": "Nhan album anh va video",
+      "sub_event": "tiec_cuoi",
+      "offset_days": 30,
+      "owner_role": "Co dau chu re"
+    }
+  ],
+  "money": {
+    "note": "Default split of the budget left after per-guest costs. It is a starting point chosen by assumption, not market data; edit it.",
+    "deposit_note": "Deposit share and due dates are assumptions; follow each vendor's contract.",
+    "lines": [
+      {
+        "title": "Tiec cuoi (an uong)",
+        "category": "An uong",
+        "basis": "per_guest",
+        "sub_event": "tiec_cuoi",
+        "per_guest_low": 500000,
+        "per_guest_high": 700000,
+        "source": "VnExpress 2024-11-06: 5-7 million VND per 10-person table",
+        "deposit_share": 0.3,
+        "deposit_offset_days": -150,
+        "balance_offset_days": -7
+      },
+      {
+        "title": "Mam qua an hoi va le vat",
+        "category": "Le vat",
+        "basis": "share",
+        "sub_event": "an_hoi",
+        "share": 0.15,
+        "deposit_share": 0.3,
+        "deposit_offset_days": -21,
+        "balance_offset_days": -1
+      },
+      {
+        "title": "Chup anh cuoi va quay phim",
+        "category": "Chup anh",
+        "basis": "share",
+        "sub_event": "tiec_cuoi",
+        "share": 0.2,
+        "deposit_share": 0.3,
+        "deposit_offset_days": -150,
+        "balance_offset_days": -7
+      },
+      {
+        "title": "Trang diem, ao dai, vay cuoi",
+        "category": "Trang phuc",
+        "basis": "share",
+        "sub_event": "tiec_cuoi",
+        "share": 0.15,
+        "deposit_share": 0.3,
+        "deposit_offset_days": -120,
+        "balance_offset_days": -7
+      },
+      {
+        "title": "Nhan cuoi",
+        "category": "Trang suc",
+        "basis": "share",
+        "sub_event": "tiec_cuoi",
+        "share": 0.15,
+        "balance_offset_days": -90
+      },
+      {
+        "title": "MC va ban nhac",
+        "category": "Giai tri",
+        "basis": "share",
+        "sub_event": "tiec_cuoi",
+        "share": 0.1,
+        "deposit_share": 0.3,
+        "deposit_offset_days": -90,
+        "balance_offset_days": -7
+      },
+      {
+        "title": "Trang tri",
+        "category": "Trang tri",
+        "basis": "share",
+        "sub_event": "tiec_cuoi",
+        "share": 0.15,
+        "deposit_share": 0.3,
+        "deposit_offset_days": -90,
+        "balance_offset_days": -7
+      },
+      {
+        "title": "Thiep moi",
+        "category": "In an",
+        "basis": "share",
+        "sub_event": "tiec_cuoi",
+        "share": 0.03,
+        "balance_offset_days": -45
+      },
+      {
+        "title": "Xe cuoi",
+        "category": "Di chuyen",
+        "basis": "share",
+        "sub_event": "tiec_cuoi",
+        "share": 0.04,
+        "deposit_share": 0.3,
+        "deposit_offset_days": -60,
+        "balance_offset_days": 0
+      },
+      {
+        "title": "Du phong",
+        "category": "Du phong",
+        "basis": "share",
+        "share": 0.03
+      }
+    ]
+  },
+  "intake": {
+    "keywords": [
+      "dam cuoi",
+      "tiec cuoi",
+      "le cuoi",
+      "an hoi",
+      "dam hoi",
+      "wedding"
+    ],
+    "required": [
+      "deadline",
+      "guests",
+      "budget"
+    ],
+    "assumptions": [
+      "Dung mau mien Bac (dam ngo, an hoi, le cuoi, tiec cuoi, lai mat); doi neu to chuc theo phong tuc mien Nam."
+    ]
+  }
+}

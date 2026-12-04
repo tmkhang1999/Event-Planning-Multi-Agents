@@ -33,29 +33,29 @@ general_examples = [
       "input": "Who is working on this event | List the participants",
       "project_id": "X",
       "query": """
-        SELECT DISTINCT 
-            COUNT (*) AS total_event_members,
-            u.first_name, 
-            u.last_name
+        SELECT
+            u.first_name,
+            u.last_name,
+            COUNT(*) OVER () AS total_event_members
         FROM planz_users u
-        JOIN planz_tasks t ON u.id = t.assigned_to
-        WHERE t.project_id = 'X'
+        WHERE u.id IN (SELECT assigned_to FROM planz_tasks WHERE project_id = 'X' AND deleted = 0)
+        ORDER BY u.first_name
       """
     },
     {
       "input": "List participants working on the events and their roles | Check the member roles",
       "project_id": "X",
       "query": """
-        SELECT DISTINCT 
-            COUNT (*) AS total_event_members,
-            u.first_name, 
-            u.last_name, 
-            COALESCE(r.title, 'No Role Assigned') AS role
+        SELECT
+            u.first_name,
+            u.last_name,
+            COALESCE(r.title, 'No Role Assigned') AS role,
+            COUNT(*) OVER () AS total_event_members
         FROM planz_users u
-        JOIN planz_tasks t ON u.id = t.assigned_to
         LEFT JOIN planz_roles_in_project rp ON u.id = rp.user_id
         LEFT JOIN planz_roles r ON rp.role_id = r.id
-        WHERE t.project_id = 'X'
+        WHERE u.id IN (SELECT assigned_to FROM planz_tasks WHERE project_id = 'X' AND deleted = 0)
+        ORDER BY u.first_name
       """
     }
 ]

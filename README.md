@@ -21,6 +21,8 @@ In production, PlanZ handled hundreds of requests a day. After adding LangSmith 
 | Event Suggester | Classifies the request, extracts details (budget, guests, theme), and suggests what is missing | `/try` |
 | Event Planner | Writes tasks for before, during and after the event, with a timeline and budget | `/schedule` |
 | Event Database | Turns a question into SQL, runs it, and answers in plain words; asks back when the question is unclear | `/chat` |
+| Template planner | Builds a plan from a reviewed event-type template, with absolute dates, sub-events and payment dates; no LLM | `/templates`, `/dates/parse`, `/events` |
+| Command bar | Turns "da coc nha hang 10tr" into a change the user confirms, and answers questions about one event | `/events/{id}/commands`, `/events/{id}/ask` |
 | Utility tools | Budget categories, task dependencies, task descriptions, weekly reports | `/budget_category`, `/dependency`, `/description`, `/report` |
 
 ## Example outputs
@@ -33,7 +35,7 @@ In production, PlanZ handled hundreds of requests a day. After adding LangSmith 
 
 ## Quick start
 
-Requirements: Python 3.11+, an OpenAI API key, and a MySQL or MariaDB database.
+Requirements: Python 3.11+, an OpenAI API key (or a local model, see below), and a MySQL or MariaDB database.
 
 Create a `.env` file:
 
@@ -53,6 +55,65 @@ pip install -r requirements.txt
 python app.py
 ```
 
+### Local models
+
+Every chat model and embedding is built in `modules/services/llm.py`, so any OpenAI-compatible server can stand in for OpenAI. With [Ollama](https://ollama.com) (`gemma4:12b` needs about 8 GB of disk and 10 GB of RAM while loaded):
+
+```bash
+ollama pull gemma4:12b
+ollama pull bge-m3
+export PLANZ_LLM_BASE_URL=http://localhost:11434/v1
+export PLANZ_LLM_MODEL=gemma4:12b
+export PLANZ_LLM_REASONING_EFFORT=none
+```
+
+| Variable | What it does |
+|---|---|
+| `PLANZ_LLM_MODEL` | Replaces every agent's model name. |
+| `PLANZ_LLM_MODEL_FAST`, `_SQL`, `_MAIN` | A model for one role; unset roles use `PLANZ_LLM_MODEL`. `fast`: routing and extraction (chat classify, pick a tool, pick tables, command bar). `sql`: writing SQL when no fixed query fits. `main`: planning and Vietnamese writing (the default). |
+| `PLANZ_EMBED_MODEL` | Embedding model; default `bge-m3` on a local server, `text-embedding-3-large` on OpenAI. `PLANZ_EMBED_BASE_URL=openai` keeps OpenAI embeddings. |
+| `PLANZ_LLM_TIMEOUT` | Seconds before one call gives up; default 120 (OpenAI's own default is 600). |
+| `PLANZ_LLM_MAX_RETRIES` | Retries per call; default 1 (OpenAI's default is 2, so one call could take 3 x the timeout). |
+| `PLANZ_LLM_REASONING_EFFORT` | Sent as `reasoning_effort`. `none` turns thinking off; thinking models (qwen3.5) can otherwise generate for hours under a JSON schema. |
+| `PLANZ_LLM_STRUCTURED_METHOD` | `json_schema` (default on a local server), `function_calling` or `json_mode`. Many local models write tool calls as plain text. |
+| `PLANZ_LLM_API_KEY` | Only if the server checks one. |
+
+`GET /healthcheck` shows the provider and the model for each role.
+
+OpenAI models do not all take the same parameters, so `llm.py` adjusts them per model: `gpt-4o`/`gpt-4.1` get no `reasoning_effort`; `gpt-5-mini`/`-nano` get temperature 1 and effort `minimal`; `gpt-5.x` get your temperature and effort `none`; o-series get temperature 1 and effort `low`.
+
+**Local fallback.** With a fallback set, OpenAI stays the main model and a local one takes over when OpenAI cannot answer:
+
+```bash
+export PLANZ_LLM_FALLBACK_BASE_URL=http://localhost:11434/v1
+export PLANZ_LLM_FALLBACK_MODEL=gemma4:12b
+export PLANZ_EMBED_FALLBACK_MODEL=bge-m3
+```
+
+- A bad key, a missing model or no credit left (401, 403, 404, 429 `insufficient_quota`) switches every call to the fallback for `PLANZ_LLM_FALLBACK_MINUTES` (default 30), then OpenAI is tried again.
+- A timeout, a lost connection, a 5xx or a rate limit uses the fallback for that one call only.
+- A 400 is a bug in our request and is raised, not hidden.
+- Embeddings pick their provider on the first call and keep it, since vectors from two models cannot be compared.
+- The log and `/healthcheck` (`fallback.active`, `fallback.reason`) say when and why the fallback is on; the reason holds only the error class and code, never the message (it can contain part of the key).
+
+When a model call still fails, the API answers with a plain JSON error instead of a 500: `{"error": "model_timeout"}` (504), `model_unreachable` (503), `model_busy` (429) or `model_unavailable` (503). Model routes are plain `def`, so a slow model call runs in FastAPI's thread pool and does not freeze other requests.
+
+With Docker Compose, the `local-llm` profile adds an Ollama container and pulls the fallback models once (see the comments in `docker-compose.yml`; Docker on macOS has no GPU, so on a Mac run the Ollama app and point the fallback at `http://host.docker.internal:11434/v1`):
+
+```bash
+PLANZ_LLM_FALLBACK_BASE_URL=http://ollama:11434/v1 docker compose --profile local-llm up -d
+```
+
+Model choice, measured on the chat gold set (`tests/sql_gold.json`: 42 questions, each asked in English and Vietnamese, 84 runs; M3 Pro, 18 GB, December 2026):
+
+| Model | Basic (44) | Hard, a fixed query fits (22) | Hard, text-to-SQL only (18) | Total |
+|---|---|---|---|---|
+| `gemma4:12b` | 44 | 20 | 9 | **73 / 84** |
+| `qwen3.5:9b` | 44 | 21 | 4 | 69 / 84 |
+| `qwen2.5-coder:7b` | 44 | 20 | 3 | 67 / 84 |
+
+Embeddings were scored by how often a Vietnamese question picks the same three few-shot examples as its English twin: `bge-m3` 73%, `qwen3-embedding:0.6b` 62%, `nomic-embed-text` 6%; on OpenAI `text-embedding-3-large` 63%, `text-embedding-ada-002` 55%, `text-embedding-3-small` 50%. One model for every role is enough for now; the role variables are there for when a stronger SQL model appears. The text-to-SQL column has only 9 questions and one run per model, so treat differences of one or two as noise. The writing (`main`) role is not measured yet.
+
 Or with Docker:
 
 ```bash
@@ -60,7 +121,60 @@ docker build -t event-planning-multi-agents .
 docker run --env-file .env -p 8000:8000 event-planning-multi-agents
 ```
 
-`GET /healthcheck` confirms the service is up.
+`GET /healthcheck` confirms the service is up and lists each router. Routers load one by one, so if OpenAI or MySQL is unavailable the template planner (`/templates`, `/dates/*`, `/events`) still serves, and the health check reports `DEGRADED` with the reason for each router that did not load.
+
+Plans and `/try` details are saved per `conversation_id` in SQLite, so they survive a restart. The file is `app-data/state.sqlite` unless `PLANZ_STATE_DB` points elsewhere; with Docker, mount `app-data` as a volume (as in `docker-compose.yml`). If SQLite cannot open, the service logs an error and falls back to memory.
+
+## Reliability rules
+
+The LLM drafts; plain code checks anything that involves numbers or state.
+
+- **Amounts and durations** such as `15tr`, `1tr5`, `2.000.000d`, `800k`, `15-20tr`, `8 gio` and `1h30` are read by `utils/vn_parsing.py`. Totals are recomputed in code, and a cell that cannot be read is listed in `Notes` instead of failing the request.
+- **Budget**: the user's budget is never replaced. The model may add an estimate as advice, and `/schedule` returns a `Budget check` (planned total, difference, `within_budget` / `over_budget`) computed in code. A range budget is checked against its upper bound, and a rate with a count (`1tr5 moi mam, 5 mam`, `200k per guest, 80 guests`) is multiplied out; a rate with no count is reported as unreadable so the user gives the total.
+- **Schedule checks**: before the budget loop, code checks every generated schedule: empty tables, costs and efforts that are not numbers, deadlines that cannot be read or sit on the wrong side of the event, tasks already due (when the event date is known) and duplicate tasks. Code fixes what needs no judgement (exact duplicate rows, rows out of date order). The rest goes back to the model with the exact issues and the formats code can read, for up to `PLANZ_CHECK_ROUNDS` rounds (default 2, max 5); a round is kept only if it leaves fewer issues. Anything left is listed under `Schedule check` in the response. User edits are checked but not revised.
+- **Far under budget**: a plan that uses less than `PLANZ_UNDER_BUDGET_SHARE` of the budget (default 0.3) usually has tasks left at 0, not a frugal plan (gemma4 once planned 1,150 USD of a 15,000 USD offsite). `Budget check` keeps `within_budget` and adds `warning: far_under_budget`, the share used and the number of unpriced tasks. The model then gets one round, with the exact room left and the unpriced tasks, to price them; code keeps the round only if it raises the total, stays within budget, lowers no line and keeps every row (`Budget fit` status `priced_after_revision`). On that offsite the round gave 7,950 USD.
+- **Budget loop**: when a generated schedule is over budget, the model gets the exact overage and every costed line (largest first) and returns edits that may only lower or remove lines. Code applies them and re-totals; a round that does not lower the total is discarded. After `PLANZ_BUDGET_ROUNDS` rounds (default 2, max 5) a plan still over budget is left as is, and `Budget fit` lists the largest lines to consider cutting; nothing is cut automatically. Cuts of 70% or more on one line are flagged as possibly unrealistic. User edits are never revised.
+- **Fixed queries first** (`/chat`): the model picks one of nine fixed queries in `chat_tools.py` (budget summary, budget per category, over budget, expenses, task counts, task lists, milestones, event info, members) and fills a few fields (status, person, category, milestone); code matches names against this project's data, binds every value as a parameter and runs SQL written by hand. Code also checks the model's fields: a field the question never mentions is dropped (a name must appear in the question; `late` needs a word such as "late", "tre" or "qua han"; a final "khong" is a question, not a negation). If the question needs something the chosen query cannot do (a milestone filter on tasks, a name the project does not have), text-to-SQL answers instead. Plain "Minh" is a name; only "minh" with its accent, "toi" or "me" mean the user asking. `PLANZ_CHAT_TOOLS=off` turns this off for comparisons.
+- **SQL from the model** (`/chat`): when no fixed query fits, before a query reaches the database, code parses it with sqlglot and runs it only if it is one SELECT (CTEs allowed), reads only the configured `planz_*` tables, calls no function such as `SLEEP` or `LOAD_FILE`, and filters on this chat's project id (and no other; a filter inside an `OR` does not count). A `LIMIT 50` is added when the query has none. A query that fails a check or the database goes back to the model with the exact reason, up to 3 times; then the user gets a plain error. When a query runs but returns 0 rows, code checks the names it filters on (`first_name`, `last_name`, `title`): if a name does not exist in this project, the model gets the closest real values for one more try ("Lan" -> "Lan Anh"). Only this project's values are looked up. The project id must be a positive integer, and the lookups for names and budget titles use bound parameters. Tables without a `project_id` column (users, currency, settings) can still be joined across projects, so the MySQL user should also be read-only.
+- **Chat history**: `/chat` keeps the last 50 turns per `conversation_id` in the state DB (`chat_turns` table), so a restart keeps the conversation. Follow-ups ("only the late ones") are rewritten into full questions using the last 5 turns, as short plain text; the first turn skips that model call.
+- **Edits** are typed `update`, `insert` or `delete` operations on numbered rows. `insert` at `-1` appends a task. The header and Total rows are protected. Editing a conversation with no saved plan returns HTTP 409.
+- **Multi-turn intake**: `/try` merges each turn into the details from earlier turns of the same `conversation_id`.
+- **Intake decided in code**: the `/try` form (a `Command` line plus one question per detail) is unchanged, and the response adds an `intake` block computed in code. It names the matching template (keywords in each template's `intake` block; the longest match wins), each detail's state (`filled`, `missing`, `unreadable` with the reason, or `ambiguous` with the solar and lunar options), the required details still missing in order (`next_slot`), `ready`, the template's assumptions and the budget floor check. Required details come from the template (wedding: date, guests, budget) or default to date and guests. Guest counts given as tables ("30 mam") are not converted, since a table seats 6 to 10 people depending on the region. Code also checks the model's form and puts back any value the user gave that the model changed.
+- **Language**: the plan's language is decided in code (`detect_language` in `utils/vn_parsing.py`) from Vietnamese-only letters or common words, and stated to the model for the schedule and the summary. Without it, gemma4 wrote English plans for Vietnamese typed without accents (`dam cuoi`, `tat nien cong ty`). A place name alone (`wedding in Da Nang`) does not make a request Vietnamese; when there is no sign either way, the prompt's own "same language" rule applies. Edits are not told the language.
+- **Tone**: funerals, death anniversaries (dam gio) and similar topics are detected in code, with or without diacritics, and get a calm, respectful prompt instead of the default witty one.
+- **Dates**: `utils/lunar.py` converts between solar and Vietnamese lunar dates (UTC+7, leap months included) with no extra package. `/schedule` returns `Event date` and an absolute `Due dates` list; when the date text could be read two ways (`tam 15/1` without "am lich"), it returns both candidates and leaves the choice to the user. The app never picks a lucky day.
+
+## Template planner
+
+Templates in `templates/` hold the structure of an event type: sub-events, tasks with offsets from their sub-event, and money lines (per guest, a share of the budget, or a fixed amount) with deposit and balance dates. Three drafts ship today: `wedding_north` (dam ngo, an hoi, le cuoi, tiec cuoi, lai mat), `thoi_noi` and `tat_nien`. Each lists its sources and has `"reviewed": false` until someone who knows the customs signs it off; events built from a draft carry that warning. Template text is Vietnamese without diacritics. Money splits that are not from a source are marked as assumptions.
+
+Flow:
+
+1. `POST /dates/parse` with the user's words (`"ngay 14 thang 11 am lich"`) returns solar/lunar candidates; the user picks one. For a thoi noi, `POST /dates/thoi-noi` with the birth date lists the solar and lunar first birthday and the earlier dates some families use.
+2. `POST /budget/check` with `template_id`, `guests`, `budget` and optional `sub_events` compares the budget with a floor: the low end of each sourced per-guest price times guests, plus fixed amounts. Lines priced only as a share of the budget have no reference price and are listed as not covered, so the real minimum is higher. Below the floor it returns the shortfall and options: the most guests that fit, optional sub-events to drop, or the budget to reach.
+3. `POST /events` with `template_id`, the chosen `date`, `guests`, `budget` (as written, e.g. `"15-20tr"`) and optional `sub_events` creates the plan. Every task and payment gets an absolute date; tasks or payments already due, a budget below per-guest costs, and an unreviewed template come back as `warnings`. A budget below the floor is refused with the same numbers and options (400) unless the request sets `"accept_low_budget": true`.
+4. `POST /events/{id}/shift-date` moves the event. Open tasks and unpaid payments move with it; done tasks and dates a person pinned stay put. The response lists the changes and the vendors to call.
+
+## Sharing, reminders and date changes
+
+- **Share links**: `POST /events/{id}/share-links` with a `label` ("Nha gai"), `role` (`viewer` reads; `helper` also claims open tasks and moves the tasks it claimed) and `include_money` (default off) returns a token once; only its SHA-256 is stored. People open `/s/{token}` with no account, claim a task with their own name (`POST /s/{token}/tasks/{task_id}/claim`) and mark it doing or done (`.../status`). A task owned by a named person or by another link cannot be claimed. Every change shows in the event's activity log as `share_link` with the link label and the name given. Links expire two weeks after the event unless `expires_on` says otherwise; `DELETE /events/{id}/share-links/{link_id}` revokes one. Unknown, revoked and expired links all answer 404.
+- **Reminders**: open tasks and unpaid deposits or balances are reminded 7, 3 and 1 days before their due date and on the day. `GET /events/{id}/reminders?today=` previews them, `GET /events/{id}/digest?owner=` lists overdue, today and the next 7 days for one person. `POST /reminders/run` (off unless `PLANZ_JOBS_API=1`) is for a scheduler: each reminder is sent once (an outbox table remembers it), and a failed send is kept with its error and retried on the next run. The only channel built is the log; email, push or Zalo need a sender with the same `send(item)` shape.
+- **Date change**: `POST /events/{id}/shift-date` with `"preview": true` lists what would move and the vendors to call, and saves nothing. With `expected_version`, the change is refused (409) if the event changed since the user looked.
+
+## Command bar and questions
+
+One text box tracks the event. Writes are never saved until the user confirms them.
+
+- `POST /events/{id}/commands` with `{"text": "da coc nha hang 10tr"}` returns `proposed` (one option), `needs_choice` (several readings, e.g. `doi ngay sang 22/1` as solar or lunar, or two tasks that match), `not_understood`, or `answer` when the text is a question. Each option has a plain-words `preview` and a `proposal_id`.
+- `POST /events/{id}/proposals/{proposal_id}/confirm` applies it; `/reject` drops it. Confirming one option closes the other readings of the same text. A proposal made before the event changed is refused with HTTP 409, so nobody confirms against stale data.
+- `POST /events/{id}/ops` applies typed operations at once, for UI actions such as ticking a task. Operations: `set_task_status`, `assign_task`, `set_task_due`, `add_task`, `remove_task`, `record_payment`, `set_planned_amount`, `add_money_line`, `set_vendor`, `shift_event_date`. A batch is all or nothing, and every write bumps the event `version` and adds an `activity` entry.
+- `POST /events/{id}/ask` answers the frequent questions with typed queries in code: money left, spent, income and contributions, overdue items, what is due today / tomorrow / this week, payments due, progress, tasks of a person. "con bao nhieu?" with no subject gets both money and tasks rather than a guess; questions about several events are pointed to the workspace list.
+
+Rules in `modules/services/command_bar.py` handle the common updates (deposits, payments, contributions, quotes, done, assign, add, remove, date changes) in Vietnamese with or without diacritics, using a small synonym list ("nha hang" finds the catering line). The LLM is a fallback only for text the rules miss: it sees one event's ids, may only name ids that exist, and copies amounts and dates as text for the parsers in `utils/` to read. Every option is dry-run on a copy before it is offered. Without a working OpenAI key the rules and typed queries still work, and the fallback says it is unavailable.
+
+The text-to-SQL agent behind `/chat` still answers questions about PlanZ projects in MySQL; the command bar works on events created from templates.
+
+Events are stored as JSON documents in the same SQLite file as the conversation state (`GET /events/{id}`, `GET /workspaces/{id}/events`). Adding a template means adding a JSON file; a file that fails validation is skipped and logged, never served.
 
 ## Example requests
 
@@ -86,18 +200,68 @@ client.post("/budget_category", json={
 })
 ```
 
+```python
+# Build a schedule, then edit it in the same conversation
+client.post("/schedule", json={"conversation_id": "user123",
+                               "message": '{"purpose": "dam cuoi", "guests": "300", "budget": "350tr"}'})
+client.post("/schedule", json={"conversation_id": "user123",
+                               "message": '{"Additional information": "Bo dong in thiep, them thue MC 1tr5"}'})
+```
+
 Request formats for every endpoint are in `modules/routers/models.py`.
+
+## Traces and error analysis
+
+Every model step (chat resolve / classify / generate query / answer, plus each query run with its SQL checks; intake classify / extract / suggest, schedule budget advice / generate / check revise / budget revise / summary / edit, command bar, questions) writes one row to a `traces` table: workflow, step, model, a hash of the prompt, input, output, code checks (for example `deadlines_parse`, `within_budget`, `understood`), latency and errors. Command-bar traces also get the user's outcome: `confirmed`, `rejected`, `stale` or `failed`.
+
+The table lives in `PLANZ_TRACE_DB` (default: the state DB). `PLANZ_TRACES=off` stops recording; if SQLite cannot be opened, recording turns itself off and `/traces` says why. Traces contain user text and event data: keep the file private and do not commit it.
+
+Weekly loop (about 30 minutes):
+
+1. Set `PLANZ_TRACE_ADMIN=1` (the review API is off by default because it has no login yet).
+2. `GET /traces/sample?n=30&workflow=schedule` returns unreviewed traces at random; `GET /traces?outcome=rejected` lists what users turned down.
+3. For each one, `POST /traces/{id}/review` with a short `failure_type` (`"ok"` if nothing is wrong) and a note.
+4. `GET /traces/failure-types` counts the labels. Turn the top ones into `tests/failure_set.json` cases and, where possible, a code check, not a longer prompt.
+
+## Tests
+
+`tests/failure_set.json` collects inputs that broke or misled earlier versions: Vietnamese amounts, effort strings, solar and lunar dates (no year, leap month, day 30 in a 29-day month, ambiguous `15/1`), relative deadlines, command-bar updates and questions, edits, budget checks, mourning topics, and multi-turn intake. `tests/test_sql_agent.py` runs the chat agent against a small SQLite database. `tests/fake_planz.py` is a fake PlanZ database that runs the agent's MySQL through sqlglot; every few-shot example must pass the guard and run on it. `tests/sql_gold.json` holds 42 questions (22 basic, 20 hard), each in English and Vietnamese, with the rows a correct answer needs and the fixed query that should answer it (or none); offline, the reference queries and fixed queries are checked against them, and `PLANZ_LIVE_EVAL=1 pytest -m live tests/test_sql_gold.py` scores the real agent (`PLANZ_GOLD_LANG=en` or `vi` for one language). Add a case for every new bug.
+
+```bash
+pytest tests                                    # deterministic cases, no API key, under a second
+PLANZ_LIVE_EVAL=1 pytest -m live tests          # live cases against the real agents (OPENAI_API_KEY or a local model)
+```
+
+The live cases check invariants (three tables, totals that match their rows, the user's budget kept, one row fewer after a delete, details kept across turns), not exact wording. `PLANZ_EVAL_MODEL` picks the model (default `gpt-4o-mini`).
 
 ## Project structure
 
 ```
 app.py                    # FastAPI entry point
 modules/
-  routers/                # chat_router (/chat, /report), trial_router (other endpoints), models
+  routers/                # chat_router (/chat, /report), trial_router, plan_router (templates, events, reminders), share_router, trace_router, models
   services/
     graphs/               # event_suggestion, event_schedule, event_database agents
+                          #   event_database/chat_tools.py: fixed queries tried first; sql_guard.py: checks on model-written SQL;
+                          #   value_hints.py: names behind 0-row answers; memory.py: chat history
     tools/                # budget_category, dependency, task_description, weekly_reporter
     chain/                # summary chains
-    common/               # shared helpers, few-shot example merging
-utils/                    # config.yml and settings
+    common.py             # shared helpers, few-shot example merging
+    schedule_ops.py       # totals, typed edits, budget check and due dates, in plain code
+    budget_fit.py         # budget floor from template prices, revise loop for over-budget schedules
+    schedule_checks.py    # schedule checks, code-only fixes, revise loop for the rest
+    intake.py             # /try: event type, detail states, next required detail, form check
+    share_links.py        # share links for people without an account, guest view
+    reminders.py          # D-7/D-3/D-1/D-0 reminders, digest, outbox, log sender
+    trace_store.py        # one row per model step, checks, user outcomes, review labels
+    state_store.py        # SQLite checkpointer, /try intake store and event store
+    llm.py                # builds every chat model and embedding: OpenAI or a local OpenAI-compatible server
+    event_model.py        # event, sub-events, tasks, money lines, vendors, people
+    template_planner.py   # template loading, plan building, date shift, thoi noi date options
+    event_ops.py          # typed writes, validation and the activity log
+    command_bar.py        # text -> proposed ops (rules, then LLM fallback)
+    event_queries.py      # typed queries, scoped LLM fallback for other questions
+templates/                # event-type templates (JSON)
+utils/                    # config.yml, settings, vn_parsing, vn_dates, lunar
+tests/                    # failure set, deterministic tests, opt-in live eval
 ```

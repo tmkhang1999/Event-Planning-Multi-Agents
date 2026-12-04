@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse
 
 from modules.routers.models import ChatRequest, ReportRequest
+from modules.services import llm
 from modules.services.chain.base_chain import StreamingConversationChain
 
 chat_router = APIRouter()
@@ -9,7 +10,7 @@ base_chain = StreamingConversationChain()
 
 
 @chat_router.post("/chat")
-async def generate_chat_response(data: ChatRequest):
+def generate_chat_response(data: ChatRequest):  # plain def: a slow model call must not block other requests
     """Handles chat requests, generating responses based on the provided ChatRequest data."""
     print(f"Input: {data}")
     try:
@@ -21,7 +22,6 @@ async def generate_chat_response(data: ChatRequest):
         response_message = base_chain.generate_response(
             data.conversation_id, data.project_id, data.user_id, data.workspace_link, data.message
         ) if data.message else "What can I help you with today?"
-        print(f"Output: {response_message}")
 
         content = {
             "conversation_id": data.conversation_id,
@@ -31,12 +31,13 @@ async def generate_chat_response(data: ChatRequest):
         return JSONResponse(status_code=200, content=content)
 
     except Exception as e:
-        # Log the exception or handle it as required
-        raise HTTPException(status_code=500, detail=str(e))
+        if llm.model_error(e) or isinstance(e, HTTPException):
+            raise  # the app's handler answers model failures with 503/504 and a plain message
+        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {str(e).splitlines()[0][:200] if str(e) else ''}")
 
 
 @chat_router.post("/report")
-async def generate_report_response(data: ReportRequest):
+def generate_report_response(data: ReportRequest):
     """Handles report requests and provides a summary or report based on the ReportRequest data."""
     try:
         content = {
@@ -45,5 +46,6 @@ async def generate_report_response(data: ReportRequest):
         print(content)
         return JSONResponse(status_code=200, content=content)
     except Exception as e:
-        # Log the exception or handle it as required
-        raise HTTPException(status_code=500, detail=str(e))
+        if llm.model_error(e) or isinstance(e, HTTPException):
+            raise  # the app's handler answers model failures with 503/504 and a plain message
+        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {str(e).splitlines()[0][:200] if str(e) else ''}")

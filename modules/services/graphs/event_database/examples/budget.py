@@ -41,9 +41,9 @@ budget_examples = [
                   ELSE 0
               END AS remaining_percentage
           FROM
-              (SELECT project_id, SUM(budget) AS total_budget FROM planz_budgets WHERE project_id = 348) b
+              (SELECT project_id, SUM(budget) AS total_budget FROM planz_budgets WHERE project_id = X) b
           LEFT JOIN
-              (SELECT project_id, SUM(amount) AS total_expenses FROM planz_expenses WHERE project_id = 348) e
+              (SELECT project_id, SUM(amount) AS total_expenses FROM planz_expenses WHERE project_id = X) e
               ON b.project_id = e.project_id;
       """
     },
@@ -121,7 +121,7 @@ budget_examples = [
       """
     },
     {
-      "input": "Can you provide a breakdown of expenses by category?",
+      "input": "Can you provide a breakdown of expenses?",
       "project_id": "X",
       "query": """
       WITH totals AS (
@@ -196,7 +196,7 @@ budget_examples = [
                   ) AS currency_symbol
           )
           SELECT
-              RANK() OVER (ORDER BY be.total_spent DESC) AS ranking,
+              RANK() OVER (ORDER BY be.category_spent DESC) AS ranking,
               be.title,
               be.category_spent,
               c.currency_symbol

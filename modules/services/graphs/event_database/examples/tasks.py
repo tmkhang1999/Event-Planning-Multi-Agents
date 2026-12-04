@@ -24,7 +24,7 @@ task_examples = [
     },
     #############
     {
-      "input": "Show all tasks for the team | Check the task list of all participants",
+      "input": "Show all tasks of the team | Check the task list of all participants",
       "project_id": "X",
       "query": """
         SELECT
@@ -37,7 +37,7 @@ task_examples = [
       """
     },
     {
-        "input": "Show my tasks for me | Check the task list assigned to me",
+        "input": "Show all tasks of mine | Check the task list assigned to me",
         "project_id": "X",
         "query": """
             SELECT
@@ -110,7 +110,7 @@ task_examples = [
            ) OR FIND_IN_SET((
              SELECT id FROM planz_users WHERE first_name = 'James' AND last_name = 'Nguyen' LIMIT 1
            ), collaborators))
-           AND project_id = X AND AND status_id = 1
+           AND project_id = X AND status_id = 1
            AND deleted = 0 ORDER BY deadline ASC;
         """
     },
@@ -156,7 +156,7 @@ task_examples = [
            ) OR FIND_IN_SET((
              SELECT id FROM planz_users WHERE first_name = 'James' AND last_name = 'Nguyen' LIMIT 1
            ), collaborators))
-           AND project_id = X AND AND status_id = 2
+           AND project_id = X AND status_id = 2
            AND deleted = 0 ORDER BY deadline ASC;
         """
     },
@@ -202,7 +202,7 @@ task_examples = [
            ) OR FIND_IN_SET((
              SELECT id FROM planz_users WHERE first_name = 'James' AND last_name = 'Nguyen' LIMIT 1
            ), collaborators))
-           AND project_id = X AND AND status_id = 3
+           AND project_id = X AND status_id = 3
            AND deleted = 0 ORDER BY deadline ASC;
         """
     },
@@ -222,7 +222,7 @@ task_examples = [
     },
     #############
     {
-        "input": "How many tasks have missed deadlines? | Show late tasks",
+        "input": "How many tasks have missed deadlines? | Show late tasks of all participants",
         "project_id": "X",
         "query": """
             SELECT
@@ -234,6 +234,21 @@ task_examples = [
             AND (status_id IN (1, 2) OR (status_id = 3 AND status_changed_at > deadline))
             AND deleted = 0 ORDER BY deadline ASC;
           """
+    },
+    {
+        "input": "Show my late tasks | Check the late tasks assigned to me",
+        "project_id": "X",
+        "query": """
+         SELECT
+           COUNT(*) OVER () AS my_late_tasks,
+           title, deadline,
+           CONCAT('{workspace_link}', id) AS task_link
+         FROM planz_tasks
+         WHERE project_id = X AND deadline <= NOW()
+         AND (status_id IN (1, 2) OR (status_id = 3 AND status_changed_at > deadline))
+         AND (assigned_to = '{user_id}' OR FIND_IN_SET('{user_id}', collaborators))
+         AND deleted = 0 ORDER BY deadline ASC;
+       """
     },
     {
         "input": "Are there any overdue tasks that need immediate attention?",

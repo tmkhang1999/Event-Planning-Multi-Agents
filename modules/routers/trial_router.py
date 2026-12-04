@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 
 from modules.routers.models import TrialRequest, OneTimeRequest, ScheduleRequest
 from modules.services.chain.trial_chain import TrialConversationChain
+from modules.services.graphs.event_schedule.event_planner import PlanNotFoundError
 
 # Constants
 MAX_ATTEMPTS = 3
@@ -37,7 +38,7 @@ def parse_json_response(response: str) -> tuple[Dict[str, Any] | None, bool]:
         return None, False
 
 
-def handle_response(response: str, conversation_id: str) -> JSONResponse:
+def handle_response(response: str, conversation_id: str, intake: dict | None = None) -> JSONResponse:
     """
     Create a standardized JSON response.
 
@@ -54,22 +55,28 @@ def handle_response(response: str, conversation_id: str) -> JSONResponse:
         "message": None if success else response,
         "data": response_dict if success else None
     }
+    if intake is not None:
+        # Computed in code: event type, filled / missing / unreadable details, assumptions, budget floor.
+        content["intake"] = intake
     return JSONResponse(status_code=status.HTTP_200_OK, content=content)
 
 
+# Routes are plain def, not async def: FastAPI runs them in its thread pool, so a slow model call does not
+# stop other requests (or /healthcheck) while it waits.
 @trial_router.post("/try")
-async def generate_trial_response(data: TrialRequest) -> JSONResponse:
+def generate_trial_response(data: TrialRequest) -> JSONResponse:
     """Generate a trial response for the given message."""
     if data.conversation_id is None:
         logger.info("Generating new conversation ID")
         data.conversation_id = trial_chain.generate_id()
 
-    response = trial_chain.suggest_event(data.message)
-    return handle_response(response, data.conversation_id)
+    # Pass the id so details from earlier turns are merged instead of forgotten.
+    result = trial_chain.suggest_event_with_intake(data.message, data.conversation_id)
+    return handle_response(result["response"], data.conversation_id, result["intake"])
 
 
 @trial_router.post("/schedule")
-async def generate_schedule(data: TrialRequest) -> JSONResponse:
+def generate_schedule(data: TrialRequest) -> JSONResponse:
     """Generate a schedule based on event data."""
     if data.conversation_id is None:
         logger.info("Generating new conversation ID")
@@ -83,7 +90,10 @@ async def generate_schedule(data: TrialRequest) -> JSONResponse:
             detail="Failed to decode JSON message"
         )
 
-    response = trial_chain.generate_schedule(data.conversation_id, event_dict)
+    try:
+        response = trial_chain.generate_schedule(data.conversation_id, event_dict)
+    except PlanNotFoundError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     return JSONResponse(
         status_code=status.HTTP_200_OK,
         content={
@@ -94,7 +104,7 @@ async def generate_schedule(data: TrialRequest) -> JSONResponse:
 
 
 @trial_router.post("/description")
-async def generate_description(data: ScheduleRequest) -> JSONResponse:
+def generate_description(data: ScheduleRequest) -> JSONResponse:
     """
     Process description generation tasks for different event stages concurrently.
     """
@@ -140,7 +150,7 @@ async def generate_description(data: ScheduleRequest) -> JSONResponse:
 
 
 @trial_router.post("/dependency")
-async def generate_dependency(data: OneTimeRequest) -> JSONResponse:
+def generate_dependency(data: OneTimeRequest) -> JSONResponse:
     """Generate dependency relationships between tasks."""
     try:
         tasks = json.loads(data.message)
@@ -171,7 +181,7 @@ async def generate_dependency(data: OneTimeRequest) -> JSONResponse:
 
 
 @trial_router.post("/budget_category")
-async def generate_budget_category(data: OneTimeRequest) -> JSONResponse:
+def generate_budget_category(data: OneTimeRequest) -> JSONResponse:
     """Categorize tasks into budget categories."""
     try:
         tasks = json.loads(data.message)

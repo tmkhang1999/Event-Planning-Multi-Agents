@@ -1,9 +1,7 @@
-import operator
 from enum import Enum
-from typing import Annotated
 from typing import Any, List, Optional
 
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, field_validator
 from typing_extensions import TypedDict
 
 
@@ -33,7 +31,6 @@ class QuestionType(Enum):
 
 class ClassificationOutput(BaseModel):
     question_type: QuestionType
-    confidence: float = Field(description="Classification confidence between 0 and 1")
     requires_clarification: bool = Field(
         description="Indicates if the query is unclear and needs further clarification")
     suggested_clarification: str = Field(
@@ -41,7 +38,8 @@ class ClassificationOutput(BaseModel):
     answer: str = Field(
         description="A response to be used for non-project queries (e.g., greetings or capability inquiries). If not applicable, leave empty.")
 
-    @validator('question_type', pre=True)
+    @field_validator('question_type', mode='before')
+    @classmethod
     def normalize_question_type(cls, value):
         if isinstance(value, str):
             return value.lower()
@@ -55,6 +53,8 @@ class QueryResponse(BaseModel):
 
 
 class SQLState(TypedDict):
+    conversation_id: str
+    original_question: str
     current_question: str
     project_id: int
     user_id: int
@@ -70,6 +70,10 @@ class SQLState(TypedDict):
     requires_clarification: bool
     suggested_clarification: str
     question_type: Optional[QuestionType]
+    values_checked: bool
+    tool: Optional[str]
+    tool_note: Optional[str]
+    tool_matched: Optional[dict]
 
 
 class SchemaRelevance(BaseModel):

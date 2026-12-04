@@ -1,0 +1,211 @@
+{
+  "id": "tat_nien",
+  "version": 1,
+  "name": "Tiec tat nien cong ty",
+  "event_type": "tat_nien",
+  "region": null,
+  "reviewed": false,
+  "reviewed_by": null,
+  "sensitive": false,
+  "notes": [
+    "Draft, not yet reviewed. Order on the night usually: welcome, guests, awards, leader toast, games and lucky draw, closing.",
+    "For the cost to count as deductible, keep internal rules, invoices and non-cash payment for large amounts; check with the chief accountant."
+  ],
+  "sources": [
+    "https://www.brandsvietnam.com/congdong/topic/21164-Huong-dan-lap-ke-hoach-to-chuc-Tiec-Tat-Nien-cuoi-nam-hieu-qua-nhat-cho-doanh-nghiep",
+    "https://hoatieu.vn/tai-lieu/kich-ban-chuong-trinh-tat-nien-cuoi-nam-204478",
+    "https://thuvienphapluat.vn/ma-so-thue/phap-luat-thue/dieu-kien-de-chi-phi-lien-hoan-tat-nien-cong-ty-2026-duoc-tinh-vao-chi-phi-duoc-tru-thue-tndn-993125-220439.html"
+  ],
+  "sub_events": [
+    {
+      "key": "tiec",
+      "name": "Tiec tat nien",
+      "offset_days": 0
+    }
+  ],
+  "tasks": [
+    {
+      "title": "Chot ngay, dia diem du kien va chuong trinh",
+      "sub_event": "tiec",
+      "offset_days": -49,
+      "owner_role": "Truong ban to chuc"
+    },
+    {
+      "title": "Xin 3 bao gia moi hang muc (nha hang, am thanh anh sang, MC, in an, qua)",
+      "sub_event": "tiec",
+      "offset_days": -45,
+      "owner_role": "Hanh chinh"
+    },
+    {
+      "title": "Lap to trinh ngan sach",
+      "sub_event": "tiec",
+      "offset_days": -45,
+      "owner_role": "Truong ban to chuc"
+    },
+    {
+      "title": "Trinh duyet ngan sach",
+      "sub_event": "tiec",
+      "offset_days": -42,
+      "owner_role": "Truong ban to chuc",
+      "approver_role": "Giam doc"
+    },
+    {
+      "title": "Ky hop dong, dat coc bang chuyen khoan, yeu cau hoa don VAT",
+      "sub_event": "tiec",
+      "offset_days": -35,
+      "owner_role": "Ke toan"
+    },
+    {
+      "title": "Gui RSVP, hoi che do an dac biet",
+      "sub_event": "tiec",
+      "offset_days": -28,
+      "owner_role": "Nhan su"
+    },
+    {
+      "title": "Moi doi tac",
+      "sub_event": "tiec",
+      "offset_days": -28,
+      "owner_role": "Truong ban to chuc"
+    },
+    {
+      "title": "Chot danh sach khen thuong",
+      "sub_event": "tiec",
+      "offset_days": -21,
+      "owner_role": "Nhan su"
+    },
+    {
+      "title": "Chuan bi giai thuong boc tham",
+      "sub_event": "tiec",
+      "offset_days": -21,
+      "owner_role": "Hanh chinh"
+    },
+    {
+      "title": "Dang ky va tap tiet muc van nghe",
+      "sub_event": "tiec",
+      "offset_days": -14,
+      "owner_role": "Dai dien nhan vien"
+    },
+    {
+      "title": "Xep so do ban theo phong ban",
+      "sub_event": "tiec",
+      "offset_days": -7,
+      "owner_role": "Nhan su"
+    },
+    {
+      "title": "Chot kich ban chuong trinh va so ban voi nha hang",
+      "sub_event": "tiec",
+      "offset_days": -3,
+      "owner_role": "Truong ban to chuc"
+    },
+    {
+      "title": "Check-in khach",
+      "sub_event": "tiec",
+      "offset_days": 0,
+      "owner_role": "Nhan su"
+    },
+    {
+      "title": "Boc tham co nguoi chung kien, ky nhan giai thuong",
+      "sub_event": "tiec",
+      "offset_days": 0,
+      "owner_role": "Ke toan"
+    },
+    {
+      "title": "Thanh toan phan con lai",
+      "sub_event": "tiec",
+      "offset_days": 3,
+      "owner_role": "Ke toan"
+    },
+    {
+      "title": "Thu du hoa don VAT, doi chieu voi to trinh",
+      "sub_event": "tiec",
+      "offset_days": 7,
+      "owner_role": "Ke toan"
+    },
+    {
+      "title": "Quyet toan va bao cao giam doc",
+      "sub_event": "tiec",
+      "offset_days": 14,
+      "owner_role": "Truong ban to chuc"
+    }
+  ],
+  "money": {
+    "note": "Default split of the budget left after per-guest costs. It is a starting point chosen by assumption, not market data; edit it.",
+    "deposit_note": "Deposit share (30%) is an assumption; follow each contract.",
+    "lines": [
+      {
+        "title": "Nha hang / tiec",
+        "category": "An uong",
+        "basis": "share",
+        "sub_event": "tiec",
+        "share": 0.6,
+        "deposit_share": 0.3,
+        "deposit_offset_days": -35,
+        "balance_offset_days": 3
+      },
+      {
+        "title": "Am thanh, anh sang, san khau",
+        "category": "Ky thuat",
+        "basis": "share",
+        "sub_event": "tiec",
+        "share": 0.1,
+        "deposit_share": 0.3,
+        "deposit_offset_days": -35,
+        "balance_offset_days": 3
+      },
+      {
+        "title": "MC va van nghe",
+        "category": "Giai tri",
+        "basis": "share",
+        "sub_event": "tiec",
+        "share": 0.05,
+        "balance_offset_days": 3
+      },
+      {
+        "title": "Trang tri, backdrop",
+        "category": "Trang tri",
+        "basis": "share",
+        "sub_event": "tiec",
+        "share": 0.05,
+        "balance_offset_days": 3
+      },
+      {
+        "title": "Qua tang va giai thuong",
+        "category": "Qua tang",
+        "basis": "share",
+        "sub_event": "tiec",
+        "share": 0.12,
+        "balance_offset_days": -7
+      },
+      {
+        "title": "In an",
+        "category": "In an",
+        "basis": "share",
+        "sub_event": "tiec",
+        "share": 0.03,
+        "balance_offset_days": -7
+      },
+      {
+        "title": "Du phong",
+        "category": "Du phong",
+        "basis": "share",
+        "share": 0.05
+      }
+    ]
+  },
+  "intake": {
+    "keywords": [
+      "tat nien",
+      "tiec cuoi nam",
+      "year end party",
+      "year-end party"
+    ],
+    "required": [
+      "deadline",
+      "guests",
+      "budget"
+    ],
+    "assumptions": [
+      "Mot buoi tiec cuoi nam; them hoat dong khac neu can."
+    ]
+  }
+}
