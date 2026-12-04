@@ -287,13 +287,14 @@ class ScriptedLLM:
     """Answers each structured-output schema with a scripted result, in order."""
 
     def __init__(self, answers):
-        self.answers, self.calls = answers, []
+        self.answers, self.calls, self.prompts = answers, [], {}
 
     def with_structured_output(self, schema, **kw):
         from langchain_core.runnables import RunnableLambda
 
-        def run(_):
+        def run(prompt):
             self.calls.append(schema.__name__)
+            self.prompts.setdefault(schema.__name__, []).append(str(prompt))
             return self.answers[schema.__name__].pop(0)
         return RunnableLambda(run)
 
@@ -358,3 +359,30 @@ def test_schedule_graph_leaves_traces(planner):
     gen = {c["name"]: c["passed"] for c in traces["generate"]["checks"]}
     # after_event_day is empty; everything else passes; the budget is over.
     assert gen == {**{c: c != "empty_table" for c in CHECKS}, "within_budget": False}
+
+
+def test_schedule_and_summary_are_told_the_language(planner):
+    from modules.services.schedule_checks import ScheduleFix, ScheduleFixEdit
+    from conftest import import_graph_module
+    m = import_graph_module("modules.services.graphs.event_schedule.models")
+    planner.llm = ScriptedLLM({
+        "EventBudget": [m.EventBudget(new_budget=None, original_budget="40tr", currency="VND")],
+        "ScheduleTables": [m.ScheduleTables(**_tables())],
+        "ScheduleFix": [ScheduleFix(edits=[ScheduleFixEdit(
+            operation="insert", table="after_event_day", row_index=-1,
+            new_values=["Tra do thue", "1", "1 ngay sau", "0"], reason="empty table")])],
+        "BudgetRevision": [],
+        "EventSummary": [m.EventSummary(category="Corporate", command="ok")],
+    })
+    planner.execute_workflow("lang", {"purpose": "tat nien cong ty", "guests": "40", "budget": "40tr"})
+    assert "in Vietnamese" in planner.llm.prompts["ScheduleTables"][0]
+    assert "in Vietnamese" in planner.llm.prompts["EventSummary"][0]
+    # No sign either way: no line is added and the prompt's own "same language" rule applies.
+    planner.llm.answers = {"EventBudget": [m.EventBudget(new_budget=None, original_budget="40tr", currency="VND")],
+                           "ScheduleTables": [m.ScheduleTables(**_tables())],
+                           "ScheduleFix": [ScheduleFix(edits=[ScheduleFixEdit(
+                               operation="insert", table="after_event_day", row_index=-1,
+                               new_values=["x", "1", "1 day after", "0"], reason="empty table")])],
+                           "EventSummary": [m.EventSummary(category="Social", command="ok")]}
+    planner.execute_workflow("lang2", {"guests": "40", "budget": "40tr"})
+    assert "Write every task name" not in planner.llm.prompts["ScheduleTables"][1]

@@ -20,6 +20,7 @@ from .examples import event_schedule_examples
 from .models import ScheduleUpdateList, EventBudget, EventSummary, ScheduleTables, ScheduleState
 from .prompt import UPDATE_PROMPT, BUDGET_RECOMMENDATION_PROMPT, EVENT_SUMMARY_PROMPT, SCHEDULE_GENERATION_PROMPT
 from modules.services.llm import chat_model, embeddings
+from utils.vn_parsing import detect_language, language_instruction
 
 EVENT_SCHEDULE_PROMPT_TEMPLATE = create_few_shot_prompt_template(
     create_example_selector(event_schedule_examples, embeddings, FAISS, 1, ["input"]),
@@ -189,6 +190,9 @@ class EventPlanner:
         if date_info["date"]:
             c = date_info["candidates"][0]
             input_prompt += f"\nEvent date: {c['solar']} ({c['weekday']}, lunar {c['lunar']})"
+        lang_line = language_instruction(detect_language(state["event_details"]))
+        if lang_line:
+            input_prompt += f"\n{lang_line}"
         with traced("schedule", "generate", {"input": input_prompt}, subject_id=state.get("conversation_id"),
                     model=model_name(self.llm), prompt=SCHEDULE_GENERATION_PROMPT) as span:
             schedules = dict(schedule_node.invoke({"input": input_prompt,
@@ -262,6 +266,9 @@ class EventPlanner:
                         f"User budget: {state.get('original_budget')}\n"
                         f"Planned total: {check.get('planned_total')} ({check.get('note')})\n"
                         f"Suggested budget (advice only): {state.get('new_budget')}")
+        lang_line = language_instruction(detect_language(state["event_details"]))
+        if lang_line:
+            input_prompt += f"\n{lang_line}"
         event_analysis_node = prompt | self.llm.with_structured_output(EventSummary)
         with traced("schedule", "summary", {"input": input_prompt}, subject_id=state.get("conversation_id"),
                     model=model_name(self.llm), prompt=EVENT_SUMMARY_PROMPT) as span:

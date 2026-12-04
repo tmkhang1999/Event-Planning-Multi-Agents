@@ -242,3 +242,49 @@ def format_amount(value: float) -> str:
 def is_sensitive_topic(text) -> bool:
     """True for mourning or memorial topics (funeral, death anniversary), with or without diacritics."""
     return bool(_SENSITIVE_RE.search(normalize_text(text)))
+
+
+# Letters and marks only Vietnamese uses (French shares e-acute, a-grave, circumflex, so those prove nothing):
+# d-stroke, a-breve, o-horn, u-horn, hook above, dot below, tilde over a vowel.
+_VI_LETTERS = re.compile("[đĐăĂơƠưƯ]|[aeiouy][̣̉̃]", re.I)
+# Common words in event requests, after normalize_text. Place names (Da Nang, Ha Noi) are left out on purpose:
+# "wedding in Da Nang" is English.
+_VI_WORDS = frozenset("""dam cuoi gio tat nien sinh nhat khach nguoi mam cong ty tiec hoi nghi ong ba noi ngoai
+thang ngay tuan truoc sau moi cho va cua trieu nghin ram nha hang gia dinh be con chau hop lop truong ky niem
+khai mung tho thoi noi dau xuan to chuc le hoi tan gia dam hoi an uong khoang tam""".split())
+_EN_WORDS = frozenset("""the for and of with in at on to a party wedding guests guest people person company days
+day birthday student students association offsite meeting conference dinner lunch team family friends event
+celebration anniversary reunion launch about around budget""".split())
+
+
+def detect_language(details) -> str | None:
+    """'vi' or 'en' for what the user typed (a dict of form fields or a string); None when it gives no sign.
+
+    The prompt alone ("reply in the user's language") fails on Vietnamese typed without accents with a local
+    model, so the language is decided here and stated to the model.
+    """
+    values = details.values() if isinstance(details, dict) else [details]
+    text = " ".join(str(v) for v in values if isinstance(v, str))
+    if not text.strip():
+        return None
+    if _VI_LETTERS.search(unicodedata.normalize("NFD", text)):
+        return "vi"
+    words = re.findall(r"[a-z]+", normalize_text(text))
+    vi = sum(w in _VI_WORDS for w in words)
+    en = sum(w in _EN_WORDS for w in words)
+    if vi > en:
+        return "vi"
+    if en > vi:
+        return "en"
+    logger.debug("detect_language: no clear sign in %r (vi=%d, en=%d)", text, vi, en)
+    return None
+
+
+def language_instruction(lang) -> str:
+    """One line for a prompt; empty when the language is unknown, so the prompt's own rule applies."""
+    if lang == "vi":
+        return ("Write every task name, deadline and summary in Vietnamese with full diacritics: "
+                "the user wrote in Vietnamese, even if without accents.")
+    if lang == "en":
+        return "Write every task name, deadline and summary in English: the user wrote in English."
+    return ""
