@@ -386,3 +386,95 @@ def test_schedule_and_summary_are_told_the_language(planner):
                            "EventSummary": [m.EventSummary(category="Social", command="ok")]}
     planner.execute_workflow("lang2", {"guests": "40", "budget": "40tr"})
     assert "Write every task name" not in planner.llm.prompts["ScheduleTables"][1]
+
+
+# ---------- far under budget ----------
+# gemma4 planned 1,150 USD of a 15,000 USD offsite, most tasks at 0, and it passed as within_budget.
+
+def _with_unpriced():
+    t = _tables()
+    t["before_event_day"].insert(3, ["Trang tri", "6", "2 tuan truoc", "0"])
+    return t
+
+
+def test_far_under_budget_is_flagged_without_changing_the_status():
+    from modules.services.schedule_ops import budget_check
+    check = budget_check("200tr", _with_unpriced())  # 35tr of 200tr = 18%
+    assert check["status"] == "within_budget"  # callers that read status keep working
+    assert check["warning"] == "far_under_budget" and check["used_pct"] == 18 and check["unpriced_tasks"] == 1
+    assert "18%" in check["note"] and check["note"].isascii()
+    assert budget_check("100tr", _tables())["warning"] is None  # 35% is a lean plan, not a missing one
+    assert budget_check("30tr", _tables())["warning"] is None  # over budget has its own loop
+
+
+def test_threshold_comes_from_env(monkeypatch):
+    from modules.services.schedule_ops import budget_check
+    monkeypatch.setenv("PLANZ_UNDER_BUDGET_SHARE", "0.5")
+    assert budget_check("100tr", _tables())["warning"] == "far_under_budget"
+    monkeypatch.setenv("PLANZ_UNDER_BUDGET_SHARE", "abc")
+    assert budget_check("100tr", _tables())["warning"] is None  # bad value: default 0.3, logged
+
+
+def _price_decor(amount):
+    return [{"operation": "update", "table": "before_event_day", "row_index": 3,
+             "new_values": ["Trang tri", "6", "2 tuan truoc", amount]}]
+
+
+def test_one_pricing_round_fills_unpriced_tasks():
+    pricer = Reviser(_price_decor("40000000"))
+    tables, report = fit_schedule_to_budget(_with_unpriced(), "200tr", Reviser(), price_missing=pricer)
+    assert len(pricer.seen) == 1
+    fb = pricer.seen[0]
+    assert fb["limit"] == 200_000_000 and fb["total"] == 35_000_000 and fb["room"] == 165_000_000
+    assert [r["task"] for r in fb["unpriced"]] == ["Trang tri"]
+    assert report["status"] == "priced_after_revision" and plan_total(tables) == 75_000_000
+    assert report["changes"] == [{"table": "before_event_day", "task": "Trang tri", "old": 0, "new": 40_000_000}]
+    assert report["budget_check"]["status"] == "within_budget"
+
+
+@pytest.mark.parametrize("edits,why", [
+    (_price_decor("190000000"), "over"),  # pushes the plan over budget
+    ([{"operation": "update", "table": "before_event_day", "row_index": 1,
+       "new_values": ["Thue dia diem", "8", "4 tuan truoc", "1000000"]}], "lowered"),  # pricing may only raise
+    ([], "no change"),
+])
+def test_a_bad_pricing_round_is_discarded(edits, why):
+    tables, report = fit_schedule_to_budget(_with_unpriced(), "200tr", Reviser(), price_missing=Reviser(edits))
+    assert plan_total(tables) == 35_000_000, why
+    assert report["status"] == "within_budget" and report["budget_check"]["warning"] == "far_under_budget"
+    assert report["rounds"][0]["accepted"] is False and report["problems"]
+
+
+def test_pricing_failure_keeps_the_plan():
+    tables, report = fit_schedule_to_budget(_with_unpriced(), "200tr", Reviser(),
+                                            price_missing=Reviser(RuntimeError("timeout")))
+    assert plan_total(tables) == 35_000_000 and "timeout" in report["problems"][0]
+
+
+def test_without_a_pricer_the_warning_is_still_reported():
+    _, report = fit_schedule_to_budget(_with_unpriced(), "200tr", Reviser())
+    assert report["status"] == "within_budget" and report["rounds"] == []
+    assert report["budget_check"]["warning"] == "far_under_budget" and "18%" in report["message"]
+
+
+def test_schedule_graph_prices_a_plan_far_under_budget(planner):
+    from modules.services.budget_fit import BudgetPricing, PricingEdit
+    from modules.services.schedule_checks import ScheduleFix, ScheduleFixEdit
+    from conftest import import_graph_module
+    m = import_graph_module("modules.services.graphs.event_schedule.models")
+    planner.llm = ScriptedLLM({
+        "EventBudget": [m.EventBudget(new_budget=None, original_budget="200tr", currency="VND")],
+        "ScheduleTables": [m.ScheduleTables(**_tables())],
+        "ScheduleFix": [ScheduleFix(edits=[ScheduleFixEdit(
+            operation="insert", table="after_event_day", row_index=-1,
+            new_values=["Tra do thue", "1", "1 ngay sau", "0"], reason="empty table")])],
+        "BudgetPricing": [BudgetPricing(edits=[PricingEdit(
+            table="on_event_day", row_index=1, new_values=["MC", "2", "", "15000000"], reason="gia MC")])],
+        "EventSummary": [m.EventSummary(category="Social", command="ok")],
+    })
+    out = planner.execute_workflow("under", {"purpose": "tiec", "budget": "200tr"})
+    assert planner.llm.calls == ["EventBudget", "ScheduleTables", "ScheduleFix", "BudgetPricing", "EventSummary"]
+    assert out["Budget fit"]["status"] == "priced_after_revision"
+    assert out["On the event day"][1][3] == "15000000"
+    assert out["Budget check"]["warning"] == "far_under_budget"  # 45tr of 200tr: still flagged, and said so
+    assert any("22%" in n for n in out["Notes"])

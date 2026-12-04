@@ -9,7 +9,7 @@ from langchain_core.prompts import PromptTemplate
 from langgraph.graph import StateGraph, END, START
 from langgraph.graph.state import CompiledStateGraph
 
-from modules.services.budget_fit import fit_schedule_to_budget, llm_reviser
+from modules.services.budget_fit import fit_schedule_to_budget, llm_pricer, llm_reviser
 from modules.services.common import create_few_shot_prompt_template, create_example_selector
 from modules.services.schedule_checks import CHECKS, fix_schedule, llm_fix_reviser, run_checks
 from modules.services.schedule_ops import TABLE_NAMES, apply_updates, recompute_totals, budget_check, find_budget_text, \
@@ -235,10 +235,12 @@ class EventPlanner:
         return state
 
     def fit_budget(self, state: ScheduleState) -> ScheduleState:
-        """Over budget: send the exact overage back to the model for a few rounds; totals stay in code."""
+        """Over budget: send the exact overage back to the model for a few rounds. Far under budget: one round
+        to price tasks left at 0. Totals stay in code."""
         tables, report = fit_schedule_to_budget({name: state[name] for name in TABLE_NAMES},
                                                 find_budget_text(state["event_details"]), llm_reviser(self.llm),
-                                                trace_subject=state.get("conversation_id"))
+                                                trace_subject=state.get("conversation_id"),
+                                                price_missing=llm_pricer(self.llm))
         for name in TABLE_NAMES:
             state[name] = tables[name]
         state["budget_check"] = report["budget_check"]
@@ -251,7 +253,8 @@ class EventPlanner:
                 check.update(status="issues_left", issues=issues,
                              message=f"{len(issues)} issue(s) appeared after the budget changes.")
                 state["schedule_check"] = check
-        if report["status"] in ("within_after_revision", "over_after_revision"):
+        if report["status"] in ("within_after_revision", "over_after_revision", "priced_after_revision") or \
+                report["budget_check"].get("warning"):
             state["edit_problems"] = (state.get("edit_problems") or []) + [report["message"]] + report["problems"]
         return state
 

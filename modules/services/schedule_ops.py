@@ -4,6 +4,7 @@ Kept free of LLM and network imports so tests can run them directly. A table is 
 row 0 is the header, the last row is "Total", and each row is [task, effort, deadline, cost].
 """
 import logging
+import os
 from datetime import date
 
 from utils.vn_dates import parse_event_dates, parse_relative_offset, due_date
@@ -16,6 +17,8 @@ DEFAULT_HEADER = ["Stages", "Effort (hours)", "Duration", "Cost"]
 EFFORT_COL, DEADLINE_COL, COST_COL = 1, 2, 3
 _DATE_KEYS = ("deadline", "date", "event date", "ngay", "ngay to chuc", "thoi gian")
 _TOTAL_LABELS = {"total", "totals", "tong", "tong cong"}
+# Below this share of the budget a plan is flagged: it usually means tasks were left at 0, not a frugal plan.
+DEFAULT_UNDER_BUDGET_SHARE = 0.3
 
 
 def _is_total_row(row) -> bool:
@@ -149,6 +152,31 @@ def find_budget_text(event_details) -> str | None:
     return None
 
 
+def unpriced_tasks(tables: dict) -> list[dict]:
+    """Task rows whose cost is 0, blank or unreadable."""
+    out = []
+    for name in TABLE_NAMES:
+        table, _ = recompute_totals(tables.get(name))
+        for i, row in enumerate(table[1:-1], start=1):
+            if not parse_vnd_amount(row[COST_COL]):
+                out.append({"table": name, "row_index": i, "task": row[0]})
+    return out
+
+
+def under_budget_share() -> float:
+    raw = os.getenv("PLANZ_UNDER_BUDGET_SHARE")
+    if not raw:
+        return DEFAULT_UNDER_BUDGET_SHARE
+    try:
+        value = float(raw)
+        if 0 <= value < 1:
+            return value
+    except ValueError:
+        pass
+    logger.error("PLANZ_UNDER_BUDGET_SHARE=%r is not a number in [0, 1); using %s", raw, DEFAULT_UNDER_BUDGET_SHARE)
+    return DEFAULT_UNDER_BUDGET_SHARE
+
+
 def budget_check(budget_text, tables: dict) -> dict:
     """Compare the planned total with the user's budget, in code.
 
@@ -162,6 +190,7 @@ def budget_check(budget_text, tables: dict) -> dict:
         "difference": None,
         "status": "no_budget",
         "note": "No budget given, so nothing to check against.",
+        "warning": None,
     }
     if not budget_text:
         return result
@@ -178,6 +207,14 @@ def budget_check(budget_text, tables: dict) -> dict:
     if diff >= 0:
         result["status"] = "within_budget"
         result["note"] = f"Planned total is within the budget, {format_amount(diff)} left."
+        used = planned / limit if limit else 1.0
+        if used < under_budget_share():
+            # Status stays within_budget so callers keep working; the warning says the plan looks unfinished.
+            unpriced = len(unpriced_tasks(tables))
+            result.update(warning="far_under_budget", used_pct=round(used * 100), unpriced_tasks=unpriced)
+            result["note"] += (f" It uses only {round(used * 100)}% of the budget"
+                               + (f" and {unpriced} task(s) have no cost" if unpriced else "")
+                               + "; check that every task is priced.")
     else:
         result["status"] = "over_budget"
         result["note"] = f"Planned total is over the budget by {format_amount(-diff)}. Cut or reprice tasks."

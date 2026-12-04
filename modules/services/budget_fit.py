@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 
 from modules.services.event_ops import vnd
 from modules.services.schedule_ops import (COST_COL, TABLE_NAMES, apply_updates, budget_check, plan_total,
-                                           recompute_totals)
+                                           recompute_totals, unpriced_tasks)
 from modules.services.template_planner import chosen_sub_events, get_template
 from modules.services.trace_store import model_name, traced
 from utils.vn_parsing import parse_vnd_amount, parse_budget_range
@@ -176,12 +176,59 @@ def rounds_from_env() -> int:
         return DEFAULT_ROUNDS
 
 
+def pricing_feedback(tables: dict, limit: float) -> dict:
+    """What the pricer is told: exact limit, total, room left and the tasks with no cost."""
+    tables = _shaped(tables)
+    total = plan_total(tables)
+    return {"limit": limit, "total": total, "room": max(limit - total, 0), "unpriced": unpriced_tasks(tables),
+            "rows": budget_feedback(tables, limit)["rows"]}
+
+
+def _row_costs(tables: dict) -> dict:
+    return {(name, i): parse_vnd_amount(row[COST_COL]) or 0.0
+            for name in TABLE_NAMES for i, row in enumerate(tables[name][1:-1], start=1)}
+
+
+def _price_round(tables: dict, limit: float, price: Callable[[dict, dict], list], report: dict,
+                 trace_subject: str | None) -> dict:
+    """One round for a plan far under budget. Kept only if it raises the total, stays within the limit,
+    lowers no line and keeps every row; otherwise the plan is returned unchanged with the reason."""
+    feedback = pricing_feedback(tables, limit)
+    try:
+        with traced("schedule", "budget_price", feedback, subject_id=trace_subject,
+                    model=getattr(price, "model", None), prompt=getattr(price, "prompt", None)) as span:
+            updates = price(copy.deepcopy(tables), feedback) or []
+            bad_ops = [u for u in updates if (u.get("operation") if isinstance(u, dict) else None) != "update"]
+            new_tables, problems = apply_updates(tables, [u for u in updates if u not in bad_ops])
+            before, after = _row_costs(tables), _row_costs(new_tables)
+            new_total = plan_total(new_tables)
+            why = ("it changed rows other than by updating them" if bad_ops or before.keys() != after.keys()
+                   else "it lowered a line" if any(after[k] < before[k] for k in before)
+                   else f"it went over the budget ({vnd(new_total)} > {vnd(limit)})" if new_total > limit
+                   else "it did not raise the total" if new_total <= feedback["total"] else None)
+            span.output = {"edits": updates, "problems": problems, "total_after": new_total}
+            span.check("raised_total_within_budget", why is None)
+    except Exception as e:
+        logger.error("Budget pricing round failed: %s", e)
+        report["problems"].append(f"pricing: model failed ({type(e).__name__}: {e}); plan kept as is")
+        return tables
+    report["rounds"].append({"round": 1, "kind": "price", "total_before": feedback["total"], "total_after": new_total,
+                             "edits": len(updates), "accepted": why is None, "problems": problems,
+                             "trace_id": span.id})
+    if why:
+        report["problems"].append(f"pricing round discarded: {why}")
+        return tables
+    return new_tables
+
+
 def fit_schedule_to_budget(tables: dict, budget_text: str | None, revise: Callable[[dict, dict], list],
-                           max_rounds: int | None = None, trace_subject: str | None = None) -> tuple[dict, dict]:
+                           max_rounds: int | None = None, trace_subject: str | None = None,
+                           price_missing: Callable[[dict, dict], list] | None = None) -> tuple[dict, dict]:
     """Ask the reviser to bring an over-budget schedule within budget; every total is computed here.
 
     revise(tables, feedback) returns typed edits (see schedule_ops.apply_updates). A round is kept only
-    if it lowers the total. Returns (tables, report).
+    if it lowers the total. A plan far under budget (budget_check warning) gets one round from
+    price_missing, if given, to price the tasks left at 0. Returns (tables, report).
     """
     max_rounds = rounds_from_env() if max_rounds is None else max_rounds
     original = _shaped(tables)
@@ -189,6 +236,16 @@ def fit_schedule_to_budget(tables: dict, budget_text: str | None, revise: Callab
     check = budget_check(budget_text, tables)
     report = {"status": check["status"], "rounds": [], "changes": [], "price_warnings": [], "suggestions": [],
               "problems": [], "budget_check": check, "message": check["note"]}
+    if check.get("warning") == "far_under_budget" and price_missing is not None:
+        priced = _price_round(tables, parse_budget_range(budget_text)[1], price_missing, report, trace_subject)
+        if priced is not tables:
+            report["changes"] = _changes(original, priced)
+            check = budget_check(budget_text, priced)
+            report.update(status="priced_after_revision", budget_check=check,
+                          message=f"Da them gia cho cac muc con thieu: tong {vnd(plan_total(priced))}. " + check["note"])
+        else:
+            report["message"] = check["note"] + (" " + report["problems"][-1] if report["problems"] else "")
+        return priced, report
     if check["status"] != "over_budget":
         return tables, report
 
@@ -307,3 +364,64 @@ def llm_reviser(llm) -> Callable[[dict, dict], list]:
     revise.model = model_name(llm)
     revise.prompt = BUDGET_REVISION_PROMPT
     return revise
+
+
+# ---------- LLM pricer (plan far under budget) ----------
+
+class PricingEdit(BaseModel):
+    # Update only: pricing fills in or raises costs; it never adds, removes or cheapens a line.
+    operation: Literal["update"] = "update"
+    table: Literal["before_event_day", "on_event_day", "after_event_day"]
+    row_index: int = Field(description="Index shown in [brackets]; never the header [0] or the Total row.")
+    new_values: List[str] = Field(description="['Task', 'Effort', 'Deadline', 'Cost'], all four.")
+    reason: str = Field(description="Where this price comes from, in the user's language.")
+
+
+class BudgetPricing(BaseModel):
+    edits: List[PricingEdit]
+
+
+BUDGET_PRICING_PROMPT = """You are checking the prices in an event schedule that uses only a small part of the
+user's budget. Usually some tasks were left at 0 or priced far too low. The numbers below were computed in code.
+
+Budget (fixed): {limit}
+Planned total: {total}
+Room left: {room}
+
+Tasks with no cost:
+{unpriced}
+
+Schedule (row index in [brackets]):
+Before the event day:
+{before_event_day}
+On the event day:
+{on_event_day}
+After the event day:
+{after_event_day}
+
+Return 'update' edits with all four values ['Task', 'Effort', 'Deadline', 'Cost']:
+- Give each task that really costs money a realistic market price for this event, place and guest count.
+- Leave a task at 0 when it truly costs nothing (a family meeting, sending invitations by message).
+- Raise a price only if it is clearly unrealistic; never lower one.
+- The new total must stay within the budget. Spending the whole budget is not a goal.
+- Costs are plain numbers in the budget's currency. Keep task names and deadlines as they are.
+"""
+
+
+def llm_pricer(llm) -> Callable[[dict, dict], list]:
+    """A pricer for fit_schedule_to_budget(price_missing=...) backed by a chat model."""
+    from langchain_core.prompts import ChatPromptTemplate
+    chain = ChatPromptTemplate.from_messages([("system", BUDGET_PRICING_PROMPT)]) | \
+        llm.with_structured_output(BudgetPricing)
+
+    def price(tables: dict, feedback: dict) -> list:
+        unpriced = "\n".join(f"- {r['task']} ({r['table']} [{r['row_index']}])" for r in feedback["unpriced"]) or "(none)"
+        result = chain.invoke({"limit": vnd(feedback["limit"]), "total": vnd(feedback["total"]),
+                               "room": vnd(feedback["room"]), "unpriced": unpriced,
+                               **{name: _numbered(tables.get(name)) for name in TABLE_NAMES}})
+        for e in result.edits:
+            logger.info("Pricing edit %s[%s]: %s", e.table, e.row_index, e.reason)
+        return [e.model_dump(exclude={"reason"}) for e in result.edits]
+    price.model = model_name(llm)
+    price.prompt = BUDGET_PRICING_PROMPT
+    return price
