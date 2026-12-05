@@ -67,29 +67,29 @@ The first backend PlanZ ran in production, built with LangChain/LangGraph and Fa
   - about 10s and $0.0007 per plan.
 - The command bar's LLM fallback defaults to gpt-6-luna (`PLANZ_MODEL`). On 12 typed updates the rules miss, Luna got 11 right and gpt-4o-mini 3: gpt-4o-mini asked back without need or wrote ops that fail validation (`tests/realistic/command_bar_eval.py`).
 - Nothing in the app defaults to gpt-4o-mini any more.
+- Dates now read "dau/giua/cuoi thang 2" and "early/mid/end of February" as the 1st, the 15th or the month's last day (lunar months too, so "cuoi thang chap" is the day before Tet). An exact date in the same text wins. This fixed Luna's one command bar miss ("cuoi thang 2").
 
 ## What's next
 
 Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
 
-1. **Read relative dates in the command bar:** "cuoi thang 2" (end of February) is not parsed, so Luna's one miss in the command bar eval comes from `utils/vn_dates.py`, not the model.
-2. **Fix the remaining Luna chat errors** (target about 85%):
+1. **Fix the remaining Luna chat errors** (target about 85%):
    - it filters to the asking user on whole-team questions;
    - it asks back without need ("which month");
    - ambiguous questions score only 58%;
    - some percentage and money filters are wrong.
-3. **Step language:** Vietnamese summaries still contain English check text ("Planned total is within the budget").
-4. **Budget:**
+2. **Step language:** Vietnamese summaries still contain English check text ("Planned total is within the budget").
+3. **Budget:**
    - warn when the budget is too small for the event;
    - stop Luna from spending exactly 100% with no contingency;
    - fix the budget message mix;
    - fix gpt-5.4-nano leaving amounts at 0.
-5. **Writing quality:** finish `tests/plan_quality` (judge vs hand scores) and commit it.
-6. **Eval upkeep:**
+4. **Writing quality:** finish `tests/plan_quality` (judge vs hand scores) and commit it.
+5. **Eval upkeep:**
    - audit the 17 doubtful references in the realistic set;
    - measure Luna prompt caching;
    - extend the chat database cases.
-7. **Housekeeping:**
+6. **Housekeeping:**
    - fix the venv mismatch (langchain-community 0.0.38 with langchain-core 0.3.0; CI works around it with `--no-deps`);
    - replace the deprecated `LLMChain` / `Chain.run` in `event_planner.py`;
    - possibly add GitLab CI.
