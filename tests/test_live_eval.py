@@ -28,7 +28,7 @@ def agents(tmp_path_factory):
     # Imported here: these modules build embedding indexes at import time and need the API key.
     EventPlanner = import_graph_module("modules.services.graphs.event_schedule.event_planner").EventPlanner
     EventSuggester = import_graph_module("modules.services.graphs.event_suggestion.event_suggester").EventSuggester
-    model = os.getenv("PLANZ_EVAL_MODEL", "gpt-4o-mini")
+    model = os.getenv("PLANZ_EVAL_MODEL", "gpt-6-luna")
     return {"planner": EventPlanner(MODEL_NAME=model, TEMPERATURE=0.2),
             "suggester": EventSuggester(MODEL_NAME=model, TEMPERATURE=0.2)}
 
