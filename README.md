@@ -250,7 +250,7 @@ python3 tests/realistic/grade_dump.py out.json 0 40            # the rest, print
 python3 tests/realistic/grade_summary.py out.json grades.json  # totals by kind, language and query path
 ```
 
-Results (Dec 2026, in `results/`): old flow 20%, query builder 37% (both graded by gpt-5.4), action flow 52% on gpt-4o-mini and 79% on gpt-6-luna (graded by Claude, which agreed with gpt-5.4 on 89% of a calibration subset).
+Results (Dec 2026, in `results/`): old flow 20%, query builder 37% (both graded by gpt-5.4), action flow 52% on gpt-4o-mini and 79% on gpt-6-luna, then 82% on gpt-6-luna after the "me" guard, milestone dates and the deleted-column rule (`action-gpt6luna-v3.json`; graded by Claude, which agreed with gpt-5.4 on 89% of a calibration subset; answers whose rows did not change kept their earlier grade). With code asking back on shared first names and the "me" check on model-written SQL, it stayed at 82% (`action-gpt6luna-v4.json`): questions with two people of one name went from 58% to 68%, and the rest moved within run-to-run noise.
 
 ## Project structure
 

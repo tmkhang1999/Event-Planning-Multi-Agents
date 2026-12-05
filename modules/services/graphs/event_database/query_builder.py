@@ -163,13 +163,16 @@ def project_values(db, project_id: int) -> dict:
     for uid in sorted(collab_ids - known):
         people += _rows(db, "SELECT id, first_name, last_name FROM planz_users WHERE id = :u", u=uid)
     names = {r["id"]: " ".join(p for p in (r["first_name"], r["last_name"]) if p) for r in people}
+    milestones = _rows(db, "SELECT id, title, due_date FROM planz_milestones WHERE project_id = :p AND deleted = 0",
+                       p=project_id)
     roles = _rows(db, "SELECT rp.user_id, r.id, r.title FROM planz_roles_in_project rp "
                       "JOIN planz_roles r ON r.id = rp.role_id")
     return {
         "people": names,
         "roles": {r["title"]: r["id"] for r in roles if r["user_id"] in names and r["title"]},
-        "milestones": {r["title"]: r["id"] for r in _rows(
-            db, "SELECT id, title FROM planz_milestones WHERE project_id = :p AND deleted = 0", p=project_id)},
+        "milestones": {r["title"]: r["id"] for r in milestones},
+        # Shown beside each milestone so "ngay cuoi" / "hom an hoi" read as a date instead of a question back.
+        "milestone_dates": {r["title"]: str(r["due_date"])[:10] for r in milestones if r.get("due_date")},
         "categories": {r["title"]: r["id"] for r in _rows(
             db, "SELECT id, title FROM planz_budgets WHERE project_id = :p", p=project_id)},
         "tasks": {r["title"]: r["id"] for r in _rows(
@@ -209,7 +212,9 @@ def prompt_text(values: dict, today: dt.date) -> str:
         more = f" (+{len(items) - cap} more)" if cap and len(items) > cap else ""
         return "; ".join(items[:cap] if cap else items) + more if items else "(none)"
     return PROMPT.format(**calendar(today), people=join(values["people"].values()), roles=join(values["roles"]),
-                         milestones=join(values["milestones"]), categories=join(values["categories"]),
+                         milestones=join(f"{t} ({values.get('milestone_dates', {})[t]})"
+                                                       if t in values.get("milestone_dates", {}) else t
+                                                       for t in values["milestones"]), categories=join(values["categories"]),
                          tasks=join(values["tasks"], MAX_TITLES_IN_PROMPT))
 
 
