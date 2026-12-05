@@ -204,3 +204,36 @@ def test_llm_fix_reviser_shows_issues_and_formats():
     prompt = llm.prompts[0]
     assert "deadline_unreadable" in prompt and "'som'" in prompt and "[2] " in prompt
     assert "4 tuan truoc" in prompt  # the formats code can read are spelled out
+
+
+def test_schedule_message_follows_the_plan_language():
+    _, en = fix_schedule(_good(), Reviser([]), today=TODAY, lang="en")
+    _, vi = fix_schedule(_good(), Reviser([]), today=TODAY, lang="vi")
+    _, old = fix_schedule(_good(), Reviser([]), today=TODAY)
+    assert en["message"] == "The schedule passed the checks."
+    assert vi["message"] == "L\u1ecbch \u0111\u00e3 qua ki\u1ec3m tra." and old["message"] == "Lich da qua kiem tra."
+
+
+def test_subtotal_rows_are_not_tasks():
+    # gpt-6-luna wrote "Before-event total" and "Grand total" rows; counted, they put a 40,000 plan at 55,550.
+    from modules.services.schedule_ops import plan_total
+    t = _good()
+    t["before_event_day"].insert(-1, ["Before-event total", "20 hours", "", "999"])
+    t["after_event_day"].insert(-1, ["Grand total", "173 hours", "4 weeks after", "39500"])
+    t["before_event_day"].insert(1, ["Chot tong ngan sach", "2", "8 tuan truoc", "0"])  # a real task
+    assert plan_total(t) == plan_total(_good())
+    fixed, notes = code_fixes(t)
+    names = [r[0] for name in fixed for r in fixed[name]]
+    assert "Before-event total" not in names and "Grand total" not in names and "Chot tong ngan sach" in names
+    assert any("removed subtotal row 'Grand total'" in n for n in notes)
+
+
+def test_numeric_cells_from_the_model_are_read_as_text():
+    # gpt-5.4-nano wrote effort as 12, not "12"; that one cell used to fail the whole plan
+    from conftest import import_graph_module
+    m = import_graph_module("modules.services.graphs.event_schedule.models")
+    head = ["Task", "Effort", "Deadline", "Cost"]
+    t = m.ScheduleTables(before_event_day=[head, ["Venue", 12, "4 weeks before", 500.5]],
+                         on_event_day=[head, ["MC", 2, None, 0]], after_event_day=[head])
+    assert t.before_event_day[1] == ["Venue", "12", "4 weeks before", "500.5"]
+    assert t.on_event_day[1] == ["MC", "2", "", "0"]

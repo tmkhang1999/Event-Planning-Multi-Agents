@@ -629,3 +629,29 @@ def test_sql_prompt_carries_the_calendar(monkeypatch, tmp_path, planz):
     _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "thang 11 chi bao nhieu", 7, 5, "")
     sql_prompt = next(p for k, p in llm.calls if k == "QueryResponse")
     assert "Calendar: today is" in sql_prompt
+
+
+def test_a_full_name_the_user_did_not_say_asks_which_one(monkeypatch, tmp_path, planz):
+    """Two people are named Nguyen; the model picked one, so code cuts the spec back and the builder asks."""
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Tasks of Lan Anh Nguyen",
+                                          spec=_spec(subject="tasks", person="Lan Anh Nguyen"))]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "Nguyen lam gi roi", 7, 5, "")
+    answer_prompt = next(p for k, p in llm.calls if k == "text")
+    assert out["rows"] == [] and "could be" in answer_prompt and "James Nguyen" in answer_prompt
+
+
+def test_sql_that_keeps_only_the_asker_is_asked_again(monkeypatch, tmp_path, planz):
+    mine = "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND assigned_to = 5"
+    llm = FakeLLM({"ChatAction": [_action(action="sql", question="Count Khang Pham's unfinished tasks", topic="tasks")],
+                   "QueryResponse": [_query(mine), _query(GOOD)]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "dem giup a so viec chua xong", 7, 5, "")
+    prompts = [p for k, p in llm.calls if k == "QueryResponse"]
+    assert len(prompts) == 2 and "do not filter to them" in prompts[1] and "assigned_to" not in out["query"]
+
+
+def test_sql_for_the_asker_is_kept_when_they_asked(monkeypatch, tmp_path, planz):
+    mine = "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND assigned_to = 5"
+    llm = FakeLLM({"ChatAction": [_action(action="sql", question="Count my unfinished tasks", topic="tasks")],
+                   "QueryResponse": [_query(mine)]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "dem viec cua a chua xong", 7, 5, "")
+    assert [k for k, _ in llm.calls].count("QueryResponse") == 1 and "assigned_to = 5" in out["query"]
