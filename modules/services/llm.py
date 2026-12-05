@@ -169,9 +169,16 @@ def _max_retries() -> int:
 def _model_params(model: str, temperature: float) -> tuple:
     """(temperature, reasoning_effort or None) the model accepts; checked against the API in December 2026.
     gpt-4o / gpt-4.1 reject reasoning_effort; gpt-5 / gpt-5-mini / gpt-5-nano and o-series take only
-    temperature 1 and no 'none' effort; gpt-5.x (5.4 ...) take both. Unknown models (local) get what was asked."""
+    temperature 1 and no 'none' effort; gpt-5.x (5.4 ...) take both. gpt-6 (luna) on /v1/chat/completions
+    refuses function tools with any effort but 'none' (400), and every structured answer here is a function
+    tool, so it always gets 'none'. Unknown models (local) get what was asked."""
     name = model.lower().split("/")[-1]
     effort = (os.getenv("PLANZ_LLM_REASONING_EFFORT") or "").strip() or None
+    if re.match(r"gpt-6", name):
+        if effort and effort != "none":
+            logger.warning("PLANZ_LLM_REASONING_EFFORT=%s ignored for %s: chat completions refuses function tools "
+                           "with reasoning on this model; sending 'none'", effort, model)
+        return temperature, "none"
     if re.match(r"(gpt-4|gpt-3\.5)", name):
         return temperature, None
     if re.match(r"gpt-5(-|$)", name):

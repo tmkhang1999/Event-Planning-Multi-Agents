@@ -1,0 +1,21 @@
+Attach two files: .JSON (the event dataset) and audit_items.json (17 test questions). Then paste this:
+
+You are checking the answer key of a test set for a chat assistant inside a Vietnamese event-planning app.
+The attached .JSON is the full data of one event (today is 2026-12-03). audit_items.json lists 17 test
+messages whose current reference answer may be wrong. Each item has the earlier turns of the same chat, the
+person asking, the message, "wants" (what the test author says the user wants) and "current_reference"
+(rows a query returned, or answerable=false, or an SQL error).
+
+Rules of the data: deleted tasks never count. "Late" = not done and deadline before today, or done after the
+deadline. "Overdue" = not done and deadline before today. A person "works on" a task as assignee or
+collaborator. "em / minh / toi / I" is the person asking. Facts written in a task description count as data.
+
+For each item, read the data yourself and decide the correct answer. Do not trust current_reference.
+Output JSON Lines only, one line per item, in the same order:
+{"id": "...", "verdict": "reference_ok" | "reference_wrong" | "not_answerable" | "ambiguous",
+ "correct_answer": "the facts a correct reply must contain (titles, names, amounts, dates), or why not answerable",
+ "key_rows": [["value", "value"], ...],
+ "note": "one short sentence on how you read the question"}
+key_rows lists only the key values per row (titles, names, amounts, dates), the way current_reference.rows does.
+For "ambiguous", give the most natural reading in key_rows and say the other reading in note.
+Check every number against the data twice before you answer.

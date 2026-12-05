@@ -5,8 +5,10 @@ query (chat_tools; PLANZ_CHAT_TOOLS=off skips it) -> if none fits, generate SQL 
 A query that fails the checks or the database goes back to the model with the exact reason, up to
 max_attempts times; then the user gets a plain error. Each model step and each run is traced ('chat').
 """
+import html
 import logging
 import os
+import re
 
 import sqlglot
 from langchain.prompts import PromptTemplate, ChatPromptTemplate, SystemMessagePromptTemplate, HumanMessagePromptTemplate
@@ -17,7 +19,7 @@ from langgraph.graph.state import CompiledStateGraph
 from modules.services import common
 from modules.services.common import create_few_shot_prompt_template
 from modules.services.trace_store import model_name, traced
-from . import chat_tools
+from . import chat_action, chat_tools, query_builder
 from .examples import sql_examples
 from .memory import ConversationMemory
 from .models import ClassificationOutput, QueryResponse, Query, QuestionType, SQLState, SchemaRelevance
@@ -25,6 +27,7 @@ from .prompt import *
 from .sql_guard import GUARD_CHECKS, check_sql, cut_rows, parse_project_id
 from .value_hints import TEXT_COLUMNS, named_values, suggest
 from modules.services.llm import chat_model, embeddings
+from utils.vn_parsing import detect_language
 
 NAMES_SQL = ("SELECT DISTINCT u.first_name, u.last_name FROM planz_users u "
              "JOIN planz_tasks t ON u.id = t.assigned_to WHERE t.project_id = :project_id")
@@ -35,6 +38,43 @@ USER_VALUES_SQL = ("SELECT DISTINCT {column} FROM planz_users WHERE id IN "
 TABLE_VALUES_SQL = "SELECT DISTINCT {column} FROM {table} WHERE project_id = :project_id LIMIT 500"
 
 
+def answer_language(lang) -> str:
+    """The answer prompt's language line. Decided in code: on real chats the model answered a third of
+    Vietnamese questions in English when left to pick."""
+    if lang == "vi":
+        return "Write the whole answer in Vietnamese with full diacritics (the user wrote Vietnamese, maybe without accents)."
+    if lang == "en":
+        return "Write the whole answer in English."
+    return "Write the answer in the language of the user's question."
+
+
+SUBJECT_TYPE = {"tasks": QuestionType.TASK_REQUEST, "people": QuestionType.TASK_REQUEST,
+                "milestones": QuestionType.MILESTONE_REQUEST, "event": QuestionType.GENERAL_REQUEST,
+                "budgets": QuestionType.BUDGET_REQUEST, "expenses": QuestionType.BUDGET_REQUEST}
+TOPIC_TYPE = {"tasks": QuestionType.TASK_REQUEST, "budget": QuestionType.BUDGET_REQUEST}
+
+
+def chat_flow() -> str:
+    """'action' (one decision step with structured state, the default) or 'legacy' (rewrite, classify, pick)."""
+    flow = os.getenv("PLANZ_CHAT_FLOW", "action").strip().lower()
+    if flow not in ("action", "legacy"):
+        raise ValueError(f"PLANZ_CHAT_FLOW={flow!r}; use action or legacy")
+    return flow
+
+
+def sql_only(text: str) -> str:
+    """The SQL inside a model's statement field. Local models often write prose there, or prose then the query;
+    the query is kept, and prose with no query is returned as is so the guard rejects it with a reason."""
+    text = text.strip()
+    fenced = re.search(r"```(?:sql)?\s*(.+?)```", text, re.S | re.I)
+    if fenced:
+        text = fenced.group(1).strip()
+    if re.match(r"(SELECT|WITH)\b", text, re.I):
+        return text
+    found = re.search(r"\b(SELECT|WITH)\b\s.+", text, re.S | re.I)
+    return found.group(0).strip() if found and re.search(r"\bFROM\b", found.group(0), re.I) else text
+
+
 class EventChatbot:
     def __init__(self, MODEL_NAME, database, tables=None, memory: ConversationMemory | None = None):
         """tables: tables the model may query; defaults to the tables the SQLDatabase was opened with."""
@@ -42,6 +82,7 @@ class EventChatbot:
         self.tables = list(tables or database.get_usable_table_names())
         self.memory = memory or ConversationMemory()
         self.sql_workflow = self._create_workflow()
+        self.sql_only_workflow = self._create_sql_workflow()
         self.logger = self._setup_logging()
 
         self.MAX_ATTEMPTS_DEFAULT = 3
@@ -89,6 +130,27 @@ class EventChatbot:
                                        {"direct_answer": "generate_answer", "pick_tool": "pick_tool"})
         workflow.add_conditional_edges("pick_tool", tool_answered,
                                        {"generate_answer": "generate_answer", "generate_query": "generate_query"})
+        workflow.add_edge("generate_query", "execute_query")
+        workflow.add_conditional_edges("execute_query", should_retry_query,
+                                       {"generate_answer": "generate_answer", "retry_query": "select_relevant_schemas"})
+        workflow.add_edge("select_relevant_schemas", "generate_query")
+        workflow.add_edge("generate_answer", END)
+        return workflow.compile()
+
+    def _create_sql_workflow(self) -> CompiledStateGraph:
+        """Text-to-SQL and the answer only: the action step has already decided that SQL must be written."""
+        workflow = StateGraph(SQLState)
+        workflow.add_node("generate_query", self.generate_query)
+        workflow.add_node("execute_query", self.execute_query)
+        workflow.add_node("select_relevant_schemas", self.select_relevant_schemas)
+        workflow.add_node("generate_answer", self.generate_answer)
+
+        def should_retry_query(state: SQLState):
+            if state["current_query"].is_valid or state.get("error_message"):
+                return "generate_answer"
+            return "retry_query"
+
+        workflow.set_entry_point("generate_query")
         workflow.add_edge("generate_query", "execute_query")
         workflow.add_conditional_edges("execute_query", should_retry_query,
                                        {"generate_answer": "generate_answer", "retry_query": "select_relevant_schemas"})
@@ -162,10 +224,13 @@ class EventChatbot:
         return state
 
     def pick_tool(self, state: SQLState) -> SQLState:
-        """Answer with a fixed query when one fits; any failure falls back to text-to-SQL with the reason logged."""
+        """Answer with the query builder (or the older fixed queries when PLANZ_CHAT_BUILDER=off); any failure
+        falls back to text-to-SQL with the reason logged."""
         state["tool"], state["tool_note"], state["tool_matched"] = None, None, None
         if os.getenv("PLANZ_CHAT_TOOLS", "on").lower() in ("off", "0", "false", "no"):
             return state
+        if os.getenv("PLANZ_CHAT_BUILDER", "on").lower() not in ("off", "0", "false", "no"):
+            return self._build_query(state)
         prompt = ChatPromptTemplate.from_messages([
             SystemMessagePromptTemplate.from_template(chat_tools.TOOL_PROMPT),
             HumanMessagePromptTemplate.from_template("Question: {question}"),
@@ -184,6 +249,10 @@ class EventChatbot:
                 span.check("fields_fit", not unused, f"{choice.tool} cannot use {unused}; text-to-SQL answers instead")
                 if unused:
                     return state
+                scope = chat_tools.out_of_scope(choice, state["current_question"]) if choice.tool != "none" else None
+                span.check("in_scope", scope is None, f"{scope}; text-to-SQL answers instead")
+                if scope:
+                    return state
                 if choice.tool == "none":
                     return state
                 result = chat_tools.run_tool(choice, self.database, project_id=state["project_id"], user_id=user_id,
@@ -201,6 +270,41 @@ class EventChatbot:
         state["current_query"] = Query(statement=result["sql"], reasoning=f"Fixed query '{choice.tool}'",
                                        result=result["rows"], is_valid=True)
         self.logger.info(f"3. Answered by tool {choice.tool} ({len(result['rows'])} rows)")
+        return state
+
+    def _build_query(self, state: SQLState) -> SQLState:
+        """One QuerySpec from the model, SQL from code. A name the project does not have, or one that matches
+        several people, is answered with that note (the answer asks back) instead of guessed."""
+        project_id = state["project_id"]
+        try:
+            user_id = int(state.get("user_id")) if str(state.get("user_id") or "").strip().isdigit() else None
+            values = query_builder.project_values(self.database, project_id)
+            system = query_builder.prompt_text(values, query_builder.today_of(self.database))
+            prompt = ChatPromptTemplate.from_messages([("system", "{system}"), ("human", "Question: {question}")])
+            with traced("chat", "build_query", {"question": state["current_question"]},
+                        subject_id=state.get("conversation_id"), model=model_name(self.tool_llm),
+                        prompt=query_builder.PROMPT) as span:
+                spec = (prompt | self.tool_llm.with_structured_output(query_builder.QuerySpec)).invoke(
+                    {"system": system, "question": state["current_question"]})
+                span.output = spec.model_dump()
+                unsupported = re.sub(r"[^a-z]", "", (spec.unsupported or "").lower()) not in ("", "none", "null", "na")
+                span.check("supported", spec.subject != "none" and not unsupported,
+                           f"subject {spec.subject}, unsupported: {spec.unsupported!r}; text-to-SQL answers instead")
+                if spec.subject == "none" or unsupported:
+                    return state
+                result = query_builder.run(spec, self.database, values, project_id=project_id, user_id=user_id,
+                                           workspace_link=state.get("workspace_link") or "")
+                span.check("names_matched", result["note"] is None, result["note"])
+                span.output = {**spec.model_dump(), "matched": result["matched"], "rows": len(result["rows"])}
+                if result["note"] and "could be" not in result["note"]:
+                    return state  # unknown name: text-to-SQL may still find it, and suggests close values
+        except Exception as e:
+            self.logger.error(f"Query builder failed, using text-to-SQL: {type(e).__name__}: {e}")
+            return state
+        state["tool"], state["tool_note"], state["tool_matched"] = f"builder:{spec.subject}", result["note"], result["matched"]
+        state["current_query"] = Query(statement=result["sql"] or "", reasoning=f"Query builder: {spec.model_dump(exclude_defaults=True)}",
+                                       result=result["rows"], is_valid=True)
+        self.logger.info(f"3. Answered by the query builder ({spec.subject}, {len(result['rows'])} rows)")
         return state
 
     def _lookup(self, sql: str, project_id: int) -> str:
@@ -233,6 +337,7 @@ class EventChatbot:
         else:
             instructions = FIX_PROMPT.format(info=state.get("tables_info") or "unavailable",
                                              error_info=current_query.error_info, table_names=table_names)
+        instructions += self._calendar_text()
         # The prefix is formatted again with the examples; braces from DB rows or SQL must stay literal.
         instructions = instructions.replace("{", "{{").replace("}", "}}") + EXAMPLE_PROMPT
 
@@ -258,7 +363,7 @@ class EventChatbot:
             }))
             span.output = response
 
-        state["current_query"] = Query(statement=response.get("statement") or "",
+        state["current_query"] = Query(statement=sql_only(response.get("statement") or ""),
                                        reasoning=response.get("reasoning") or "")
         self.logger.info(f"Generated query: {state['current_query'].statement}")
         return state
@@ -380,12 +485,13 @@ class EventChatbot:
         notes = [n for n in (state.get("tool_note"), note) if n]
         if notes:
             details["note"] = " ".join(notes)
-        prompt = PromptTemplate(template=ANSWER_FILTER_PROMPT, input_variables=["query_details", "question"])
+        prompt = PromptTemplate(template=ANSWER_FILTER_PROMPT, input_variables=["query_details", "question", "language"])
         with traced("chat", "answer", {"question": state["current_question"], "rows": len(rows)},
                     subject_id=state.get("conversation_id"), model=model_name(self.answer_llm),
                     prompt=ANSWER_FILTER_PROMPT) as span:
             state["answer"] = self.answer_llm.invoke(
-                prompt.format(question=state["current_question"], query_details=details)).content
+                prompt.format(question=state["current_question"], query_details=details,
+                              language=answer_language(state.get("language")))).content
             span.output = state["answer"]
         self.logger.info("5. Answer generated")
         return state
@@ -403,7 +509,15 @@ class EventChatbot:
         except ValueError as e:
             self.logger.error(f"Refused chat {conversation_id}: {e}")
             return {**out, "answer": self.INVALID_PROJECT_ERROR}
+        if chat_flow() == "action":
+            return self._answer_action(conversation_id, question, project, user_id, workspace_link)
+        return self._answer_legacy(conversation_id, question, project, user_id, workspace_link,
+                                   detect_language(question))
 
+    def _answer_legacy(self, conversation_id: str, question: str, project: int, user_id, workspace_link: str,
+                       lang) -> dict:
+        """Rewrite the follow-up, classify, pick a query (builder or fixed), text-to-SQL if needed, answer."""
+        out = {"answer": "", "query": None, "rows": [], "question_type": None, "tool": None}
         state = {
             "conversation_id": conversation_id,
             "current_question": question,
@@ -419,6 +533,7 @@ class EventChatbot:
             "tool": None,
             "context_window": self.CONTEXT_WINDOW,
             "history_context": self.memory.get_formatted_history(conversation_id, limit=self.CONTEXT_WINDOW),
+            "language": lang,
         }
         try:
             response = self.sql_workflow.invoke(state)
@@ -437,3 +552,125 @@ class EventChatbot:
         except Exception as e:  # losing one turn of history must not lose the answer
             self.logger.error(f"Could not save chat turn for {conversation_id}: {e}")
         return out
+
+    # ---------- action flow ----------
+
+    def _act(self, system: str, human: str, conversation_id: str, extra: str | None = None):
+        from langchain_core.messages import HumanMessage, SystemMessage
+        from langchain_core.prompt_values import ChatPromptValue
+        messages = [SystemMessage(content=system), HumanMessage(content=human)]
+        if extra:
+            messages.append(HumanMessage(content=extra))
+        with traced("chat", "act" if not extra else "act_revise", {"message": human[-500:], "observation": extra},
+                    subject_id=conversation_id, model=model_name(self.tool_llm),
+                    prompt=chat_action.ACTION_PROMPT) as span:
+            action = self.tool_llm.with_structured_output(chat_action.ChatAction).invoke(
+                ChatPromptValue(messages=messages))
+            span.output = action.model_dump()
+        return action
+
+    def _answer_action(self, conversation_id: str, question: str, project: int, user_id, workspace_link: str) -> dict:
+        """One decision step, at most one revision after looking at the result, then the answer."""
+        out = {"answer": "", "query": None, "rows": [], "question_type": None, "tool": None}
+        last = self.memory.last_state(conversation_id)
+        lang = detect_language(question) or last.get("lang")
+        uid = int(user_id) if str(user_id or "").strip().isdigit() else None
+        state = {"conversation_id": conversation_id, "original_question": question, "current_question": question,
+                 "project_id": project, "user_id": user_id, "workspace_link": workspace_link,
+                 "max_attempts": self.MAX_ATTEMPTS_DEFAULT, "attempts": 0, "current_query": None,
+                 "error_message": None, "values_checked": False, "tool": None, "tool_note": None,
+                 "tool_matched": None, "requires_clarification": False, "suggested_clarification": "",
+                 "language": lang, "context_window": self.CONTEXT_WINDOW, "history_context": ""}
+        saved = {"lang": lang}
+        try:
+            values = query_builder.project_values(self.database, project)
+            system = (chat_action.ACTION_PROMPT.format(language=answer_language(lang))
+                      + query_builder.prompt_text(values, query_builder.today_of(self.database)))
+            history = self.memory.get_formatted_history(conversation_id, limit=3, max_answer_chars=200)
+            user = values["people"].get(uid, "a team member not on any task") if uid is not None else "unknown"
+            human = chat_action.state_text(history, last, user, question)
+            try:
+                action = self._act(system, human, conversation_id)
+            except Exception as e:
+                # A timeout or a broken structured answer from the action step: the older flow (rewrite,
+                # classify, pick) still answers, so the user never gets an error for this alone.
+                self.logger.error(f"Action step failed for {conversation_id}, using the legacy flow: "
+                                  f"{type(e).__name__}: {e}")
+                return self._answer_legacy(conversation_id, question, project, user_id, workspace_link, lang)
+            result = None
+            if action.action == "query" and action.spec is not None:
+                result = self._run_spec(action.spec, values, project, uid, workspace_link)
+                problem = chat_action.observation(action.spec, result)
+                loose = chat_action.title_only(action.spec) if problem else None
+                if loose is not None:
+                    # The model often adds person/status/dates nobody asked for; a named task wins over them.
+                    retry = self._run_spec(loose, values, project, uid, workspace_link)
+                    if retry["rows"]:
+                        self.logger.info(f"Empty spec relaxed to title only: {loose.text!r}")
+                        action.spec, result, problem = loose, retry, None
+                if problem:
+                    extra = (f"Observation: {problem}\nYour spec was {action.spec.model_dump_json(exclude_defaults=True)}."
+                             " If the spec misread the message, return a corrected action. If the result is truly"
+                             " the answer (e.g. nothing is overdue), return the same spec.")
+                    revised = self._act(system, human, conversation_id, extra)
+                    self.logger.info(f"Action revised after observation ({problem}): {revised.action}")
+                    action = revised
+                    result = (self._run_spec(action.spec, values, project, uid, workspace_link)
+                              if action.action == "query" and action.spec is not None else None)
+            saved["question"] = action.question
+
+            if action.action in ("reply", "clarify"):
+                text = (action.reply or "").strip() or ("Bạn có thể nói rõ hơn được không?" if lang == "vi"
+                                                         else "Could you say a bit more about what you need?")
+                out.update(answer=f"<p>{html.escape(text)}</p>", question_type=QuestionType.NON_PROJECT.value)
+                saved.update(action=action.action, spec=last.get("spec"), shown=last.get("shown"))
+            elif action.action == "query" and result is not None and (
+                    result["note"] is None or "could be" in result["note"]):
+                spec = action.spec
+                state.update(current_question=action.question or question, question_type=SUBJECT_TYPE[spec.subject],
+                             tool=f"builder:{spec.subject}", tool_note=result["note"], tool_matched=result["matched"],
+                             current_query=Query(statement=result["sql"] or "", is_valid=True, result=result["rows"],
+                                                 reasoning=f"Query builder: {spec.model_dump(exclude_defaults=True)}"))
+                state = self.generate_answer(state)
+                out.update(answer=state["answer"], question_type=state["question_type"].value, tool=state["tool"],
+                           query=result["sql"], rows=result["rows"])
+                saved.update(action="query", spec=spec.model_dump(exclude_defaults=True),
+                             shown=chat_action.shown_items(result["rows"]))
+            else:
+                # sql, a query the builder could not place, or a missing spec: text-to-SQL on the stand-alone question
+                spec = action.spec
+                qtype = SUBJECT_TYPE.get(spec.subject) if spec else TOPIC_TYPE.get(action.topic or "")
+                state.update(current_question=action.question or question,
+                             question_type=qtype or QuestionType.GENERAL_REQUEST)
+                response = self.sql_only_workflow.invoke(state)
+                query = response.get("current_query")
+                rows = query.result if query and query.is_valid and isinstance(query.result, list) else []
+                out.update(answer=response.get("answer") or "", question_type=state["question_type"].value,
+                           query=query.statement if query else None, rows=rows)
+                saved.update(action="sql", spec=spec.model_dump(exclude_defaults=True) if spec else last.get("spec"),
+                             shown=chat_action.shown_items(rows))
+        except Exception as e:
+            self.logger.exception(f"Chat {conversation_id} failed: {e}")
+            return {**out, "answer": self.FAILED_ERROR}
+        try:
+            self.memory.add_interaction(conversation_id, question, out["answer"], query=out["query"],
+                                        question_type=out["question_type"], state=saved)
+        except Exception as e:  # losing one turn of history must not lose the answer
+            self.logger.error(f"Could not save chat turn for {conversation_id}: {e}")
+        return out
+
+    def _calendar_text(self) -> str:
+        """Today's dates for the SQL prompt: without them the model guessed the year (2024) and lost every row."""
+        c = query_builder.calendar(query_builder.today_of(self.database))
+        return (f"\nCalendar: today is {c['today']} ({c['weekday']}). This week {c['week_start']} to {c['week_end']}."
+                f" This month {c['month_start']} to {c['month_end']}. Last month {c['last_month_start']} to"
+                f" {c['last_month_end']}. A month named without a year is in {c['today'][:4]} unless that is after"
+                f" this month and the question is about the past.\n")
+
+    def _run_spec(self, spec, values: dict, project: int, uid, workspace_link: str) -> dict:
+        try:
+            return query_builder.run(spec, self.database, values, project_id=project, user_id=uid,
+                                     workspace_link=workspace_link)
+        except Exception as e:  # a builder bug must not lose the turn: text-to-SQL takes over
+            self.logger.error(f"Query builder failed on {spec.model_dump(exclude_defaults=True)}: {type(e).__name__}: {e}")
+            return {"sql": None, "params": {}, "rows": [], "matched": {}, "note": f"builder error: {type(e).__name__}"}

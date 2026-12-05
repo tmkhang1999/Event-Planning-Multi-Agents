@@ -204,3 +204,30 @@ def test_unsupported_needs_text_to_sql(unsupported, fits):
 @pytest.mark.parametrize("value", ["none", "None.", "null", "N/A", "nothing", "-"])
 def test_unsupported_placeholders_are_empty(value):
     assert tools.unused_fields(tools.ToolChoice(tool="members", unsupported=value)) == []
+
+
+@pytest.mark.parametrize("lang", ["question", "question_vi"])
+@pytest.mark.parametrize("case", TOOL_CASES, ids=lambda c: c["id"])
+def test_gold_tool_questions_stay_in_scope(case, lang):
+    assert tools.out_of_scope(tools.ToolChoice(**case["tool"]), case[lang]) is None
+
+
+@pytest.mark.parametrize("tool,question", [
+    ("task_counts", "How many tasks does each person have?"),
+    ("task_counts", "Tung nguoi co bao nhieu viec?"),
+    ("members", "Which member joined first?"),
+    ("milestones", "What is the next milestone?"),
+    ("milestones", "Cột mốc cuối cùng là gì?"),
+    ("list_tasks", "Which task is due earliest?"),
+])
+def test_per_person_and_first_last_questions_leave_the_fixed_query(tool, question):
+    assert tools.out_of_scope(tools.ToolChoice(tool=tool), question)
+
+
+@pytest.mark.parametrize("tool,question", [
+    ("task_counts", "How many tasks per status?"),
+    ("expenses", "What was the latest expense?"),
+    ("list_tasks", "Show the tasks of Lan"),
+])
+def test_ordinary_questions_keep_the_fixed_query(tool, question):
+    assert tools.out_of_scope(tools.ToolChoice(tool=tool), question) is None

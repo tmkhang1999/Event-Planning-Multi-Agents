@@ -239,10 +239,15 @@ def _schema(*tables):
     return _models().SchemaRelevance(relevant_tables=list(tables), reasoning="r")
 
 
-def _bot(monkeypatch, tmp_path, db, llm):
+def _bot(monkeypatch, tmp_path, db, llm, builder=False, flow="legacy"):
     import modules.services.common as common
     monkeypatch.setattr(common, "create_example_selector", lambda *a, **k: NoExamples())
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-not-used")
+    # Most tests below script the older flow step by step; the action flow has its own tests at the end.
+    monkeypatch.setenv("PLANZ_CHAT_FLOW", flow)
+    if not builder:
+        # These tests script the older fixed queries (ToolChoice); the builder has its own tests below.
+        monkeypatch.setenv("PLANZ_CHAT_BUILDER", "off")
     mod = import_graph_module("modules.services.graphs.event_database.event_sql")
     bot = mod.EventChatbot("gpt-4o-mini", db, memory=memory_mod.ConversationMemory(str(tmp_path / "m.sqlite")))
     bot.classify_llm = bot.tool_llm = bot.query_llm = bot.schema_llm = bot.answer_llm = llm
@@ -491,3 +496,136 @@ def test_an_unknown_name_falls_back_to_text_to_sql(monkeypatch, tmp_path, planz)
                    "ToolChoice": [_tool(tool="expenses", category="hoa")], "QueryResponse": [_query(GOOD)]})
     out = _bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "Minh da tra bao nhieu cho hoa?", 7, 5, "")
     assert out["tool"] is None and any(kind == "QueryResponse" for kind, _ in llm.calls)
+
+
+# ---------- query builder ----------
+
+def _spec(**kw):
+    return import_graph_module("modules.services.graphs.event_database.query_builder").QuerySpec(**kw)
+
+
+def test_the_builder_answers_without_writing_sql(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "QuerySpec": [_spec(subject="tasks", person="Lan")]})
+    out = _bot(monkeypatch, tmp_path, planz, llm, builder=True).answer_with_details("c1", "Show the tasks of Lan", 7, 5, "")
+    assert out["tool"] == "builder:tasks" and sorted(r["title"] for r in out["rows"]) == ["Book venue", "Plan music"]
+    assert not any(kind == "QueryResponse" for kind, _ in llm.calls)
+    spec_prompt = next(p for kind, p in llm.calls if kind == "QuerySpec")
+    assert "Lan Anh Nguyen" in spec_prompt and "Today is 2026-12-03" in spec_prompt  # project values and DB date
+
+
+def test_the_builder_hands_unsupported_questions_to_text_to_sql(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "QueryResponse": [_query(GOOD)],
+                   "QuerySpec": [_spec(subject="expenses", unsupported="compare two months")]})
+    out = _bot(monkeypatch, tmp_path, planz, llm, builder=True).answer_with_details("c1", "Oct vs Nov?", 7, 5, "")
+    assert out["tool"] is None and any(kind == "QueryResponse" for kind, _ in llm.calls)
+
+
+def test_a_failing_builder_falls_back_to_text_to_sql(monkeypatch, tmp_path, db):
+    """The small test DB has no collaborators column: the builder fails and text-to-SQL answers."""
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "QueryResponse": [_query(GOOD)],
+                   "QuerySpec": [_spec(subject="tasks")]})
+    out = _bot(monkeypatch, tmp_path, db, llm, builder=True).answer_with_details("c1", "Show tasks", 7, 5, "")
+    assert out["tool"] is None and out["rows"]
+
+
+# ---------- action flow ----------
+
+def _action(**kw):
+    return import_graph_module("modules.services.graphs.event_database.chat_action").ChatAction(**kw)
+
+
+def _act_bot(monkeypatch, tmp_path, planz, llm):
+    return _bot(monkeypatch, tmp_path, planz, llm, builder=True, flow="action")
+
+
+def test_action_query_answers_and_saves_state(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Show the tasks of Lan",
+                                          spec=_spec(subject="tasks", person="Lan"))]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "Show the tasks of Lan", 7, 5, "")
+    assert out["tool"] == "builder:tasks" and sorted(r["title"] for r in out["rows"]) == ["Book venue", "Plan music"]
+    kinds = [k for k, _ in llm.calls]
+    assert kinds == ["ChatAction", "text"]  # one decision, one answer: no rewrite, no classifier
+    state = bot.memory.last_state("c1")
+    assert state["spec"] == {"subject": "tasks", "person": "Lan"} and "Book venue" in state["shown"]
+
+
+def test_follow_up_sees_the_previous_spec_and_items(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Show the tasks of Lan",
+                                          spec=_spec(subject="tasks", person="Lan")),
+                                  _action(action="query", question="Show the late tasks of Lan",
+                                          spec=_spec(subject="tasks", person="Lan", status="late"))]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    bot.answer_with_details("c1", "Show the tasks of Lan", 7, 5, "")
+    out = bot.answer_with_details("c1", "only the late ones", 7, 5, "")
+    second = [p for k, p in llm.calls if k == "ChatAction"][1]
+    assert '"person": "Lan"' in second and "Book venue" in second  # previous spec and items are in view
+    assert [r["title"] for r in out["rows"]] == ["Book venue"]
+
+
+def test_reply_needs_no_data_and_no_answer_call(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="reply", question="cam on", reply="Không có gì ạ!")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "cam on nhe", 7, 5, "")
+    assert out["answer"] == "<p>Không có gì ạ!</p>" and [k for k, _ in llm.calls] == ["ChatAction"]
+
+
+def test_empty_result_gets_one_revision(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="q", spec=_spec(subject="tasks", status="done", person="Lan")),
+                                  _action(action="query", question="q", spec=_spec(subject="tasks", person="Lan"))]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "Lan co viec gi?", 7, 5, "")
+    calls = [p for k, p in llm.calls if k == "ChatAction"]
+    assert len(calls) == 2 and "returned no rows" in calls[1]
+    assert sorted(r["title"] for r in out["rows"]) == ["Book venue", "Plan music"]
+
+
+def test_a_named_task_drops_filters_nobody_asked_for(monkeypatch, tmp_path, planz):
+    """'Plan music' with an added status=done finds nothing; the title alone finds it without a second model call."""
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="q",
+                                          spec=_spec(subject="tasks", text="Plan music", status="done", person="me"))]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "plan music luc may h?", 7, 5, "")
+    assert [k for k, _ in llm.calls].count("ChatAction") == 1
+    assert [r["title"] for r in out["rows"]] == ["Plan music"]
+
+
+def test_sql_action_goes_to_text_to_sql_with_the_stand_alone_question(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="sql", question="Compare October and November spending",
+                                          topic="budget")], "QueryResponse": [_query(GOOD)]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "thang 10 vs 11?", 7, 5, "")
+    assert out["rows"] and out["tool"] is None
+    sql_prompt = next(p for k, p in llm.calls if k == "QueryResponse")
+    assert "Compare October and November spending" in sql_prompt
+
+
+def test_answer_language_is_decided_in_code(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Việc của Lan",
+                                          spec=_spec(subject="tasks", person="Lan"))]})
+    _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "viec cua Lan con gi", 7, 5, "")
+    answer_prompt = next(p for k, p in llm.calls if k == "text")
+    assert "Vietnamese with full diacritics" in answer_prompt
+
+
+def test_a_failing_action_step_falls_back_to_the_legacy_flow(monkeypatch, tmp_path, planz):
+    """No ChatAction answer scripted: the action call raises, and the older flow still answers."""
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "QuerySpec": [_spec(subject="tasks", person="Lan")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "Show the tasks of Lan", 7, 5, "")
+    assert out["tool"] == "builder:tasks" and out["rows"]
+    assert [k for k, _ in llm.calls][:2] == ["ChatAction", "ClassificationOutput"]
+
+
+@pytest.mark.parametrize("raw,expected", [
+    ("SELECT 1 FROM t", "SELECT 1 FROM t"),
+    ("```sql\nSELECT a FROM t WHERE project_id = 7\n```", "SELECT a FROM t WHERE project_id = 7"),
+    ("I will sum the deposits. SELECT SUM(amount) FROM planz_expenses WHERE project_id = 7",
+     "SELECT SUM(amount) FROM planz_expenses WHERE project_id = 7"),
+    ("The query calculates the percentage of done tasks.", "The query calculates the percentage of done tasks."),
+])
+def test_sql_is_taken_out_of_prose(raw, expected):
+    assert import_graph_module("modules.services.graphs.event_database.event_sql").sql_only(raw) == expected
+
+
+def test_sql_prompt_carries_the_calendar(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="sql", question="Spending in November", topic="budget")],
+                   "QueryResponse": [_query(GOOD)]})
+    _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "thang 11 chi bao nhieu", 7, 5, "")
+    sql_prompt = next(p for k, p in llm.calls if k == "QueryResponse")
+    assert "Calendar: today is" in sql_prompt

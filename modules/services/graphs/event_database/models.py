@@ -74,6 +74,7 @@ class SQLState(TypedDict):
     tool: Optional[str]
     tool_note: Optional[str]
     tool_matched: Optional[dict]
+    language: Optional[str]  # 'vi' / 'en' decided in code from the user's message, or None
 
 
 class SchemaRelevance(BaseModel):

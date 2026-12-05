@@ -226,6 +226,7 @@ def test_no_reasoning_effort_by_default(server):
     ("o4-mini", 1, "low"),
     ("gpt-5.4-mini", 0.3, "none"),        # takes both
     ("gpt-5.4-nano", 0.3, "none"),
+    ("gpt-6-luna", 0.3, "none"),          # function tools need 'none' on chat completions
 ])
 def test_parameters_follow_the_model(server, monkeypatch, model, temperature, effort):
     monkeypatch.setenv("PLANZ_LLM_MODEL", model)
@@ -240,6 +241,14 @@ def test_reasoning_effort_env_is_kept_when_the_model_takes_it(server, monkeypatc
     monkeypatch.setenv("PLANZ_LLM_REASONING_EFFORT", "low")
     llm.chat_model("m").with_structured_output(Verdict).invoke("x")
     assert server.requests[-1][1]["reasoning_effort"] == "low"
+
+
+def test_luna_never_gets_reasoning_with_structured_output(server, monkeypatch):
+    """Any effort but 'none' makes every structured call on gpt-6-luna fail with a 400 (seen Dec 2026)."""
+    monkeypatch.setenv("PLANZ_LLM_MODEL", "gpt-6-luna")
+    monkeypatch.setenv("PLANZ_LLM_REASONING_EFFORT", "medium")
+    llm.chat_model("m").with_structured_output(Verdict).invoke("x")
+    assert server.requests[-1][1]["reasoning_effort"] == "none"
 
 
 def test_reasoning_effort_env_is_dropped_for_models_without_it(server, monkeypatch):

@@ -69,6 +69,7 @@ export PLANZ_LLM_REASONING_EFFORT=none
 
 | Variable | What it does |
 |---|---|
+| `PLANZ_CHAT_MODEL` | Model for `/chat`; default `gpt-6-luna` (79% right on 250 realistic chat messages against 52% for `gpt-4o-mini`, which shuts down on 2027-01-14). On gpt-6 models `reasoning_effort` is always sent as `none`: chat completions refuses structured output with reasoning on. |
 | `PLANZ_LLM_MODEL` | Replaces every agent's model name. |
 | `PLANZ_LLM_MODEL_FAST`, `_SQL`, `_MAIN` | A model for one role; unset roles use `PLANZ_LLM_MODEL`. `fast`: routing and extraction (chat classify, pick a tool, pick tables, command bar). `sql`: writing SQL when no fixed query fits. `main`: planning and Vietnamese writing (the default). |
 | `PLANZ_EMBED_MODEL` | Embedding model; default `bge-m3` on a local server, `text-embedding-3-large` on OpenAI. `PLANZ_EMBED_BASE_URL=openai` keeps OpenAI embeddings. |
@@ -233,6 +234,19 @@ PLANZ_LIVE_EVAL=1 pytest -m live tests          # live cases against the real ag
 ```
 
 The live cases check invariants (three tables, totals that match their rows, the user's budget kept, one row fewer after a delete, details kept across turns), not exact wording. `PLANZ_EVAL_MODEL` picks the model (default `gpt-4o-mini`).
+
+### Realistic chat eval
+
+`tests/realistic/` scores `/chat` end to end on 250 chat messages in 78 sessions, written by ChatGPT to sound like real users (Vietnamese with and without accents, English, mixed; follow-ups, ambiguous questions, out-of-scope requests, small talk) over one wedding project (`data/dataset.json`, loaded into a fake PlanZ database with a decoy project). `data/refs.json` holds the reference rows for every answerable message, drafted by gpt-5.4 and checked by hand; do not regenerate it (it cost about $5). `data/audit_items.json` lists 17 references still in doubt.
+
+```bash
+venv/bin/python tests/realistic/e2e_real.py run tests/realistic/data/refs.json out.json   # paid API, see the script
+venv/bin/python tests/realistic/rows_ok.py out.json            # rows that match the reference count as right
+python3 tests/realistic/grade_dump.py out.json 0 40            # the rest, printed compactly for grading
+python3 tests/realistic/grade_summary.py out.json grades.json  # totals by kind, language and query path
+```
+
+Results (Dec 2026, in `results/`): old flow 20%, query builder 37% (both graded by gpt-5.4), action flow 52% on gpt-4o-mini and 79% on gpt-6-luna (graded by Claude, which agreed with gpt-5.4 on 89% of a calibration subset).
 
 ## Project structure
 

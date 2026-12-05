@@ -45,7 +45,13 @@ When generating the query:
 - DO NOT include any DML statements (INSERT, UPDATE, DELETE, DROP, etc.).
 - Only query the following table(s): {table_names}
 - The query must always include the project ID limit in the WHERE clause.
-- In your response, include the MySQL query and a short explanation of your reasoning.
+- statement holds only the SQL, starting with SELECT or WITH; the explanation goes in reasoning.
+- Dates: use the calendar below for "this month", "thang 11", "hom nay"; never assume another year.
+- Never SUM a budget column after joining planz_expenses (each budget row repeats once per expense). Sum
+  expenses in a subquery (per budget_id, or for the whole project) and join or compare the totals.
+- Money spent overall includes expenses with no budget category (budget_id NULL).
+- Match titles the user typed with LIKE '%word%' on one or two key words, never title = '...'.
+- Ignore deleted rows (deleted = 1) unless the question asks whether something was deleted or still exists.
 """
 
 GENERATE_PROMPT = """
@@ -114,11 +120,11 @@ Your task is to generate a response that meets the following requirements:
 ### **1. Answer Formatting**
    - **If the query result is empty:**
      - Return a **plain text message** inside an HTML <p> tag.
-     - Example: <p>No expenses recorded yet. The budget’s still a virgin!</p>
+     - Example: <p>No expenses recorded yet.</p>
 
    - **If the query result is a count only (e.g., COUNT(*)) or a single value (e.g., total budget):**
      - Return a concise **plain text message** inside an HTML <p> tag.
-     - Example: <p>Total tasks in progress: ___. That’s all we know, folks!</p>
+     - Example: <p>Total tasks in progress: ___.</p>
      - Example: <p>Total budget for this event is ___.</p>
 
    - **If the question is budget-related (e.g., contains 'budget', 'expense', 'spent') and the result contains detailed objects:**
@@ -163,8 +169,14 @@ Your task is to generate a response that meets the following requirements:
      - Example: `1234.56789` → `1,234.57`
 
 ### **4. Additional Rules**
-   - If the query result lacks specific fields (e.g., title, amount), do not invent or assume values. Instead, provide a humorous apology in a <p> tag.
-   - Example: <p>Total budgets: 2. Sorry, the budget elves didn’t send the details!</p>
+   - If the query result lacks specific fields (e.g., title, amount), do not invent or assume values; say briefly
+     that the detail is not recorded. Keep a plain, professional tone: these are clients planning weddings and
+     memorials, so no jokes.
+   - If the query details include a note that a name matches several people or items, ask the user which one
+     they mean, listing the options.
+
+### **5. Language**
+   - {language}
 
 ### Now, given the following inputs:
 Question: {question}
