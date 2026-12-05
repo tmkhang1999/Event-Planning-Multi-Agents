@@ -156,3 +156,41 @@ def test_unasked_me_filter_is_dropped_but_a_follow_up_keeps_it():
     named = qb.QuerySpec(subject="tasks", person="Linh Pham Ngoc", status="open")
     assert ca.drop_unasked_self(named, "hom nay co viec gi den han k", False, asker="Linh Ph\u1ea1m Ng\u1ecdc").person == ""
     assert ca.drop_unasked_self(named, "viec cua c hom nay", False, asker="Linh Pham Ngoc") is None
+
+
+_TWO_MINHS = {1: "H\u00e0 Nguy\u1ec5n Thu", 2: "Minh Nguy\u1ec5n \u0110\u1ee9c", 3: "Minh Tr\u1ea7n V\u0103n",
+              4: "Linh Ph\u1ea1m Ng\u1ecdc"}
+
+
+@pytest.mark.parametrize("message,last_person,expected", [
+    ("Minh xong viec chua b", None, "Minh"),  # two Minhs: the builder must ask which one
+    ("Minh Nguyen Duc xong chua", None, None),  # full name, accents left out
+    ("minh duc xong chua", None, None),  # enough to tell them apart
+    ("Minh xong chua", "Minh", None),  # the last turn asked "which Minh"; this one answers it
+    ("vi\u1ec7c c\u1ee7a m\u00ecnh xong ch\u01b0a", None, None),  # "m\u00ecnh" is "me", not the name Minh
+    ("anh Duc xong chua", None, None),  # the model did not take "Minh" from the message
+])
+def test_a_full_name_the_user_did_not_say_is_cut_back(message, last_person, expected):
+    spec = qb.QuerySpec(subject="tasks", person="Minh Nguy\u1ec5n \u0110\u1ee9c")
+    short = ca.narrow_to_said_name(spec, message, _TWO_MINHS, last_person)
+    assert (short.person if short else None) == expected
+    # the user told them apart by role, in words the stored role titles do not match
+    said_role = "Minh b\u00ean ch\u1ee5p \u1ea3nh \u1ea5y, album l\u1ea5y \u0111\u01b0\u1ee3c ch\u01b0a"
+    assert ca.narrow_to_said_name(spec, said_role, _TWO_MINHS, because="b\u00ean ch\u1ee5p \u1ea3nh") is None
+    assert ca.narrow_to_said_name(spec, "Minh xong chua", _TWO_MINHS, because="Minh").person == "Minh"
+    assert ca.narrow_to_said_name(spec, "Minh xong chua", _TWO_MINHS, because="the planner").person == "Minh"
+    assert ca.narrow_to_said_name(spec, "Minh xong chua", _TWO_MINHS, because="planner",
+                                  context="User: Minh planner lam gi") is None
+    one_linh = qb.QuerySpec(subject="tasks", person="Linh Ph\u1ea1m Ng\u1ecdc")
+    assert ca.narrow_to_said_name(one_linh, "Linh xong chua", _TWO_MINHS) is None  # only one Linh
+
+
+def test_sql_that_keeps_only_the_asker_is_caught():
+    asker = "Linh Ph\u1ea1m Ng\u1ecdc"
+    by_name = "WHERE first_name = 'Linh' AND last_name = 'Ph\u1ea1m Ng\u1ecdc' AND deleted = 0"
+    assert ca.sql_filters_to_asker(by_name, asker, 4)
+    assert ca.sql_filters_to_asker("WHERE t.assigned_to = 4 AND t.deleted = 0", None, 4)
+    assert ca.sql_filters_to_asker("OR FIND_IN_SET('4', collaborators)", None, 4)
+    assert not ca.sql_filters_to_asker("WHERE t.assigned_to = 41", asker, 4)
+    assert not ca.sql_filters_to_asker("WHERE t.project_id = 7 AND t.status_id <> 3", asker, 4)
+    assert not ca.asks_about_self("\u0110\u1ebfm gi\u00fap c s\u1ed1 vi\u1ec7c ch\u01b0a xong c\u00f3 h\u1ea1n t\u1eeb gi\u1edd")
