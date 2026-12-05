@@ -604,6 +604,12 @@ class EventChatbot:
                 if team is not None:
                     self.logger.info(f"Dropped a 'me' filter the message did not ask for: {question!r}")
                     action.spec = team
+                short = chat_action.narrow_to_said_name(action.spec, question, values["people"],
+                                                        (last.get("spec") or {}).get("person"),
+                                                        action.person_because, history)
+                if short is not None:
+                    self.logger.info(f"Person cut back to the name the user said ({short.person!r}): {question!r}")
+                    action.spec = short
                 result = self._run_spec(action.spec, values, project, uid, workspace_link)
                 problem = chat_action.observation(action.spec, result)
                 loose = chat_action.title_only(action.spec) if problem else None
@@ -649,6 +655,18 @@ class EventChatbot:
                              question_type=qtype or QuestionType.GENERAL_REQUEST)
                 response = self.sql_only_workflow.invoke(state)
                 query = response.get("current_query")
+                asker = values["people"].get(uid)
+                if (query and not saved["asked_self"] and not last.get("asked_self")
+                        and chat_action.sql_filters_to_asker(query.statement, asker, uid)):
+                    # The "me" guard for text-to-SQL: the stand-alone question often names the asker ("Dem giup c"
+                    # = "count for me", not "my tasks"). One more try from the raw message, told not to.
+                    self.logger.info(f"SQL kept only the asker's rows unasked; retrying: {question!r}")
+                    retry = self.sql_only_workflow.invoke({
+                        **state, "current_query": None, "attempts": 0, "error_message": None,
+                        "current_question": f"{question}\n(Answer for the whole event. The person asking is "
+                                            f"{asker or 'a team member'}; do not filter to them.)"})
+                    if retry.get("current_query") and retry["current_query"].is_valid:
+                        response, query = retry, retry["current_query"]
                 rows = query.result if query and query.is_valid and isinstance(query.result, list) else []
                 out.update(answer=response.get("answer") or "", question_type=state["question_type"].value,
                            query=query.statement if query else None, rows=rows)

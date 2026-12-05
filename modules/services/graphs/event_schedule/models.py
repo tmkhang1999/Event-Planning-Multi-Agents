@@ -1,7 +1,7 @@
 from typing import Dict, List, Any, TypedDict
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class ScheduleUpdate(BaseModel):
@@ -26,6 +26,10 @@ class EventBudget(BaseModel):
     new_budget: str | None = Field(
         description="Advice only: your estimate when the user's budget looks unrealistic, else None. "
                     "It never replaces the user's budget.")
+    estimate_low: float | None = Field(
+        None, description="Your rough minimum total cost for this event as described (guests, place, type), as a "
+                          "plain number in the budget's currency, e.g. 6000. Give it even when the budget looks fine; "
+                          "null only when you cannot estimate.")
     original_budget: str = Field(description="The original budget for the event")
     currency: str = Field(description="The currency of the budget, such as USD, VND, etc.")
 
@@ -36,6 +40,14 @@ class EventSummary(BaseModel):
 
 
 class ScheduleTables(BaseModel):
+    # gpt-5.4-nano wrote effort as 12 instead of "12"; one int failed the whole plan. Cells are text here.
+    @field_validator("before_event_day", "on_event_day", "after_event_day", mode="before")
+    @classmethod
+    def _cells_as_text(cls, table):
+        if not isinstance(table, list):
+            return table
+        return [[("" if c is None else str(c)) for c in row] if isinstance(row, list) else row for row in table]
+
     before_event_day: List[List[str]] = Field(
         default_factory=lambda: [["Stages", "Effort (hours)", "Duration", "Cost"], ["Total", "0", "0", "0"]])
     on_event_day: List[List[str]] = Field(
@@ -53,6 +65,7 @@ class ScheduleState(TypedDict):
     currency: str
     original_budget: str
     new_budget: str | None
+    estimate_low: float | None
     budget_check: Dict[str, Any] | None
     budget_fit: Dict[str, Any] | None
     schedule_check: Dict[str, Any] | None

@@ -21,6 +21,17 @@ _DATE_KEYS = ("deadline", "date", "event date", "ngay", "ngay to chuc", "thoi gi
 _TOTAL_LABELS = {"total", "totals", "tong", "tong cong"}
 # Below this share of the budget a plan is flagged: it usually means tasks were left at 0, not a frugal plan.
 DEFAULT_UNDER_BUDGET_SHARE = 0.3
+# A plan that leaves less than this share of the budget unspent has nothing for surprises (gpt-6-luna planned
+# exactly 100% in 4 of 6 test cases); the note says so, the plan is not changed.
+RESERVE_SHARE = 0.03
+# Half the tasks at 0 with one row holding most of the money means a lump sum (gpt-5.4-nano left 28 of 29 at 0
+# and spent the whole budget on one), so the plan is flagged even when its total looks right. Many tasks at 0
+# alone is normal: meetings and confirmations cost nothing.
+UNPRICED_SHARE = 0.5
+LUMP_SHARE = 0.5
+MIN_TASKS_FOR_UNPRICED = 4
+# The budget is called small when it is below this share of the model's own minimum estimate for the event.
+SMALL_BUDGET_SHARE = 0.8
 
 
 def _is_total_row(row) -> bool:
@@ -171,7 +182,7 @@ def unpriced_tasks(tables: dict) -> list[dict]:
     for name in TABLE_NAMES:
         table, _ = recompute_totals(tables.get(name))
         for i, row in enumerate(table[1:-1], start=1):
-            if not parse_vnd_amount(row[COST_COL]):
+            if not parse_vnd_amount(row[COST_COL]) and not is_subtotal_row(row):
                 out.append({"table": name, "row_index": i, "task": row[0]})
     return out
 
@@ -226,10 +237,40 @@ def budget_check(budget_text, tables: dict, lang: str | None = None) -> dict:
             result.update(warning="far_under_budget", used_pct=round(used * 100), unpriced_tasks=unpriced)
             result["note"] += say("far_under", lang, "en", pct=round(used * 100),
                                   unpriced=say("unpriced", lang, "en", n=unpriced) if unpriced else "")
+        elif limit and diff < RESERVE_SHARE * limit:
+            pct = round(diff / limit * 100, 1)
+            result.update(warning="no_reserve", reserve_pct=pct)
+            result["note"] += say("no_reserve", lang, "en", left_pct=f"{pct:g}")
+        if result["warning"] != "far_under_budget":  # that note already counts the tasks with no cost
+            costs = [parse_vnd_amount(row[COST_COL]) or 0.0 for n in TABLE_NAMES
+                     for row in recompute_totals(tables.get(n))[0][1:-1] if not is_subtotal_row(row)]
+            tasks, unpriced = len(costs), len(unpriced_tasks(tables))
+            if (tasks >= MIN_TASKS_FOR_UNPRICED and unpriced >= UNPRICED_SHARE * tasks and planned > 0
+                    and max(costs) >= LUMP_SHARE * planned):
+                result["many_unpriced"] = unpriced
+                result["note"] += say("many_unpriced", lang, "en", n=unpriced, tasks=tasks)
     else:
         result["status"] = "over_budget"
         result["note"] = say("over_budget", lang, "en", over=format_amount(-diff))
     return result
+
+
+def small_budget(budget_text, estimate_low, lang: str | None = None) -> dict | None:
+    """A warning when the user's budget is well below the model's own minimum estimate; None otherwise.
+
+    The estimate is advice from the model, so this only adds a note: the plan still fits the user's budget.
+    """
+    rng = parse_budget_range(budget_text) if budget_text else None
+    try:
+        estimate = float(estimate_low) if estimate_low is not None else None
+    except (TypeError, ValueError):
+        logger.warning("small_budget: estimate %r is not a number; no warning", estimate_low)
+        return None
+    if rng is None or not estimate or estimate <= 0 or rng[1] >= SMALL_BUDGET_SHARE * estimate:
+        return None
+    return {"budget_limit": format_amount(rng[1]), "estimate_low": format_amount(estimate),
+            "share_pct": round(rng[1] / estimate * 100),
+            "message": say("small_budget", lang, "en", budget=budget_text, estimate=format_amount(estimate))}
 
 
 def resolve_event_date(event_details, today: date | None = None) -> dict:

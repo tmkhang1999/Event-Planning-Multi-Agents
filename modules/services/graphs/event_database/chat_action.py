@@ -83,6 +83,9 @@ class ChatAction(BaseModel):
     spec: QuerySpec | None = Field(None, description="Filled when action is query; null otherwise.")
     topic: Literal["tasks", "budget", "other"] | None = Field("other", description="For sql: what it is about.")
     reply: str | None = Field("", description="For clarify and reply: the message to the user.")
+    person_because: str | None = Field("", description=(
+        "When spec.person is one of several people sharing the name the user wrote: the exact words of the "
+        "message or the conversation that tell which one (e.g. 'ben chup anh'). Empty if nothing does."))
 
 
 def state_text(history: str, last_state: dict, user: str, message: str) -> str:
@@ -126,6 +129,60 @@ def drop_unasked_self(spec: QuerySpec, message: str, previous_asked_self: bool,
     if asks_about_self(message) or previous_asked_self:
         return None
     return spec.model_copy(update={"person": "", "person_part": "any"})
+
+
+def _words(text: str) -> list:
+    """Unaccented words, so "Minh Nguyen Duc" matches the stored name. A pronoun typed with its accents
+    ("m\u00ecnh" = me) is dropped first: unaccented it would read as the name "Minh"."""
+    raw = re.findall(r"\w+", (text or "").lower())
+    return [normalize_text(w) for w in raw if w not in ("m\u00ecnh", "t\u00f4i")]
+
+
+def narrow_to_said_name(spec: QuerySpec, message: str, people: dict, last_person: str | None = None,
+                        because: str | None = None, context: str = "") -> QuerySpec | None:
+    """The spec with the person cut back to the words the user said, when those words fit several people.
+
+    Told "Minh xong viec chua" with two Minhs on the event, gpt-6-luna picked one and wrote his full name, so the
+    builder never asked which one. With only "Minh" in the spec, it does. None when nothing changes: the user
+    gave the full name, the model did not take the name from the message, or the previous turn already asked
+    about the same name (this message is the answer, and the model read it). Also None when the model quotes
+    words beyond the name that really are in the message or the recent conversation ("Minh ben chup anh"): the
+    role was said in the user's words, which the stored English role titles cannot be matched against.
+    """
+    person = (spec.person or "").strip()
+    full = next((name for name in people.values() if normalize_text(name) == normalize_text(person)), None)
+    if not full:
+        return None
+    said = set(_words(message))
+    name_words = _words(full)
+    kept = [w for w in name_words if w in said]
+    if not kept or len(kept) == len(name_words):
+        return None
+    same = [name for name in people.values() if all(w in _words(name) for w in kept)]
+    if len(same) < 2:
+        return None
+    short = " ".join(full.split()[i] for i, w in enumerate(name_words) if w in kept)
+    reason = [w for w in _words(because) if w not in name_words]
+    if reason and " ".join(_words(because)) in " ".join(_words(message + " " + context)):
+        return None
+    if last_person and normalize_text(last_person) == normalize_text(short):
+        return None
+    return spec.model_copy(update={"person": short})
+
+
+def sql_filters_to_asker(sql: str, asker: str | None, asker_id: int | None) -> bool:
+    """True when model-written SQL keeps only the asker's rows: their name or their id on a person column."""
+    if not sql:
+        return False
+    text = normalize_text(sql)
+    if asker:
+        parts = normalize_text(asker).split()
+        if len(parts) > 1 and parts[0] in text and " ".join(parts[1:]) in text:
+            return True
+    if asker_id is not None:
+        return bool(re.search(rf"\b(?:assigned_to|user_id|created_by)\s*=\s*'?{asker_id}\b"
+                              rf"|find_in_set\(\s*'?{asker_id}'?\s*,", text))
+    return False
 
 
 def title_only(spec: QuerySpec) -> QuerySpec | None:

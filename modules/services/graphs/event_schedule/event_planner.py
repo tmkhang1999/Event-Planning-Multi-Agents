@@ -13,7 +13,7 @@ from modules.services.check_messages import say
 from modules.services.budget_fit import fit_schedule_to_budget, llm_pricer, llm_reviser
 from modules.services.common import create_few_shot_prompt_template, create_example_selector
 from modules.services.schedule_checks import CHECKS, fix_schedule, llm_fix_reviser, run_checks
-from modules.services.schedule_ops import TABLE_NAMES, apply_updates, recompute_totals, budget_check, find_budget_text, \
+from modules.services.schedule_ops import small_budget, TABLE_NAMES, apply_updates, recompute_totals, budget_check, find_budget_text, \
     resolve_event_date, attach_due_dates
 from modules.services.state_store import make_checkpointer
 from modules.services.trace_store import model_name, traced
@@ -177,6 +177,7 @@ class EventPlanner:
         user_budget = find_budget_text(state["event_details"])
         state["original_budget"] = user_budget or response["original_budget"]
         state["new_budget"] = response["new_budget"]
+        state["estimate_low"] = response.get("estimate_low")
         state["currency"] = response["currency"]
         logging.info(f"Budget: user={user_budget!r}, model advice={response['new_budget']!r}")
         return state
@@ -263,6 +264,11 @@ class EventPlanner:
         if report["status"] in ("within_after_revision", "over_after_revision", "priced_after_revision") or \
                 report["budget_check"].get("warning"):
             state["edit_problems"] = (state.get("edit_problems") or []) + [report["message"]] + report["problems"]
+        small = small_budget(find_budget_text(state["event_details"]), state.get("estimate_low"), _lang(state))
+        if small:
+            # One coherent line instead of "within budget" next to an unexplained larger suggested budget.
+            state["budget_check"] = {**state["budget_check"], "small_budget": small}
+            state["edit_problems"] = (state.get("edit_problems") or []) + [small["message"]]
         return state
 
     def summarize_event(self, state: ScheduleState) -> ScheduleState:
@@ -276,6 +282,9 @@ class EventPlanner:
                         f"User budget: {state.get('original_budget')}\n"
                         f"Planned total: {check.get('planned_total')} ({check.get('note')})\n"
                         f"Suggested budget (advice only): {state.get('new_budget')}")
+        small = check.get("small_budget")
+        if small:
+            input_prompt += f"\nBudget warning (say it in the summary): {small['message']}"
         lang_line = language_instruction(detect_language(state["event_details"]))
         if lang_line:
             input_prompt += f"\n{lang_line}"
@@ -318,6 +327,6 @@ class EventPlanner:
             "Event date": ans.get("date_info"),
             "Due dates": attach_due_dates({name: ans[name] for name in TABLE_NAMES},
                                           (ans.get("date_info") or {}).get("date")),
-            "Notes": ans.get("edit_problems") or [],
+            "Notes": list(dict.fromkeys(ans.get("edit_problems") or [])),  # each check round may repeat a note
         }
         return final_response

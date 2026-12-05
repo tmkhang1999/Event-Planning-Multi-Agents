@@ -90,6 +90,21 @@ MESSAGES = {
         "vi_ascii": "Van vuot ngan sach {over} sau {kept} lan sua. Chua cat gi tu dong; co the bo hoac giam: {items}.",
         "vi": "V\u1eabn v\u01b0\u1ee3t ng\u00e2n s\u00e1ch {over} sau {kept} l\u1ea7n s\u1eeda. Ch\u01b0a c\u1eaft g\u00ec t\u1ef1 \u0111\u1ed9ng; c\u00f3 th\u1ec3 b\u1ecf ho\u1eb7c gi\u1ea3m: {items}.",
     },
+    "many_unpriced": {
+        "en": " {n} of {tasks} tasks have no cost; check that every task is priced.",
+        "vi_ascii": " {n}/{tasks} viec chua co gia; hay kiem tra moi viec da co gia.",
+        "vi": " {n}/{tasks} vi\u1ec7c ch\u01b0a c\u00f3 gi\u00e1; h\u00e3y ki\u1ec3m tra m\u1ecdi vi\u1ec7c \u0111\u00e3 c\u00f3 gi\u00e1.",
+    },
+    "no_reserve": {
+        "en": " {left_pct}% of the budget is left for unexpected costs; planners usually keep 5-10% aside.",
+        "vi_ascii": " Chi con {left_pct}% ngan sach cho chi phi phat sinh; thuong nen giu 5-10%.",
+        "vi": " Ch\u1ec9 c\u00f2n {left_pct}% ng\u00e2n s\u00e1ch cho chi ph\u00ed ph\u00e1t sinh; th\u01b0\u1eddng n\u00ean gi\u1eef 5-10%.",
+    },
+    "small_budget": {
+        "en": "The budget of {budget} looks low for this event: a rough estimate is at least {estimate}. The plan stays within your budget, so some items may be smaller or simpler than usual.",
+        "vi_ascii": "Ngan sach {budget} co ve thap cho su kien nay: uoc tinh toi thieu khoang {estimate}. Ke hoach van giu trong ngan sach, nen mot so hang muc co the don gian hon thuong le.",
+        "vi": "Ng\u00e2n s\u00e1ch {budget} c\u00f3 v\u1ebb th\u1ea5p cho s\u1ef1 ki\u1ec7n n\u00e0y: \u01b0\u1edbc t\u00ednh t\u1ed1i thi\u1ec3u kho\u1ea3ng {estimate}. K\u1ebf ho\u1ea1ch v\u1eabn gi\u1eef trong ng\u00e2n s\u00e1ch, n\u00ean m\u1ed9t s\u1ed1 h\u1ea1ng m\u1ee5c c\u00f3 th\u1ec3 \u0111\u01a1n gi\u1ea3n h\u01a1n th\u01b0\u1eddng l\u1ec7.",
+    },
 }
 
 
