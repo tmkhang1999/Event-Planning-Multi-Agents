@@ -1,0 +1,305 @@
+{
+ "gpt-4o-mini": [
+  {
+   "text": "anh Tuan lo vu xe cuoi nhe",
+   "ok": false,
+   "status": "proposed",
+   "ops": [
+    [
+     {
+      "op": "set_task_status",
+      "task_id": "f1ec62e56b1d",
+      "status": "todo"
+     }
+    ]
+   ],
+   "msg": "Xac nhan de luu.",
+   "problems": []
+  },
+  {
+   "text": "ben chup hinh lay 28 cu, chot roi",
+   "ok": false,
+   "status": "proposed",
+   "ops": [
+    [
+     {
+      "op": "set_task_status",
+      "task_id": "1e072216be7e",
+      "status": "done"
+     }
+    ]
+   ],
+   "msg": "Xac nhan de luu.",
+   "problems": []
+  },
+  {
+   "text": "nhan cuoi mua o PNJ",
+   "ok": false,
+   "status": "not_understood",
+   "ops": [],
+   "msg": "Chua hieu cap nhat nay. 1 validation error for list[tagged-union[SetTaskStatus,AssignTask,SetTaskDue,AddTask,RemoveTask,RecordPayment,SetPlannedAmount,AddMoneyLine,SetVendor,ShiftEventDate]]",
+   "problems": [
+    "1 validation error for list[tagged-union[SetTaskStatus,AssignTask,SetTaskDue,AddTask,RemoveTask,RecordPayment,SetPlannedAmount,AddMoneyLine,SetVendor,ShiftEventDate]]"
+   ]
+  },
+  {
+   "text": "vu MC ban nhac de cuoi thang 2 lam",
+   "ok": false,
+   "status": "not_understood",
+   "ops": [],
+   "msg": "Bạn muốn thay đổi thời gian cho MC và ban nhạc vào ngày nào?",
+   "problems": []
+  },
+  {
+   "text": "co dau muon them buoi thu vay",
+   "ok": false,
+   "status": "not_understood",
+   "ops": [],
+   "msg": "Bạn muốn thêm buổi thu vào sự kiện nào?",
+   "problems": []
+  },
+  {
+   "text": "thoi khoi lai mat",
+   "ok": false,
+   "status": "not_understood",
+   "ops": [],
+   "msg": "Bạn muốn thay đổi gì trong sự kiện này?",
+   "problems": []
+  },
+  {
+   "text": "ong ba noi cho 20 trieu",
+   "ok": false,
+   "status": "not_understood",
+   "ops": [],
+   "msg": "Chua hieu cap nhat nay. 1 validation error for list[tagged-union[SetTaskStatus,AssignTask,SetTaskDue,AddTask,RemoveTask,RecordPayment,SetPlannedAmount,AddMoneyLine,SetVendor,ShiftEventDate]]",
+   "problems": [
+    "1 validation error for list[tagged-union[SetTaskStatus,AssignTask,SetTaskDue,AddTask,RemoveTask,RecordPayment,SetPlannedAmount,AddMoneyLine,SetVendor,ShiftEventDate]]"
+   ]
+  },
+  {
+   "text": "trang tri giam con 15tr thoi",
+   "ok": false,
+   "status": "not_understood",
+   "ops": [],
+   "msg": "Chua hieu cap nhat nay. 1 validation error for list[tagged-union[SetTaskStatus,AssignTask,SetTaskDue,AddTask,RemoveTask,RecordPayment,SetPlannedAmount,AddMoneyLine,SetVendor,ShiftEventDate]]",
+   "problems": [
+    "1 validation error for list[tagged-union[SetTaskStatus,AssignTask,SetTaskDue,AddTask,RemoveTask,RecordPayment,SetPlannedAmount,AddMoneyLine,SetVendor,ShiftEventDate]]"
+   ]
+  },
+  {
+   "text": "Lan phu trach thiep moi ca in lan gui",
+   "ok": false,
+   "status": "not_understood",
+   "ops": [],
+   "msg": "Bạn muốn thay đổi gì về thiệp mời?",
+   "problems": []
+  },
+  {
+   "text": "cai do lam sau",
+   "ok": true,
+   "status": "not_understood",
+   "ops": [],
+   "msg": "Bạn có thể làm rõ hơn không?",
+   "problems": []
+  },
+  {
+   "text": "bao nhieu viec chua xong?",
+   "ok": true,
+   "status": "not_understood",
+   "ops": [],
+   "msg": "Bạn muốn biết số việc nào?",
+   "problems": []
+  },
+  {
+   "text": "ok",
+   "ok": true,
+   "status": "not_understood",
+   "ops": [],
+   "msg": "Bạn có cần cập nhật gì không?",
+   "problems": []
+  }
+ ],
+ "gpt-6-luna": [
+  {
+   "text": "anh Tuan lo vu xe cuoi nhe",
+   "ok": true,
+   "status": "proposed",
+   "ops": [
+    [
+     {
+      "op": "assign_task",
+      "task_id": "f1ec62e56b1d",
+      "owner_name": "anh Tuan",
+      "owner_kind": "person",
+      "link_id": null
+     }
+    ]
+   ],
+   "msg": "Xac nhan de luu.",
+   "problems": []
+  },
+  {
+   "text": "ben chup hinh lay 28 cu, chot roi",
+   "ok": true,
+   "status": "proposed",
+   "ops": [
+    [
+     {
+      "op": "set_planned_amount",
+      "money_line_id": "eae5e0596ba8",
+      "amount": 28000000.0
+     },
+     {
+      "op": "set_task_status",
+      "task_id": "1e072216be7e",
+      "status": "done"
+     }
+    ]
+   ],
+   "msg": "Xac nhan de luu.",
+   "problems": []
+  },
+  {
+   "text": "nhan cuoi mua o PNJ",
+   "ok": true,
+   "status": "proposed",
+   "ops": [
+    [
+     {
+      "op": "set_vendor",
+      "money_line_id": "3cde0c12ac76",
+      "vendor": "PNJ"
+     }
+    ]
+   ],
+   "msg": "Xac nhan de luu.",
+   "problems": []
+  },
+  {
+   "text": "vu MC ban nhac de cuoi thang 2 lam",
+   "ok": false,
+   "status": "not_understood",
+   "ops": [],
+   "msg": "Khong doc duoc ngay 'cuối tháng 2'.",
+   "problems": []
+  },
+  {
+   "text": "co dau muon them buoi thu vay",
+   "ok": true,
+   "status": "proposed",
+   "ops": [
+    [
+     {
+      "op": "add_task",
+      "title": "Buoi thu vay cuoi",
+      "due_date": null,
+      "sub_event": null,
+      "owner_name": null
+     }
+    ]
+   ],
+   "msg": "Xac nhan de luu.",
+   "problems": []
+  },
+  {
+   "text": "thoi khoi lai mat",
+   "ok": true,
+   "status": "proposed",
+   "ops": [
+    [
+     {
+      "op": "remove_task",
+      "task_id": "a7e104bbb80c"
+     }
+    ]
+   ],
+   "msg": "Xac nhan de luu.",
+   "problems": []
+  },
+  {
+   "text": "ong ba noi cho 20 trieu",
+   "ok": true,
+   "status": "proposed",
+   "ops": [
+    [
+     {
+      "op": "add_money_line",
+      "title": "Ông bà cho",
+      "amount": 20000000.0,
+      "direction": "in",
+      "paid": false,
+      "category": null,
+      "due_date": null
+     }
+    ]
+   ],
+   "msg": "Xac nhan de luu.",
+   "problems": []
+  },
+  {
+   "text": "trang tri giam con 15tr thoi",
+   "ok": true,
+   "status": "proposed",
+   "ops": [
+    [
+     {
+      "op": "set_planned_amount",
+      "money_line_id": "d98eb15b81a4",
+      "amount": 15000000.0
+     }
+    ]
+   ],
+   "msg": "Xac nhan de luu.",
+   "problems": []
+  },
+  {
+   "text": "Lan phu trach thiep moi ca in lan gui",
+   "ok": true,
+   "status": "proposed",
+   "ops": [
+    [
+     {
+      "op": "assign_task",
+      "task_id": "94b38254d699",
+      "owner_name": "Lan",
+      "owner_kind": "person",
+      "link_id": null
+     },
+     {
+      "op": "assign_task",
+      "task_id": "228fb60852f9",
+      "owner_name": "Lan",
+      "owner_kind": "person",
+      "link_id": null
+     }
+    ]
+   ],
+   "msg": "Xac nhan de luu.",
+   "problems": []
+  },
+  {
+   "text": "cai do lam sau",
+   "ok": true,
+   "status": "not_understood",
+   "ops": [],
+   "msg": "Bạn muốn dời việc nào sang ngày nào?",
+   "problems": []
+  },
+  {
+   "text": "bao nhieu viec chua xong?",
+   "ok": true,
+   "status": "not_understood",
+   "ops": [],
+   "msg": "Bạn muốn hỏi số việc chưa hoàn thành trong danh sách nhiệm vụ phải không?",
+   "problems": []
+  },
+  {
+   "text": "ok",
+   "ok": true,
+   "status": "not_understood",
+   "ops": [],
+   "msg": "Bạn muốn cập nhật việc gì cho đám cưới?",
+   "problems": []
+  }
+ ]
+}

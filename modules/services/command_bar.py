@@ -331,13 +331,19 @@ def _llm_options(event: Event, text: str, today: date, llm) -> dict:
     return {"options": options, "problems": problems}
 
 
+# Fallback model. On 12 updates the rules miss, gpt-6-luna got 11 right and gpt-4o-mini 3 (it asked back or
+# wrote ops that fail validation), Dec 2026; tests/realistic/command_bar_eval.py. PLANZ_MODEL overrides it.
+DEFAULT_COMMAND_MODEL = "gpt-6-luna"
+
+
 def default_llm():
     """A chat model when OpenAI or a local server is configured, else None (rules only)."""
     import os
     from modules.services import llm
     if not llm.configured():
         return None
-    return llm.chat_model(os.getenv("PLANZ_MODEL", "gpt-4o-mini"), temperature=0, role="fast")
+    model = os.getenv("PLANZ_MODEL", "").strip() or DEFAULT_COMMAND_MODEL
+    return llm.chat_model(model, temperature=0, role="fast")
 
 
 def interpret(event: Event, text: str, *, today: date | None = None, llm="default") -> dict:

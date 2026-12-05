@@ -70,6 +70,8 @@ export PLANZ_LLM_REASONING_EFFORT=none
 | Variable | What it does |
 |---|---|
 | `PLANZ_CHAT_MODEL` | Model for `/chat`; default `gpt-6-luna` (79% right on 250 realistic chat messages against 52% for `gpt-4o-mini`, which shuts down on 2027-01-14). On gpt-6 models `reasoning_effort` is always sent as `none`: chat completions refuses structured output with reasoning on. |
+| `PLANZ_PLAN_MODEL` | Model for the trial planning agents (suggester, planner, budget categorizer, dependency detector, description generator); default `gpt-6-luna`. On the 6 plan-quality cases it read every budget right and passed all 5 live checks, at about $0.0007 per plan. |
+| `PLANZ_MODEL` | Model for the command bar's LLM fallback; default `gpt-6-luna` (11 of 12 updates the rules miss, against 3 for `gpt-4o-mini`; `tests/realistic/command_bar_eval.py`). |
 | `PLANZ_LLM_MODEL` | Replaces every agent's model name. |
 | `PLANZ_LLM_MODEL_FAST`, `_SQL`, `_MAIN` | A model for one role; unset roles use `PLANZ_LLM_MODEL`. `fast`: routing and extraction (chat classify, pick a tool, pick tables, command bar). `sql`: writing SQL when no fixed query fits. `main`: planning and Vietnamese writing (the default). |
 | `PLANZ_EMBED_MODEL` | Embedding model; default `bge-m3` on a local server, `text-embedding-3-large` on OpenAI. `PLANZ_EMBED_BASE_URL=openai` keeps OpenAI embeddings. |

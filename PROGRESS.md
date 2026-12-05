@@ -1,0 +1,95 @@
+# Progress
+
+Where the PlanZ AI backend came from, what changed in the 2026 rework, and what is left. The README covers how to install and run it; this file covers the history and the plan.
+
+Last updated: 2026-12-05.
+
+## v1 legacy (2023-11 to 2025-04)
+
+The first backend PlanZ ran in production, built with LangChain/LangGraph and FastAPI.
+
+- **Agents:** Event Suggester (`/try`), Event Planner (`/schedule`), Event Database text-to-SQL (`/chat`), plus small tools for budget categories, task dependencies, task descriptions and weekly reports.
+- **Model:** gpt-4o-mini everywhere, with few-shot examples per agent.
+- **Reliability:** LangSmith tracing, structured outputs and retries cut agent failures from about 15% to about 5% (estimated from monitoring).
+- **Known weaknesses:**
+  - Budgets and amounts were left to the model. It misread Vietnamese amounts ("1tr5 moi mam, 5 mam" read as 1.5tr), left many tasks at 0, and wrote totals that did not match the rows.
+  - Language was guessed by the model, so an English request could get a Vietnamese plan.
+  - `/chat` wrote free SQL with no guard. It crashed on a numeric project id and often returned empty answers.
+  - There were no tests or evals, so changes could not be measured.
+
+## 2026 rework (2026-11-30 to now)
+
+### Docs (PR #1, merged 2026-12-01)
+
+- Rewrote the README in plain words with an animated figure of the agents.
+
+### v2: checks in code (PR #2, merged 2026-12-04)
+
+- **Plans:** code now checks the amounts, budget, totals and edits, persists plans, and merges `/try` turns. Over-budget plans get revised against a budget floor. Plans far under budget get flagged, and the model gets one round to price them.
+- **Language:** the plan's language is decided in code and passed to the model.
+- **Schedules:** code checks each schedule (deadlines parse, order, totals) and sends failures back to the model.
+- **New features:**
+  - template planner with solar and lunar dates (no LLM);
+  - command bar for confirmed writes and typed questions;
+  - event sharing without an account, reminders sent once, previews of date shifts.
+- **Robustness:**
+  - the API starts even when OpenAI or MySQL is down;
+  - every model is built in one place (`modules/services/llm.py`), so agents can run on a local server (Ollama);
+  - when OpenAI fails, it falls back to a local model;
+  - models are routed by role.
+- **Chat:**
+  - code checks the model-written SQL (including an OR hole in the guard);
+  - fixed queries answer common questions;
+  - real names are looked up behind 0-row answers;
+  - a SQL gold set was added.
+- **Traces:** every model step is recorded with its checks and the user's outcome.
+
+### Chat action flow on gpt-6-luna (branch `decision-router`, PR #3, open)
+
+- **Action flow:** `/chat` runs one ChatAction step per turn over structured state. It tries the query builder first, then falls back to text-to-SQL. The SQL prompt now carries the DB calendar and rules for budgets and expenses. Code takes the SQL out of prose or code fences, and retries a named task by its title alone.
+- **Realistic eval** in `tests/realistic/`: 250 messages over 5 chats with references, graded by row matching plus hand grading.
+
+| /chat model | Right | Notes |
+|---|---|---|
+| gpt-4o-mini | 52% | 27 empty-reply fallbacks; text-to-SQL 16% |
+| gpt-6-luna | 79% | out of scope 100%, text-to-SQL 58%, median 2.7s, cheaper |
+
+- `/chat` now defaults to gpt-6-luna (`PLANZ_CHAT_MODEL`). gpt-6 models always get `reasoning_effort=none`, because chat completions refuses function tools otherwise.
+- **CI:** GitHub Actions runs the tests on Python 3.11 from `requirements-lock.txt` (847 passed, 89 skipped).
+
+### Planning agents and command bar on gpt-6-luna (branch `luna-planning`)
+
+- `TrialConversationChain` defaults to gpt-6-luna (`PLANZ_PLAN_MODEL`). This covers the suggester, planner, budget categorizer, dependency detector and description generator.
+- Measured on the 6 plan-quality cases against the saved gpt-4o-mini plans:
+  - Luna read every budget right and kept the user's language;
+  - it wrote specific, ordered tasks;
+  - it passed all 5 live failure-set checks;
+  - about 10s and $0.0007 per plan.
+- The command bar's LLM fallback defaults to gpt-6-luna (`PLANZ_MODEL`). On 12 typed updates the rules miss, Luna got 11 right and gpt-4o-mini 3: gpt-4o-mini asked back without need or wrote ops that fail validation (`tests/realistic/command_bar_eval.py`).
+- Nothing in the app defaults to gpt-4o-mini any more.
+
+## What's next
+
+Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
+
+1. **Read relative dates in the command bar:** "cuoi thang 2" (end of February) is not parsed, so Luna's one miss in the command bar eval comes from `utils/vn_dates.py`, not the model.
+2. **Fix the remaining Luna chat errors** (target about 85%):
+   - it filters to the asking user on whole-team questions;
+   - it asks back without need ("which month");
+   - ambiguous questions score only 58%;
+   - some percentage and money filters are wrong.
+3. **Step language:** Vietnamese summaries still contain English check text ("Planned total is within the budget").
+4. **Budget:**
+   - warn when the budget is too small for the event;
+   - stop Luna from spending exactly 100% with no contingency;
+   - fix the budget message mix;
+   - fix gpt-5.4-nano leaving amounts at 0.
+5. **Writing quality:** finish `tests/plan_quality` (judge vs hand scores) and commit it.
+6. **Eval upkeep:**
+   - audit the 17 doubtful references in the realistic set;
+   - measure Luna prompt caching;
+   - extend the chat database cases.
+7. **Housekeeping:**
+   - fix the venv mismatch (langchain-community 0.0.38 with langchain-core 0.3.0; CI works around it with `--no-deps`);
+   - replace the deprecated `LLMChain` / `Chain.run` in `event_planner.py`;
+   - possibly add GitLab CI.
