@@ -1,0 +1,461 @@
+[
+ {
+  "id": "s012-t2",
+  "earlier_turns_same_session": [
+   "con may cai nua"
+  ],
+  "user": "Hương Đỗ Mai",
+  "message": "Việc của em còn mấy cái chưa làm xong ấy ạ",
+  "wants": "Count unfinished tasks assigned to Hương Đỗ Mai.",
+  "current_reference": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS count\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND assigned_to = 9\n  AND status_id <> 3;",
+   "rows": [
+    [
+     2
+    ]
+   ],
+   "alt_rows": [
+    [
+     7
+    ]
+   ],
+   "note": "Interpreting 'việc của em' as tasks assigned to the asking user Hương (user_id 9); unfinished means status not done.",
+   "sql_error": null
+  }
+ },
+ {
+  "id": "s024-t2",
+  "earlier_turns_same_session": [
+   "hi b"
+  ],
+  "user": "Hương Đỗ Mai",
+  "message": "Hà có phải thử váy lại tuần này ko nhỉ",
+  "wants": "Check whether Hà's final wedding dress fitting task is due during the current week ending December 6, 2026.",
+  "current_reference": {
+   "answerable": true,
+   "sql": "SELECT title, deadline FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND title = 'Thử váy lần cuối' AND assigned_to = 1 AND deadline >= '2026-11-30 00:00:00' AND deadline < '2026-12-07 00:00:00';",
+   "rows": [],
+   "alt_rows": [],
+   "note": "Interpret 'tuần này' as the current week ending 2026-12-06, and 'Hà' refers to the bride/user 1 with the final fitting task.",
+   "sql_error": null
+  }
+ },
+ {
+  "id": "s028-t2",
+  "earlier_turns_same_session": [
+   "So sánh tiến độ lễ ăn hỏi với lễ cưới giúp chị"
+  ],
+  "user": "owner",
+  "message": "Tháng này đã có bao nhiêu đầu việc mới được tạo",
+  "wants": "Count non-deleted tasks created from December 1 through December 3, 2026.",
+  "current_reference": {
+   "answerable": false,
+   "sql": "",
+   "rows": null,
+   "alt_rows": null,
+   "note": "The schema/data shown for planz_tasks does not include any created_at/creation timestamp, so the database cannot determine how many tasks were newly created between 2026-12-01 and 2026-12-03.",
+   "sql_error": null
+  }
+ },
+ {
+  "id": "s030-t1",
+  "earlier_turns_same_session": [],
+  "user": "Alex Morgan",
+  "message": "Am I doing anything after the wedding day? Including stuff I'm just helping with",
+  "wants": "Find tasks due after December 19, 2026, where Alex is either the assignee or a collaborator.",
+  "current_reference": {
+   "answerable": true,
+   "sql": "SELECT title, deadline, description\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND deadline > '2026-12-19 00:00:00'\n  AND (\n    assigned_to = 8\n    OR FIND_IN_SET('8', collaborators)\n  )\nORDER BY deadline, title;",
+   "rows": [
+    [
+     "After-party setup",
+     "2026-12-20 00:00:00",
+     "Kiểm tra phòng riêng, bàn đồ ăn, loa và chuẩn bị một góc chụp ảnh đơn giản."
+    ]
+   ],
+   "alt_rows": [
+    [
+     "Đặt chỗ after-party",
+     "2026-11-30 00:00:00",
+     "Đặt phòng riêng cho khoảng 25 người vào tối Chủ nhật 20/12."
+    ],
+    [
+     "After-party setup",
+     "2026-12-20 00:00:00",
+     "Kiểm tra phòng riêng, bàn đồ ăn, loa và chuẩn bị một góc chụp ảnh đơn giản."
+    ]
+   ],
+   "note": "Interpreted 'after the wedding day' as tasks due after 2026-12-19, including tasks where Alex (user 8) is only a collaborator.",
+   "sql_error": null
+  }
+ },
+ {
+  "id": "s032-t2",
+  "earlier_turns_same_session": [
+   "hom nay em co viec gi phai lam ko a"
+  ],
+  "user": "Hà Nguyễn Thu",
+  "message": "Em có việc nào đang bị quá hạn ko",
+  "wants": "List currently unfinished overdue tasks assigned to Hà.",
+  "current_reference": {
+   "answerable": true,
+   "sql": "SELECT title, deadline FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND assigned_to = 1 AND status_id != 3 AND deadline <= NOW() ORDER BY deadline, title;",
+   "rows": [],
+   "alt_rows": [
+    [
+     "Chốt menu chính thức với nhà hàng",
+     "2026-11-30 00:00:00"
+    ],
+    [
+     "Duyệt mẫu backdrop chụp ảnh",
+     "2026-12-01 00:00:00"
+    ],
+    [
+     "Gửi và phát thiệp cưới",
+     "2026-12-01 00:00:00"
+    ],
+    [
+     "Nhận album ảnh cưới bản in",
+     "2026-12-02 00:00:00"
+    ]
+   ],
+   "note": "Interpret 'em' as user id 1 (Hà) and 'đang bị quá hạn' as unfinished tasks assigned to Hà whose deadline is at or before NOW().",
+   "sql_error": null
+  }
+ },
+ {
+  "id": "s035-t1",
+  "earlier_turns_same_session": [],
+  "user": "Linh Phạm Ngọc",
+  "message": "Ai phụ trách việc xe đưa đón người nhà vậy",
+  "wants": "Identify the assignee of the family transportation arrangement task, or report that it has no assignee.",
+  "current_reference": {
+   "answerable": true,
+   "sql": "SELECT t.title, CASE WHEN t.assigned_to = 0 THEN NULL ELSE TRIM(COALESCE(u.last_name, '') || ' ' || COALESCE(u.first_name, '')) END AS assignee\nFROM planz_tasks t\nLEFT JOIN planz_users u ON u.id = t.assigned_to\nWHERE t.project_id = 7\n  AND t.deleted = 0\n  AND t.title = 'Sắp xếp xe đưa đón người nhà';",
+   "rows": null,
+   "alt_rows": null,
+   "note": "The task exists in project 7 and assigned_to = 0 means it currently has no assignee.",
+   "sql_error": "ParseError: Expected END after CASE. Line 1, Col: 126.\n   t.assigned_to = 0 THEN NULL ELSE TRIM(COALESCE(u.last_name, '') || ' ' || COALESCE(u.first_name, ''\u001b[4m)\u001b[0m) END AS assignee\nFROM planz_tasks t\nLEFT JOIN"
+  }
+ },
+ {
+  "id": "s038-t1",
+  "earlier_turns_same_session": [],
+  "user": "Alex Morgan",
+  "message": "do we have a date for the wedding rehearsal",
+  "wants": "Find a wedding rehearsal date, if one is recorded in the project.",
+  "current_reference": {
+   "answerable": false,
+   "sql": "",
+   "rows": null,
+   "alt_rows": null,
+   "note": "No task or project field records a wedding rehearsal date; there is no explicit rehearsal/rehearsal-date information in project 7.",
+   "sql_error": null
+  }
+ },
+ {
+  "id": "s042-t2",
+  "earlier_turns_same_session": [
+   "Đợt tới em phải thử váy hôm nào ấy chị nhỉ"
+  ],
+  "user": "Hà Nguyễn Thu",
+  "message": "Riêng những việc em cần làm từ mùng 7 đến 13 có việc nào cùng ngày nhau ko",
+  "wants": "Identify dates between December 7 and December 13, 2026, on which Hà has multiple assigned tasks due.",
+  "current_reference": {
+   "answerable": true,
+   "sql": "SELECT deadline, title\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND assigned_to = 1\n  AND deadline >= '2026-12-07 00:00:00'\n  AND deadline <= '2026-12-13 23:59:59'\n  AND deadline IN (\n    SELECT deadline\n    FROM planz_tasks\n    WHERE project_id = 7\n      AND deleted = 0\n      AND assigned_to = 1\n      AND deadline >= '2026-12-07 00:00:00'\n      AND deadline <= '2026-12-13 23:59:59'\n    GROUP BY deadline\n    HAVING COUNT(*) > 1\n  )\nORDER BY deadline, title;",
+   "rows": [],
+   "alt_rows": [
+    [
+     "2026-12-08",
+     "Review MC script"
+    ],
+    [
+     "2026-12-08",
+     "Thiết kế welcome board"
+    ],
+    [
+     "2026-12-10",
+     "Chốt giờ makeup ngày cưới"
+    ],
+    [
+     "2026-12-10",
+     "Sắp xếp xe đưa đón người nhà"
+    ]
+   ],
+   "note": "Natural reading is tasks assigned to Hà herself; an alternate reading includes tasks where Hà is a collaborator.",
+   "sql_error": null
+  }
+ },
+ {
+  "id": "s047-t4",
+  "earlier_turns_same_session": [
+   "Hôm ăn hỏi là chủ nhật tuần này đúng ko ạ",
+   "nha minh dat may trap ay nhi",
+   "10tr la coc hay thanh toan het r a"
+  ],
+  "user": "Hà Nguyễn Thu",
+  "message": "Số còn lại phải trả bên tráp là bn tiền",
+  "wants": "Find the outstanding balance owed to the engagement ceremony tray supplier, which cannot be determined because the supplier's total price is not recorded.",
+  "current_reference": {
+   "answerable": false,
+   "sql": "",
+   "rows": null,
+   "alt_rows": null,
+   "note": "Không xác định được số tiền còn lại phải trả bên tráp vì dữ liệu chỉ có khoản cọc 10.000.000 cho 9 tráp ăn hỏi, không có tổng giá trị đơn hàng hoặc số tiền phải thanh toán cuối cùng.",
+   "sql_error": null
+  }
+ },
+ {
+  "id": "s050-t1",
+  "earlier_turns_same_session": [],
+  "user": "Alex Morgan",
+  "message": "who's the main planner for this wedding again?",
+  "wants": "Identify the project member whose role is Wedding Planner.",
+  "current_reference": {
+   "answerable": true,
+   "sql": "SELECT u.first_name, u.last_name, r.title AS role\nFROM planz_roles_in_project rip\nJOIN planz_users u ON u.id = rip.user_id\nJOIN planz_roles r ON r.id = rip.role_id\nWHERE rip.role_id = 3\n  AND rip.user_id IN (\n    SELECT assigned_to FROM planz_tasks WHERE project_id = 7 AND deleted = 0\n    UNION\n    SELECT CAST(SUBSTR(',' || collaborators || ',', instr(',' || collaborators || ',', ',') + 1) AS INTEGER) FROM planz_tasks WHERE 1=0\n  );",
+   "rows": null,
+   "alt_rows": [
+    [
+     "Minh",
+     "Nguyễn Đức",
+     "Wedding Planner"
+    ]
+   ],
+   "note": "Assuming roles_in_project entries shown are for this wedding project; the natural answer is the member with role 'Wedding Planner', which is Minh Nguyễn Đức.",
+   "sql_error": "ParseError: Required keyword: 'to' missing for <class 'sqlglot.expressions.functions.CastToStrType'>. Line 9, Col: 57.\n   WHERE project_id = 7 AND deleted = 0\n    UNION\n    SELECT CAST(SUBSTR(',' || collaborators"
+  }
+ },
+ {
+  "id": "s056-t3",
+  "earlier_turns_same_session": [
+   "Hôm thử món hết bao nhiêu tiền bên mình nhỉ",
+   "Sơ đồ bàn tiệc bên nào phụ trách"
+  ],
+  "user": "An Vũ Hoàng",
+  "message": "toi co nam trong do ko",
+  "wants": "Check whether An is listed as a collaborator on the banquet table layout task.",
+  "current_reference": {
+   "answerable": true,
+   "sql": "SELECT title, collaborators FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND title = 'Chốt sơ đồ bố trí bàn tiệc' AND FIND_IN_SET('7', collaborators);",
+   "rows": [
+    [
+     "Chốt sơ đồ bố trí bàn tiệc",
+     "7,6,3"
+    ]
+   ],
+   "alt_rows": [
+    [
+     "Chốt sơ đồ bố trí bàn tiệc",
+     "Kiểm tra lối đi giữa các bàn, khu vực sân khấu và bàn gia đình hai bên."
+    ]
+   ],
+   "note": "Interpret 'toi' as user id 7 (An) and return the task row only if An is listed as a collaborator, since 'co ... ko' should return rows, not a count.",
+   "sql_error": null
+  }
+ },
+ {
+  "id": "s058-t3",
+  "earlier_turns_same_session": [
+   "Ai đang phụ trách nhiều đầu việc nhất, tính cả những việc đã hoàn thành",
+   "Còn bao nhiêu việc chưa bắt đầu mà hạn rơi đúng ngày cưới"
+  ],
+  "user": "owner",
+  "message": "Team đám này có tất cả mấy người nhỉ",
+  "wants": "Count all recorded project members, including members without a role.",
+  "current_reference": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS member_count\nFROM (\n  SELECT DISTINCT u.id\n  FROM planz_users u\n  LEFT JOIN planz_roles_in_project rip ON rip.user_id = u.id\n  WHERE u.id IN (\n    SELECT assigned_to FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND assigned_to <> 0\n    UNION\n    SELECT CAST(user_id AS INTEGER) FROM (\n      SELECT TRIM(SUBSTR(collaborators, 1, INSTR(collaborators || ',', ',') - 1)) AS user_id, collaborators, project_id, deleted,\n             SUBSTR(collaborators || ',', INSTR(collaborators || ',', ',') + 1) AS rest\n      FROM planz_tasks\n      WHERE project_id = 7 AND deleted = 0 AND collaborators IS NOT NULL\n      UNION ALL\n      SELECT TRIM(SUBSTR(rest, 1, INSTR(rest, ',') - 1)) AS user_id, collaborators, project_id, deleted,\n             SUBSTR(rest, INSTR(rest, ',') + 1) AS rest\n      FROM (\n        SELECT collaborators, project_id, deleted,\n               SUBSTR(collaborators || ',', INSTR(collaborators || ',', ',') + 1) AS rest\n        FROM planz_tasks\n        WHERE project_id = 7 AND deleted = 0 AND collaborators IS NOT NULL\n      )\n      WHERE rest <> ''\n    )\n    WHERE user_id <> ''\n    UNION\n    SELECT user_id FROM planz_roles_in_project\n  )\n  AND u.id <> 99\n) AS members;",
+   "rows": null,
+   "alt_rows": [
+    [
+     9
+    ]
+   ],
+   "note": "Assuming 'project members' means all people recorded for this project via roles plus anyone appearing on its non-deleted tasks; exclude the owner/user 99 asking as not a project member.",
+   "sql_error": "ParseError: Expecting ). Line 12, Col: 10.\n  eted,\n             SUBSTR(collaborators || ',', INSTR(collaborators || ',', ',') + 1) AS rest\n      \u001b[4mFROM\u001b[0m planz_tasks\n      WHERE project_id = 7 AND deleted = 0"
+  }
+ },
+ {
+  "id": "s059-t2",
+  "earlier_turns_same_session": [
+   "Where exactly is the wedding?"
+  ],
+  "user": "Alex Morgan",
+  "message": "what time do I need to be there on the 19th",
+  "wants": "Find Alex's required arrival time on the wedding day, if it is specified in the project data.",
+  "current_reference": {
+   "answerable": true,
+   "sql": "SELECT title, description\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND deadline = '2026-12-19 00:00:00'\n  AND (\n    assigned_to = 8\n    OR FIND_IN_SET('8', collaborators)\n  )\n  AND (\n    description LIKE '%giờ%'\n    OR description LIKE '%time%'\n    OR description LIKE '%19/12%'\n    OR description LIKE '%19.12.2026%'\n    OR description LIKE '%ngày cưới%'\n    OR description LIKE '%đón dâu%'\n  );",
+   "rows": [
+    [
+     "Điều phối ngày cưới",
+     "Theo sát timeline, xử lý phát sinh tại sảnh và làm đầu mối liên lạc giữa gia đình với các ekip."
+    ]
+   ],
+   "alt_rows": [
+    [
+     "Review MC script",
+     "Bản tiếng Việt cần sửa phần giới thiệu bố mẹ hai bên. Alex đang chuẩn bị bản tiếng Anh."
+    ]
+   ],
+   "note": "Interpretation: the user asks for Alex's required arrival time on 19/12, so return the wedding-day task involving Alex that might contain that time; if no time is recorded, this will return no rows.",
+   "sql_error": null
+  }
+ },
+ {
+  "id": "s065-t3",
+  "earlier_turns_same_session": [
+   "viec nao chua gan hang muc ngan sach e",
+   "Lọc giúp c mấy việc như vậy bên lễ cưới mà chưa hoàn thành"
+  ],
+  "user": "Linh Phạm Ngọc",
+  "message": "chia theo tung nguoi phu trach di e",
+  "wants": "Group the previously identified unfinished wedding tasks without budget categories by their assignees, including unassigned tasks.",
+  "current_reference": {
+   "answerable": true,
+   "sql": "SELECT CASE WHEN t.assigned_to = 0 THEN 'Chưa phân công' ELSE TRIM(COALESCE(u.last_name, '') || ' ' || COALESCE(u.first_name, '')) END AS assignee_name, t.title AS task_title, t.deadline FROM planz_tasks t LEFT JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id <> 3 AND t.budget_id = 0 AND t.milestone_id = 2 ORDER BY assignee_name, t.deadline, t.title;",
+   "rows": null,
+   "alt_rows": null,
+   "note": "Assumed 'bên lễ cưới' refers to milestone_id = 2 (Lễ cưới), and 'chia theo từng người phụ trách' still returns the underlying task rows grouped/sorted by assignee, including assigned_to = 0.",
+   "sql_error": "ParseError: Expected END after CASE. Line 1, Col: 129.\n  to = 0 THEN 'Chưa phân công' ELSE TRIM(COALESCE(u.last_name, '') || ' ' || COALESCE(u.first_name, ''\u001b[4m)\u001b[0m) END AS assignee_name, t.title AS task_title,"
+  }
+ },
+ {
+  "id": "s069-t2",
+  "earlier_turns_same_session": [
+   "Tuần này so với tuần sau tuần nào nhiều việc đến hạn hơn, chỉ tính việc chưa xong"
+  ],
+  "user": "Minh Nguyễn Đức",
+  "message": "Thống kê giúp a số việc mỗi người tham gia hỗ trợ mà ko phải ng phụ trách chính",
+  "wants": "Count non-deleted tasks on which each project member is a collaborator rather than the assignee.",
+  "current_reference": {
+   "answerable": true,
+   "sql": "SELECT u.first_name || ' ' || u.last_name AS user_name, COUNT(*) AS collaborator_task_count\nFROM planz_tasks t\nJOIN planz_users u\n  ON u.id = r.user_id\nJOIN (\n  SELECT 1 AS user_id UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL\n  SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8\n) r\n  ON FIND_IN_SET(r.user_id, t.collaborators)\nJOIN planz_roles_in_project rp\n  ON rp.user_id = r.user_id\nWHERE t.project_id = 7\n  AND t.deleted = 0\n  AND t.assigned_to <> r.user_id\nGROUP BY u.id, u.first_name, u.last_name\nORDER BY collaborator_task_count DESC, user_name ASC",
+   "rows": [
+    [
+     0,
+     21
+    ],
+    [
+     0,
+     15
+    ],
+    [
+     0,
+     11
+    ],
+    [
+     0,
+     11
+    ],
+    [
+     0,
+     7
+    ],
+    [
+     0,
+     6
+    ],
+    [
+     0,
+     6
+    ],
+    [
+     0,
+     4
+    ]
+   ],
+   "alt_rows": [
+    [
+     0,
+     7
+    ],
+    [
+     0,
+     7
+    ],
+    [
+     0,
+     7
+    ],
+    [
+     0,
+     7
+    ],
+    [
+     0,
+     6
+    ],
+    [
+     0,
+     4
+    ],
+    [
+     0,
+     3
+    ],
+    [
+     0,
+     3
+    ],
+    [
+     0,
+     2
+    ]
+   ],
+   "note": "Interpreted as counting, for each project member, tasks where they appear in collaborators and are not the main assignee; limited to members listed in roles_in_project.",
+   "sql_error": null
+  }
+ },
+ {
+  "id": "s070-t1",
+  "earlier_turns_same_session": [],
+  "user": "Hương Đỗ Mai",
+  "message": "sang cn em phai den nha ha tu may h",
+  "wants": "Find any recorded arrival time specifically for Hương at the bride's house on December 6, 2026, distinguishing it from the coordinator's arrival instructions.",
+  "current_reference": {
+   "answerable": true,
+   "sql": "SELECT title, description FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND deadline = '2026-12-06 00:00:00' AND (assigned_to = 9 OR FIND_IN_SET('9', collaborators)) AND (title LIKE '%nhà gái%' OR description LIKE '%nhà gái%' OR description LIKE '%nhà Hà%');",
+   "rows": [
+    [
+     "Điều phối lễ ăn hỏi",
+     "Có mặt tại nhà gái từ 7h, kiểm tra setup và điều phối nghi thức hai bên gia đình."
+    ]
+   ],
+   "alt_rows": [
+    [
+     "Điều phối lễ ăn hỏi",
+     "Có mặt tại nhà gái từ 7h, kiểm tra setup và điều phối nghi thức hai bên gia đình."
+    ]
+   ],
+   "note": "There is no explicit recorded arrival time specifically for Hương at Hà's house; the closest relevant task only says the coordinator should be at the bride's house from 7h and lists Hương as a collaborator.",
+   "sql_error": null
+  }
+ },
+ {
+  "id": "s078-t1",
+  "earlier_turns_same_session": [],
+  "user": "Minh Nguyễn Đức",
+  "message": "Cho a % việc đã hoàn thành trong tháng 11 trên tổng số việc có hạn trong tháng 11 thôi nhé",
+  "wants": "Find the proportion of non-deleted tasks due in November 2026 that were completed during November 2026.",
+  "current_reference": {
+   "answerable": true,
+   "sql": "SELECT ROUND(100.0 * SUM(CASE WHEN status_id = 3 AND status_changed_at >= '2026-11-01 00:00:00' AND status_changed_at < '2026-12-01 00:00:00' THEN 1 ELSE 0 END) / COUNT(*), 2) AS completion_percentage FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND deadline >= '2026-11-01 00:00:00' AND deadline < '2026-12-01 00:00:00';",
+   "rows": [
+    [
+     91.67
+    ]
+   ],
+   "alt_rows": [
+    [
+     100.0
+    ]
+   ],
+   "note": "Natural reading: among all non-deleted tasks with deadlines in November 2026, compute the percent that were completed during November 2026.",
+   "sql_error": null
+  }
+ }
+]

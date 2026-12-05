@@ -668,6 +668,91 @@
    "problems": 1
   },
   {
+   "id": "date-end-of-month-solar",
+   "kind": "date",
+   "input": "cuoi thang 2 duong lich",
+   "expect": [
+    [
+     "2027-02-28",
+     "solar"
+    ]
+   ]
+  },
+  {
+   "id": "date-end-of-month-unmarked",
+   "kind": "date",
+   "input": "cu\u1ed1i th\u00e1ng 2",
+   "expect": [
+    [
+     "2027-02-28",
+     "solar"
+    ],
+    [
+     "2027-04-06",
+     "lunar"
+    ]
+   ]
+  },
+  {
+   "id": "date-end-of-lunar-12",
+   "kind": "date",
+   "input": "xong truoc cuoi thang chap",
+   "expect": [
+    [
+     "2027-02-05",
+     "lunar"
+    ]
+   ]
+  },
+  {
+   "id": "date-mid-month-next-year",
+   "kind": "date",
+   "input": "giua thang 1 nam sau",
+   "expect": [
+    [
+     "2027-01-15",
+     "solar"
+    ],
+    [
+     "2027-02-20",
+     "lunar"
+    ]
+   ]
+  },
+  {
+   "id": "date-start-of-lunar-month",
+   "kind": "date",
+   "input": "dau thang 3 am lich",
+   "expect": [
+    [
+     "2027-04-07",
+     "lunar"
+    ]
+   ]
+  },
+  {
+   "id": "date-end-of-month-en",
+   "kind": "date",
+   "input": "by the end of February 2027",
+   "expect": [
+    [
+     "2027-02-28",
+     "solar"
+    ]
+   ]
+  },
+  {
+   "id": "date-exact-beats-month-part",
+   "kind": "date",
+   "input": "cuoi thang 2, ngay 25/2/2027",
+   "expect": [
+    [
+     "2027-02-25",
+     "solar"
+    ]
+   ]
+  },
+  {
    "id": "off-weeks",
    "kind": "offset",
    "input": "4 weeks before",

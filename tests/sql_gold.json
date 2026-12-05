@@ -540,7 +540,10 @@
           "Pham"
         ]
       ],
-      "tool": null,
+      "tool": {
+        "tool": "members",
+        "role": "planner"
+      },
       "note": "Hoa Le is a Planner too, but on another project."
     },
     {
@@ -583,7 +586,10 @@
           1
         ]
       ],
-      "tool": null,
+      "tool": {
+        "tool": "task_counts",
+        "group_by": "person"
+      },
       "note": "Assigned only; collaborators do not count."
     },
     {
@@ -741,7 +747,10 @@
           "Engagement"
         ]
       ],
-      "tool": null
+      "tool": {
+        "tool": "milestones",
+        "position": "first"
+      }
     },
     {
       "id": "wedding_day_due",
@@ -765,15 +774,34 @@
       "question": "Who are the collaborators on Plan music?",
       "question_vi": "Ai c\u00f9ng l\u00e0m vi\u1ec7c Plan music?",
       "sql": "SELECT first_name FROM planz_users WHERE FIND_IN_SET(id, (SELECT collaborators FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND title = 'Plan music'))",
-      "expect": [
+      "tool": {
+        "tool": "members",
+        "task": "Plan music"
+      },
+      "expect_any": [
         [
-          "Lan Anh"
+          [
+            "Lan Anh"
+          ],
+          [
+            "Khang"
+          ]
         ],
         [
-          "Khang"
+          [
+            "James",
+            "assignee"
+          ],
+          [
+            "Lan Anh",
+            "collaborator"
+          ],
+          [
+            "Khang",
+            "collaborator"
+          ]
         ]
-      ],
-      "tool": null
+      ]
     }
   ]
 }

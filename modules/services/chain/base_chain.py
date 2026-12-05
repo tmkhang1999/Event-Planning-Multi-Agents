@@ -1,3 +1,4 @@
+import os
 import uuid
 
 from langchain_openai import ChatOpenAI
@@ -7,8 +8,14 @@ from modules.services.tools.weekly_reporter import report
 from utils.settings import planz_db
 
 
+# /chat model. gpt-6-luna answered 79% of 250 realistic chat messages right against 52% for gpt-4o-mini, at
+# lower cost (Dec 2026); gpt-4o-mini shuts down on 2027-01-14. PLANZ_CHAT_MODEL overrides it.
+DEFAULT_CHAT_MODEL = "gpt-6-luna"
+
+
 class StreamingConversationChain:
-    def __init__(self, model_name: str = "gpt-4o-mini", temperature: float = 0.7):
+    def __init__(self, model_name: str | None = None, temperature: float = 0.7):
+        model_name = model_name or os.getenv("PLANZ_CHAT_MODEL", "").strip() or DEFAULT_CHAT_MODEL
         self.agent = EventChatbot(MODEL_NAME=model_name, database=planz_db)
         self.thread_ids = set()
 

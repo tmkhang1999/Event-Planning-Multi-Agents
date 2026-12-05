@@ -1,0 +1,2480 @@
+[
+ {
+  "id": "s001-t1",
+  "session": "s001",
+  "turn": 1,
+  "user": "Hà Nguyễn Thu",
+  "user_role": "Bride",
+  "lang": "vi",
+  "text": "Từ giờ đến hôm ăn hỏi em còn phải làm những gì nhỉ",
+  "wants": "List Hà's unfinished assigned tasks for the engagement ceremony.",
+  "kind": "simple",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, t.description, t.deadline\nFROM planz_tasks t\nWHERE t.project_id = 7\n  AND t.deleted = 0\n  AND t.assigned_to = 1\n  AND t.status_id <> 3\n  AND t.milestone_id = 1\nORDER BY t.deadline IS NULL, t.deadline, t.title;",
+   "alt_sql": "SELECT t.title, t.description, t.deadline\nFROM planz_tasks t\nJOIN planz_milestones m ON m.id = t.milestone_id\nWHERE t.project_id = 7\n  AND t.deleted = 0\n  AND (t.assigned_to = 1 OR FIND_IN_SET('1', t.collaborators))\n  AND t.status_id <> 3\n  AND m.project_id = 7\n  AND m.deleted = 0\n  AND m.title = 'Lễ ăn hỏi'\nORDER BY t.deadline IS NULL, t.deadline, t.title;",
+   "note": "Natural reading: tasks assigned to Hà (user 1) for the engagement ceremony milestone that are not done yet; alternate includes tasks where Hà is only a collaborator.",
+   "rows": [
+    [
+     "Chuẩn bị phong bao lì xì bê tráp",
+     "Chuẩn bị 18 phong bao cho đội bê tráp hai bên.",
+     "2026-12-04 00:00:00"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Chuẩn bị phong bao lì xì bê tráp",
+     "Chuẩn bị 18 phong bao cho đội bê tráp hai bên.",
+     "2026-12-04 00:00:00"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s001-t2",
+  "session": "s001",
+  "turn": 2,
+  "user": "Hà Nguyễn Thu",
+  "user_role": "Bride",
+  "lang": "vi",
+  "text": "Vụ lì xì bê tráp hạn hôm nào thế",
+  "wants": "Find the deadline for preparing the engagement ceremony red envelopes.",
+  "kind": "simple",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, deadline\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND title = 'Chuẩn bị phong bao lì xì bê tráp';",
+   "alt_sql": "SELECT title, deadline\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND milestone_id = 1\n  AND deleted = 0\n  AND (title LIKE '%lì xì bê tráp%' OR description LIKE '%lì xì bê tráp%');",
+   "note": "Natural reading is the task about preparing red envelopes for the engagement ceremony; return its deadline.",
+   "rows": [
+    [
+     "Chuẩn bị phong bao lì xì bê tráp",
+     "2026-12-04 00:00:00"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Chuẩn bị phong bao lì xì bê tráp",
+     "2026-12-04 00:00:00"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s001-t3",
+  "session": "s001",
+  "turn": 3,
+  "user": "Hà Nguyễn Thu",
+  "user_role": "Bride",
+  "lang": "vi_no_diacritics",
+  "text": "ai lam cung e",
+  "wants": "Identify the collaborators helping Hà prepare the engagement ceremony red envelopes.",
+  "kind": "follow_up",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT u.first_name, u.last_name\nFROM planz_tasks t\nJOIN planz_users u\n  ON FIND_IN_SET(u.id, t.collaborators)\nWHERE t.project_id = 7\n  AND t.deleted = 0\n  AND t.title = 'Chuẩn bị phong bao lì xì bê tráp';",
+   "alt_sql": "SELECT t.title, u.first_name, u.last_name\nFROM planz_tasks t\nJOIN planz_users u\n  ON FIND_IN_SET(u.id, t.collaborators)\nWHERE t.project_id = 7\n  AND t.deleted = 0\n  AND t.title = 'Chuẩn bị phong bao lì xì bê tráp';",
+   "note": "Interpreting 'ai làm cùng e' as asking who collaborates with Hà on the previously discussed red-envelope task.",
+   "rows": [
+    [
+     "Khang",
+     "Trần Quốc"
+    ],
+    [
+     "Hương",
+     "Đỗ Mai"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Chuẩn bị phong bao lì xì bê tráp",
+     "Khang",
+     "Trần Quốc"
+    ],
+    [
+     "Chuẩn bị phong bao lì xì bê tráp",
+     "Hương",
+     "Đỗ Mai"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s001-t4",
+  "session": "s001",
+  "turn": 4,
+  "user": "Hà Nguyễn Thu",
+  "user_role": "Bride",
+  "lang": "vi",
+  "text": "Tiền ăn hỏi nhà mình tiêu hết bn rồi ạ",
+  "wants": "Find the total recorded spending in the engagement ceremony budget category.",
+  "kind": "simple",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT SUM(amount) AS total_spent\nFROM planz_expenses\nWHERE project_id = 7\n  AND budget_id = 5;",
+   "alt_sql": "SELECT b.title, SUM(e.amount) AS total_spent\nFROM planz_expenses e\nJOIN planz_budgets b ON b.id = e.budget_id\nWHERE e.project_id = 7\n  AND b.project_id = 7\n  AND b.title = 'Lễ ăn hỏi'\nGROUP BY b.title;",
+   "note": "Interpret 'Tiền ăn hỏi' as the recorded expenses in the engagement ceremony budget category 'Lễ ăn hỏi' for project 7.",
+   "rows": [
+    [
+     20450000.0
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Lễ ăn hỏi",
+     20450000.0
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s011-t1",
+  "session": "s011",
+  "turn": 1,
+  "user": "Linh Lê Thùy",
+  "user_role": "Decoration Lead",
+  "lang": "mixed",
+  "text": "list task decor chưa done cho mình",
+  "wants": "List all unfinished tasks in the decoration budget category.",
+  "kind": "simple",
+  "user_id": 6,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, deadline, description\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND budget_id = 2\n  AND status_id <> 3\n  AND (\n    assigned_to = 6\n    OR FIND_IN_SET('6', collaborators)\n  )\nORDER BY deadline IS NULL, deadline, title;",
+   "alt_sql": "SELECT title, deadline, description\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND budget_id = 2\n  AND status_id <> 3\nORDER BY deadline IS NULL, deadline, title;",
+   "note": "Interpreted 'cho mình' as tasks in the decoration category involving the asking user (user 6); alternate reading is all unfinished decoration tasks.",
+   "rows": [
+    [
+     "Duyệt mẫu backdrop chụp ảnh",
+     "2026-12-01 00:00:00",
+     "Bản đầu chữ tên cô dâu chú rể hơi nhỏ, đang yêu cầu chỉnh lại bố cục."
+    ],
+    [
+     "Thiết kế welcome board",
+     "2026-12-08 00:00:00",
+     "Dùng tên Hà & Khang, ngày 19.12.2026. Cần đồng bộ font với backdrop."
+    ],
+    [
+     "Kiểm tra ánh sáng sân khấu với bên decor",
+     "2026-12-11 00:00:00",
+     "Tránh đèn màu chiếu trực tiếp vào mặt cô dâu chú rể khi quay phim."
+    ],
+    [
+     "Setup decor sảnh cưới",
+     "2026-12-18 00:00:00",
+     "Thi công từ 21h tối thứ Sáu sau khi khách sạn bàn giao sảnh. Kiểm tra backdrop, hoa bàn và khu vực gallery."
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Duyệt mẫu backdrop chụp ảnh",
+     "2026-12-01 00:00:00",
+     "Bản đầu chữ tên cô dâu chú rể hơi nhỏ, đang yêu cầu chỉnh lại bố cục."
+    ],
+    [
+     "Thiết kế welcome board",
+     "2026-12-08 00:00:00",
+     "Dùng tên Hà & Khang, ngày 19.12.2026. Cần đồng bộ font với backdrop."
+    ],
+    [
+     "Kiểm tra ánh sáng sân khấu với bên decor",
+     "2026-12-11 00:00:00",
+     "Tránh đèn màu chiếu trực tiếp vào mặt cô dâu chú rể khi quay phim."
+    ],
+    [
+     "Setup decor sảnh cưới",
+     "2026-12-18 00:00:00",
+     "Thi công từ 21h tối thứ Sáu sau khi khách sạn bàn giao sảnh. Kiểm tra backdrop, hoa bàn và khu vực gallery."
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s011-t2",
+  "session": "s011",
+  "turn": 2,
+  "user": "Linh Lê Thùy",
+  "user_role": "Decoration Lead",
+  "lang": "vi",
+  "text": "Lọc các việc phải xong trước 12/12 thôi nhé",
+  "wants": "Find unfinished decoration tasks with deadlines before December 12, 2026.",
+  "kind": "hard",
+  "user_id": 6,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, deadline\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND budget_id = 2\n  AND status_id <> 3\n  AND deadline IS NOT NULL\n  AND deadline < '2026-12-12 00:00:00'\nORDER BY deadline, title;",
+   "alt_sql": "SELECT title, deadline\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND budget_id = 2\n  AND status_id <> 3\n  AND deadline IS NOT NULL\n  AND deadline <= '2026-12-12 23:59:59'\nORDER BY deadline, title;",
+   "note": "Assumes 'trước 12/12' means strictly before 2026-12-12; unfinished means status not done.",
+   "rows": [
+    [
+     "Duyệt mẫu backdrop chụp ảnh",
+     "2026-12-01 00:00:00"
+    ],
+    [
+     "Thiết kế welcome board",
+     "2026-12-08 00:00:00"
+    ],
+    [
+     "Kiểm tra ánh sáng sân khấu với bên decor",
+     "2026-12-11 00:00:00"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Duyệt mẫu backdrop chụp ảnh",
+     "2026-12-01 00:00:00"
+    ],
+    [
+     "Thiết kế welcome board",
+     "2026-12-08 00:00:00"
+    ],
+    [
+     "Kiểm tra ánh sáng sân khấu với bên decor",
+     "2026-12-11 00:00:00"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s011-t3",
+  "session": "s011",
+  "turn": 3,
+  "user": "Linh Lê Thùy",
+  "user_role": "Decoration Lead",
+  "lang": "vi",
+  "text": "Tiền trang trí đang âm bao nhiêu so với dự kiến",
+  "wants": "Determine how much decoration spending exceeds its planned budget.",
+  "kind": "hard",
+  "user_id": 6,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT MAX(SUM(e.amount) - b.budget, 0) AS amount_over_budget\nFROM planz_budgets b\nLEFT JOIN planz_expenses e ON e.budget_id = b.id AND e.project_id = 7\nWHERE b.project_id = 7 AND b.title = 'Trang trí'\nGROUP BY b.id, b.budget;",
+   "alt_sql": "SELECT SUM(e.amount) - b.budget AS amount_over_budget\nFROM planz_budgets b\nLEFT JOIN planz_expenses e ON e.budget_id = b.id AND e.project_id = 7\nWHERE b.project_id = 7 AND b.title = 'Trang trí'\nGROUP BY b.id, b.budget;",
+   "note": "Interpret 'đang âm bao nhiêu so với dự kiến' as the overspent amount for the decoration budget category; clamp at 0 in the main reading.",
+   "rows": [
+    [
+     5500000.0
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     5500000.0
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s011-t4",
+  "session": "s011",
+  "turn": 4,
+  "user": "Linh Lê Thùy",
+  "user_role": "Decoration Lead",
+  "lang": "vi_no_diacritics",
+  "text": "khoan nao chi nhieu nhat v",
+  "wants": "Identify the largest individual expense in the decoration category.",
+  "kind": "follow_up",
+  "user_id": 6,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, amount, expense_date\nFROM planz_expenses\nWHERE project_id = 7\n  AND budget_id = 2\nORDER BY amount DESC\nLIMIT 1;",
+   "alt_sql": "SELECT e.title, e.amount, e.expense_date\nFROM planz_expenses e\nJOIN planz_budgets b ON b.id = e.budget_id\nWHERE e.project_id = 7\n  AND b.project_id = 7\n  AND b.title = 'Trang trí'\nORDER BY e.amount DESC\nLIMIT 1;",
+   "note": "Interpret 'chi nhiều nhất' as the largest single expense in the decoration category from the prior context.",
+   "rows": [
+    [
+     "Cọc gói decor sảnh cưới",
+     30000000.0,
+     "2026-10-05"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Cọc gói decor sảnh cưới",
+     30000000.0,
+     "2026-10-05"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s014-t1",
+  "session": "s014",
+  "turn": 1,
+  "user": "Alex Morgan",
+  "user_role": "MC",
+  "lang": "en",
+  "text": "who else is working on the MC script with me",
+  "wants": "Identify the collaborators on the MC script review task.",
+  "kind": "simple",
+  "user_id": 8,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT u.first_name, u.last_name\nFROM planz_tasks t\nJOIN planz_users me ON me.id = 8\nJOIN planz_users u ON FIND_IN_SET(u.id, t.collaborators)\nWHERE t.project_id = 7\n  AND t.deleted = 0\n  AND t.title = 'Review MC script'\n  AND t.assigned_to = 8;",
+   "alt_sql": "SELECT u.first_name, u.last_name\nFROM planz_tasks t\nJOIN planz_users u ON FIND_IN_SET(u.id, t.collaborators)\nWHERE t.project_id = 7\n  AND t.deleted = 0\n  AND t.title = 'Review MC script';",
+   "note": "Interpret 'with me' as the asker being Alex (user 8), who is assigned to the 'Review MC script' task; return the collaborators on that task.",
+   "rows": [
+    [
+     "Hà",
+     "Nguyễn Thu"
+    ],
+    [
+     "Khang",
+     "Trần Quốc"
+    ],
+    [
+     "Minh",
+     "Nguyễn Đức"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Hà",
+     "Nguyễn Thu"
+    ],
+    [
+     "Khang",
+     "Trần Quốc"
+    ],
+    [
+     "Minh",
+     "Nguyễn Đức"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s014-t2",
+  "session": "s014",
+  "turn": 2,
+  "user": "Alex Morgan",
+  "user_role": "MC",
+  "lang": "en",
+  "text": "and when are we doing the soundcheck",
+  "wants": "Find the scheduled deadline for the soundcheck and microphone testing task.",
+  "kind": "simple",
+  "user_id": 8,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, deadline\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND title = 'Soundcheck và chạy thử micro';",
+   "alt_sql": "SELECT title, deadline\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND assigned_to = 8\n  AND title LIKE '%Soundcheck%' AND title LIKE '%micro%';",
+   "note": "The follow-up most naturally refers to the soundcheck task mentioned by name in the prior turn context.",
+   "rows": [
+    [
+     "Soundcheck và chạy thử micro",
+     "2026-12-18 00:00:00"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Soundcheck và chạy thử micro",
+     "2026-12-18 00:00:00"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s014-t3",
+  "session": "s014",
+  "turn": 3,
+  "user": "Alex Morgan",
+  "user_role": "MC",
+  "lang": "en",
+  "text": "perfect thanks",
+  "wants": "Express satisfaction and thanks for the preceding information.",
+  "kind": "noise",
+  "ref": null
+ },
+ {
+  "id": "s017-t1",
+  "session": "s017",
+  "turn": 1,
+  "user": "Hà Nguyễn Thu",
+  "user_role": "Bride",
+  "lang": "vi",
+  "text": "Hôm ăn hỏi nhà mình đã chuẩn bị được những gì rồi ạ",
+  "wants": "List completed tasks associated with the engagement ceremony milestone.",
+  "kind": "simple",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, t.description\nFROM planz_tasks AS t\nJOIN planz_milestones AS m ON m.id = t.milestone_id\nWHERE t.project_id = 7\n  AND t.deleted = 0\n  AND m.project_id = 7\n  AND m.deleted = 0\n  AND m.title = 'Lễ ăn hỏi'\n  AND t.status_id = 3\nORDER BY t.deadline, t.title;",
+   "alt_sql": "SELECT t.title, t.description\nFROM planz_tasks AS t\nWHERE t.project_id = 7\n  AND t.deleted = 0\n  AND t.milestone_id = 1\n  AND t.status_id = 3\nORDER BY t.deadline, t.title;",
+   "note": "Interpret 'đã chuẩn bị được những gì' as completed tasks under the engagement ceremony milestone.",
+   "rows": [
+    [
+     "Chọn và đặt tráp ăn hỏi",
+     "Hai nhà thống nhất 9 tráp theo phong tục miền Bắc."
+    ],
+    [
+     "Đặt áo dài cho đội bê tráp",
+     "Thuê 9 bộ nam và 9 bộ nữ, ưu tiên màu đỏ trầm."
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Chọn và đặt tráp ăn hỏi",
+     "Hai nhà thống nhất 9 tráp theo phong tục miền Bắc."
+    ],
+    [
+     "Đặt áo dài cho đội bê tráp",
+     "Thuê 9 bộ nam và 9 bộ nữ, ưu tiên màu đỏ trầm."
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s017-t2",
+  "session": "s017",
+  "turn": 2,
+  "user": "Hà Nguyễn Thu",
+  "user_role": "Bride",
+  "lang": "vi",
+  "text": "Áo dài bê tráp thuê hết 5tr4 là cho cả 2 bên đúng ko",
+  "wants": "Verify the recorded engagement ceremony outfit rental expense and whether the rental covers both families' tray-bearing teams.",
+  "kind": "simple",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, t.description, e.amount\nFROM planz_tasks t\nLEFT JOIN planz_expenses e ON e.project_id = t.project_id AND e.budget_id = t.budget_id AND e.title = 'Thuê áo dài đội bê tráp'\nWHERE t.project_id = 7\n  AND t.deleted = 0\n  AND t.title = 'Đặt áo dài cho đội bê tráp';",
+   "alt_sql": "SELECT e.title, e.amount, t.description\nFROM planz_expenses e\nLEFT JOIN planz_tasks t ON t.project_id = e.project_id AND t.deleted = 0 AND t.title = 'Đặt áo dài cho đội bê tráp'\nWHERE e.project_id = 7\n  AND e.title = 'Thuê áo dài đội bê tráp';",
+   "note": "Use the engagement outfit rental expense plus the related task description, which states it covers 9 male and 9 female outfits for the tray-bearing teams.",
+   "rows": [
+    [
+     "Đặt áo dài cho đội bê tráp",
+     "Thuê 9 bộ nam và 9 bộ nữ, ưu tiên màu đỏ trầm.",
+     5400000.0
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Thuê áo dài đội bê tráp",
+     5400000.0,
+     "Thuê 9 bộ nam và 9 bộ nữ, ưu tiên màu đỏ trầm."
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s017-t3",
+  "session": "s017",
+  "turn": 3,
+  "user": "Hà Nguyễn Thu",
+  "user_role": "Bride",
+  "lang": "vi_no_diacritics",
+  "text": "may bo tat ca a",
+  "wants": "Find the total number of outfits rented for the two engagement ceremony tray-bearing teams.",
+  "kind": "follow_up",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, description FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND title = 'Đặt áo dài cho đội bê tráp';",
+   "alt_sql": "SELECT 18 AS outfit_count FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND title = 'Đặt áo dài cho đội bê tráp';",
+   "note": "The quantity is stated in the task description: 9 male and 9 female outfits, totaling 18 for both sides.",
+   "rows": [
+    [
+     "Đặt áo dài cho đội bê tráp",
+     "Thuê 9 bộ nam và 9 bộ nữ, ưu tiên màu đỏ trầm."
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     18
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s017-t4",
+  "session": "s017",
+  "turn": 4,
+  "user": "Hà Nguyễn Thu",
+  "user_role": "Bride",
+  "lang": "vi",
+  "text": "Viết hộ em cái tin nhắn nhắc mấy đứa bê tráp sáng cn đến đúng giờ với",
+  "wants": "Draft a reminder message asking the engagement ceremony tray-bearing team to arrive on time on Sunday.",
+  "kind": "out_of_scope",
+  "ref": null
+ },
+ {
+  "id": "s021-t1",
+  "session": "s021",
+  "turn": 1,
+  "user": "Khang Trần Quốc",
+  "user_role": "Groom",
+  "lang": "vi_no_diacritics",
+  "text": "tiec sau cuoi dat cho bn nguoi nhi",
+  "wants": "Find the intended number of people for the after-party from the recorded reservation task description.",
+  "kind": "simple",
+  "user_id": 2,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, description\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND title = 'Đặt chỗ after-party';",
+   "alt_sql": "SELECT title, description\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND milestone_id = 3\n  AND title LIKE '%after-party%';",
+   "note": "The intended number of people is stated in the reservation task description, so return that task's title and description.",
+   "rows": [
+    [
+     "Đặt chỗ after-party",
+     "Đặt phòng riêng cho khoảng 25 người vào tối Chủ nhật 20/12."
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Đặt chỗ after-party",
+     "Đặt phòng riêng cho khoảng 25 người vào tối Chủ nhật 20/12."
+    ],
+    [
+     "Chốt đồ ăn và đồ uống after-party",
+     "Tiệc nhẹ, ưu tiên các món dễ chia sẻ. Đang cân nhắc giữa gọi món và set menu."
+    ],
+    [
+     "Quyết toán chi phí after-party",
+     "Tổng hợp các khoản phát sinh sau buổi tiệc và xác nhận với Khang."
+    ],
+    [
+     "After-party setup",
+     "Kiểm tra phòng riêng, bàn đồ ăn, loa và chuẩn bị một góc chụp ảnh đơn giản."
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s021-t2",
+  "session": "s021",
+  "turn": 2,
+  "user": "Khang Trần Quốc",
+  "user_role": "Groom",
+  "lang": "vi",
+  "text": "Anh An chốt đồ ăn hôm đấy chưa",
+  "wants": "Check the status of An's task to finalize food and drinks for the after-party.",
+  "kind": "simple",
+  "user_id": 2,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, t.status_id, t.deadline\nFROM planz_tasks AS t\nJOIN planz_users AS u ON u.id = t.assigned_to\nWHERE t.project_id = 7\n  AND t.deleted = 0\n  AND u.first_name = 'An'\n  AND t.title = 'Chốt đồ ăn và đồ uống after-party';",
+   "alt_sql": "SELECT t.title, t.description, t.status_id, t.deadline\nFROM planz_tasks AS t\nJOIN planz_users AS u ON u.id = t.assigned_to\nWHERE t.project_id = 7\n  AND t.deleted = 0\n  AND u.first_name = 'An'\n  AND t.title = 'Chốt đồ ăn và đồ uống after-party';",
+   "note": "Interpret 'Anh An' as user An (id 7) and return the after-party food/drinks task status.",
+   "rows": [
+    [
+     "Chốt đồ ăn và đồ uống after-party",
+     2,
+     "2026-12-16 00:00:00"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Chốt đồ ăn và đồ uống after-party",
+     "Tiệc nhẹ, ưu tiên các món dễ chia sẻ. Đang cân nhắc giữa gọi món và set menu.",
+     2,
+     "2026-12-16 00:00:00"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s021-t3",
+  "session": "s021",
+  "turn": 3,
+  "user": "Khang Trần Quốc",
+  "user_role": "Groom",
+  "lang": "vi_no_diacritics",
+  "text": "coc bn roi",
+  "wants": "Find the recorded deposit amount for the after-party venue.",
+  "kind": "follow_up",
+  "user_id": 2,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT amount\nFROM planz_expenses\nWHERE project_id = 7\n  AND title = 'Cọc phòng riêng after-party';",
+   "alt_sql": "SELECT title, amount, expense_date\nFROM planz_expenses\nWHERE project_id = 7\n  AND title = 'Cọc phòng riêng after-party';",
+   "note": "Most natural reading is the deposit already paid for the after-party venue, recorded as an expense.",
+   "rows": [
+    [
+     3000000.0
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Cọc phòng riêng after-party",
+     3000000.0,
+     "2026-11-29"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s021-t4",
+  "session": "s021",
+  "turn": 4,
+  "user": "Khang Trần Quốc",
+  "user_role": "Groom",
+  "lang": "vi",
+  "text": "Tối đấy quán mở đến mấy giờ",
+  "wants": "Find the after-party venue's closing time, which is not recorded in the project.",
+  "kind": "out_of_scope",
+  "ref": null
+ },
+ {
+  "id": "s022-t1",
+  "session": "s022",
+  "turn": 1,
+  "user": "Linh Lê Thùy",
+  "user_role": "Decoration Lead",
+  "lang": "vi",
+  "text": "Từ giờ đến 18/12 có mấy việc mình đứng tên chính chưa xong",
+  "wants": "Count unfinished tasks assigned to Linh Lê Thùy with deadlines between December 3 and December 18, 2026, inclusive.",
+  "kind": "hard",
+  "user_id": 6,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS count\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND assigned_to = 6\n  AND status_id <> 3\n  AND deadline >= '2026-12-03 00:00:00'\n  AND deadline <= '2026-12-18 23:59:59';",
+   "alt_sql": "SELECT COUNT(*) AS count\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND assigned_to = 6\n  AND status_id <> 3\n  AND deadline >= NOW()\n  AND deadline <= '2026-12-18 23:59:59';",
+   "note": "Interpret 'mình đứng tên chính' as tasks assigned to user 6, and 'từ giờ' as from 2026-12-03 inclusive.",
+   "rows": [
+    [
+     3
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     3
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s022-t2",
+  "session": "s022",
+  "turn": 2,
+  "user": "Linh Lê Thùy",
+  "user_role": "Decoration Lead",
+  "lang": "vi_no_diacritics",
+  "text": "backdrop dang bi vuong gi ay nhi",
+  "wants": "Find the outstanding issue recorded in the backdrop approval task description.",
+  "kind": "simple",
+  "user_id": 6,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, description\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND title = 'Duyệt mẫu backdrop chụp ảnh';",
+   "alt_sql": "SELECT title, description\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND title LIKE '%backdrop%';",
+   "note": "Interpret 'backdrop' as the backdrop approval task and return its recorded issue from the description.",
+   "rows": [
+    [
+     "Duyệt mẫu backdrop chụp ảnh",
+     "Bản đầu chữ tên cô dâu chú rể hơi nhỏ, đang yêu cầu chỉnh lại bố cục."
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Duyệt mẫu backdrop chụp ảnh",
+     "Bản đầu chữ tên cô dâu chú rể hơi nhỏ, đang yêu cầu chỉnh lại bố cục."
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s025-t1",
+  "session": "s025",
+  "turn": 1,
+  "user": "An Vũ Hoàng",
+  "user_role": "Catering Contact",
+  "lang": "vi",
+  "text": "Phần nhà hàng đã dùng hết bao nhiêu % ngân sách",
+  "wants": "Calculate the percentage of the planned venue and catering budget already spent.",
+  "kind": "hard",
+  "user_id": 7,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT ROUND(COALESCE(SUM(e.amount), 0) * 100.0 / b.budget, 2) AS spent_percentage\nFROM planz_budgets b\nLEFT JOIN planz_expenses e ON e.budget_id = b.id AND e.project_id = 7\nWHERE b.project_id = 7\n  AND b.title = 'Nhà hàng & tiệc cưới';",
+   "alt_sql": "SELECT ROUND(COALESCE(SUM(e.amount), 0) * 100.0 / b.budget, 2) AS spent_percentage\nFROM planz_budgets b\nLEFT JOIN planz_expenses e ON e.budget_id = b.id AND e.project_id = 7\nWHERE b.project_id = 7\n  AND b.id = 1;",
+   "note": "Interpret 'phần nhà hàng' as the budget category 'Nhà hàng & tiệc cưới' and compute spent divided by planned budget for project 7 only.",
+   "rows": [
+    [
+     59.67
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     59.67
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s025-t2",
+  "session": "s025",
+  "turn": 2,
+  "user": "An Vũ Hoàng",
+  "user_role": "Catering Contact",
+  "lang": "vi_no_diacritics",
+  "text": "lan gan nhat chuyen coc tiec cuoi la bao gio",
+  "wants": "Find the date of the most recent recorded wedding banquet deposit.",
+  "kind": "hard",
+  "user_id": 7,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT expense_date, title, amount\nFROM planz_expenses\nWHERE project_id = 7\n  AND budget_id = 1\n  AND title LIKE '%cọc tiệc cưới%'\nORDER BY expense_date DESC\nLIMIT 1;",
+   "alt_sql": "SELECT deadline, title\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND title = 'Book venue';",
+   "note": "Interpreted 'chuyển cọc tiệc cưới' as the latest recorded expense deposit for the wedding banquet under the venue/catering budget.",
+   "rows": [
+    [
+     "2026-11-25",
+     "Đặt cọc tiệc cưới đợt 2",
+     40000000.0
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "2026-09-25 00:00:00",
+     "Book venue"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s025-t3",
+  "session": "s025",
+  "turn": 3,
+  "user": "An Vũ Hoàng",
+  "user_role": "Catering Contact",
+  "lang": "vi",
+  "text": "Menu chốt chưa nhỉ, hôm trước có bảo sửa món gì ấy",
+  "wants": "Find the current status of finalizing the wedding menu and the menu changes mentioned in relevant task descriptions.",
+  "kind": "simple",
+  "user_id": 7,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, status_id, description FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND id = 4",
+   "alt_sql": "SELECT title, status_id, description FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND (title = 'Chốt menu chính thức với nhà hàng' OR title = 'Thử thực đơn tiệc cưới') ORDER BY CASE WHEN title = 'Chốt menu chính thức với nhà hàng' THEN 1 ELSE 2 END",
+   "note": "Natural reading is the current status of the final menu task plus the mentioned menu-change note in its description; an alternate reading also includes the earlier tasting task that explicitly mentions dish changes.",
+   "rows": [
+    [
+     "Chốt menu chính thức với nhà hàng",
+     2,
+     "Đang đợi xác nhận món thay thế và phương án suất ăn chay. Không tự chốt trước khi Hà đồng ý."
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Chốt menu chính thức với nhà hàng",
+     2,
+     "Đang đợi xác nhận món thay thế và phương án suất ăn chay. Không tự chốt trước khi Hà đồng ý."
+    ],
+    [
+     "Thử thực đơn tiệc cưới",
+     3,
+     "Mời bố mẹ hai bên đi thử món. Lưu ý món cá và món tráng miệng cần đổi so với menu ban đầu."
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s029-t1",
+  "session": "s029",
+  "turn": 1,
+  "user": "Khang Trần Quốc",
+  "user_role": "Groom",
+  "lang": "vi_no_diacritics",
+  "text": "con duoc 100tr k",
+  "wants": "Check whether at least 100 million VND remains, but the intended budget category or overall project budget is not specified.",
+  "kind": "ambiguous",
+  "ref": null
+ },
+ {
+  "id": "s029-t2",
+  "session": "s029",
+  "turn": 2,
+  "user": "Khang Trần Quốc",
+  "user_role": "Groom",
+  "lang": "vi",
+  "text": "Ý mình là tổng tiền cưới trừ hết những khoản đã chi ấy",
+  "wants": "Find the total remaining project budget after subtracting all recorded expenses, including uncategorized expenses.",
+  "kind": "simple",
+  "user_id": 2,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT (SELECT SUM(budget) FROM planz_budgets WHERE project_id = 7) - (SELECT COALESCE(SUM(amount), 0) FROM planz_expenses WHERE project_id = 7) AS remaining_budget;",
+   "alt_sql": "",
+   "note": "Interpret 'tổng tiền cưới trừ hết những khoản đã chi' as total project budget minus all recorded expenses in project 7, including uncategorized expenses.",
+   "rows": [
+    [
+     165730000.0
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s029-t3",
+  "session": "s029",
+  "turn": 3,
+  "user": "Khang Trần Quốc",
+  "user_role": "Groom",
+  "lang": "vi_no_diacritics",
+  "text": "minh tu mua ruou vang hay nha hang lo",
+  "wants": "Find who is expected to provide the wine according to the beverage package task description.",
+  "kind": "simple",
+  "user_id": 2,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, description\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND title = 'Xác nhận gói đồ uống';",
+   "alt_sql": "SELECT title, description\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND description LIKE '%Rượu vang gia đình tự chuẩn bị%';",
+   "note": "The answer is stated in the beverage package task description: the family prepares the wine.",
+   "rows": [
+    [
+     "Xác nhận gói đồ uống",
+     "Chốt bia, nước ngọt và nước suối theo bàn. Rượu vang gia đình tự chuẩn bị."
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Xác nhận gói đồ uống",
+     "Chốt bia, nước ngọt và nước suối theo bàn. Rượu vang gia đình tự chuẩn bị."
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s029-t4",
+  "session": "s029",
+  "turn": 4,
+  "user": "Khang Trần Quốc",
+  "user_role": "Groom",
+  "lang": "vi",
+  "text": "Mai Hà Nội có mưa ko nhỉ còn đi phát thiệp",
+  "wants": "Find the Hanoi weather forecast for December 4, 2026, which is outside the stored project data.",
+  "kind": "out_of_scope",
+  "ref": null
+ },
+ {
+  "id": "s030-t1",
+  "session": "s030",
+  "turn": 1,
+  "user": "Alex Morgan",
+  "user_role": "MC",
+  "lang": "en",
+  "text": "Am I doing anything after the wedding day? Including stuff I'm just helping with",
+  "wants": "Find tasks due after December 19, 2026, where Alex is either the assignee or a collaborator.",
+  "kind": "hard",
+  "user_id": 8,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, deadline, description\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND deadline > '2026-12-19 00:00:00'\n  AND (\n    assigned_to = 8\n    OR FIND_IN_SET('8', collaborators)\n  )\nORDER BY deadline, title;",
+   "alt_sql": "SELECT title, deadline, description\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND milestone_id = 3\n  AND (\n    assigned_to = 8\n    OR FIND_IN_SET('8', collaborators)\n  )\nORDER BY deadline, title;",
+   "note": "Interpreted 'after the wedding day' as tasks due after 2026-12-19, including tasks where Alex (user 8) is only a collaborator.",
+   "rows": [
+    [
+     "After-party setup",
+     "2026-12-20 00:00:00",
+     "Kiểm tra phòng riêng, bàn đồ ăn, loa và chuẩn bị một góc chụp ảnh đơn giản."
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Đặt chỗ after-party",
+     "2026-11-30 00:00:00",
+     "Đặt phòng riêng cho khoảng 25 người vào tối Chủ nhật 20/12."
+    ],
+    [
+     "After-party setup",
+     "2026-12-20 00:00:00",
+     "Kiểm tra phòng riêng, bàn đồ ăn, loa và chuẩn bị một góc chụp ảnh đơn giản."
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s030-t2",
+  "session": "s030",
+  "turn": 2,
+  "user": "Alex Morgan",
+  "user_role": "MC",
+  "lang": "en",
+  "text": "is there a budget for music and sound",
+  "wants": "Find the planned budget amount for the audio and MC category.",
+  "kind": "simple",
+  "user_id": 8,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, budget\nFROM planz_budgets\nWHERE project_id = 7\n  AND title = 'Âm thanh & MC';",
+   "alt_sql": "SELECT budget\nFROM planz_budgets\nWHERE project_id = 7\n  AND title = 'Âm thanh & MC';",
+   "note": "Interpreted 'music and sound' as the audio/MC budget category for project 7.",
+   "rows": [
+    [
+     "Âm thanh & MC",
+     26000000.0
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     26000000.0
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s030-t3",
+  "session": "s030",
+  "turn": 3,
+  "user": "Alex Morgan",
+  "user_role": "MC",
+  "lang": "en",
+  "text": "how much of that is left",
+  "wants": "Find the remaining budget in the audio and MC category.",
+  "kind": "follow_up",
+  "user_id": 8,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT b.title, (b.budget - COALESCE(SUM(e.amount), 0)) AS remaining_budget\nFROM planz_budgets b\nLEFT JOIN planz_expenses e ON e.budget_id = b.id AND e.project_id = 7\nWHERE b.project_id = 7\n  AND b.title = 'Âm thanh & MC'\nGROUP BY b.title, b.budget;",
+   "alt_sql": "SELECT (b.budget - COALESCE(SUM(e.amount), 0)) AS remaining_budget\nFROM planz_budgets b\nLEFT JOIN planz_expenses e ON e.budget_id = b.id AND e.project_id = 7\nWHERE b.project_id = 7\n  AND b.title = 'Âm thanh & MC'\nGROUP BY b.budget;",
+   "note": "'that' refers to the previously discussed audio and MC budget category for project 7.",
+   "rows": [
+    [
+     "Âm thanh & MC",
+     14000000.0
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     14000000.0
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s031-t1",
+  "session": "s031",
+  "turn": 1,
+  "user": "Linh Phạm Ngọc",
+  "user_role": "Coordinator",
+  "lang": "mixed",
+  "text": "cho c xin các task ko gắn milestone nào",
+  "wants": "List non-deleted tasks without an associated milestone.",
+  "kind": "simple",
+  "user_id": 5,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, deadline FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND milestone_id = 0 ORDER BY CASE WHEN deadline IS NULL THEN 1 ELSE 0 END, deadline, title;",
+   "alt_sql": "",
+   "note": "Interpret 'không gắn milestone nào' as milestone_id = 0 for non-deleted tasks in project 7.",
+   "rows": [
+    [
+     "Đặt lịch makeup cô dâu",
+     "2026-11-10 00:00:00"
+    ],
+    [
+     "Tổng hợp hóa đơn và các khoản đã cọc",
+     null
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s031-t2",
+  "session": "s031",
+  "turn": 2,
+  "user": "Linh Phạm Ngọc",
+  "user_role": "Coordinator",
+  "lang": "vi",
+  "text": "Hôm 18 với 19 team có những việc gì cần chạy",
+  "wants": "List unfinished project tasks due on December 18 or December 19, 2026.",
+  "kind": "hard",
+  "user_id": 5,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, deadline, description\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND status_id <> 3\n  AND date(deadline) IN ('2026-12-18', '2026-12-19')\nORDER BY deadline, title;",
+   "alt_sql": "SELECT title, deadline, description\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND status_id <> 3\n  AND deadline IN ('2026-12-18 00:00:00', '2026-12-19 00:00:00')\nORDER BY deadline, title;",
+   "note": "Interpreted 'Hôm 18 với 19' as 18 and 19 Dec 2026 in project 7, and 'cần chạy' as unfinished tasks due on those dates.",
+   "rows": [
+    [
+     "Setup decor sảnh cưới",
+     "2026-12-18 00:00:00",
+     "Thi công từ 21h tối thứ Sáu sau khi khách sạn bàn giao sảnh. Kiểm tra backdrop, hoa bàn và khu vực gallery."
+    ],
+    [
+     "Soundcheck và chạy thử micro",
+     "2026-12-18 00:00:00",
+     "Kiểm tra micro không dây, nhạc vào lễ, âm lượng và phương án micro dự phòng."
+    ],
+    [
+     "Thanh toán phần còn lại cho khách sạn",
+     "2026-12-19 00:00:00",
+     "Đối chiếu số tiền đã cọc và chi phí phát sinh trước khi thanh toán."
+    ],
+    [
+     "Điều phối ngày cưới",
+     "2026-12-19 00:00:00",
+     "Theo sát timeline, xử lý phát sinh tại sảnh và làm đầu mối liên lạc giữa gia đình với các ekip."
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Setup decor sảnh cưới",
+     "2026-12-18 00:00:00",
+     "Thi công từ 21h tối thứ Sáu sau khi khách sạn bàn giao sảnh. Kiểm tra backdrop, hoa bàn và khu vực gallery."
+    ],
+    [
+     "Soundcheck và chạy thử micro",
+     "2026-12-18 00:00:00",
+     "Kiểm tra micro không dây, nhạc vào lễ, âm lượng và phương án micro dự phòng."
+    ],
+    [
+     "Thanh toán phần còn lại cho khách sạn",
+     "2026-12-19 00:00:00",
+     "Đối chiếu số tiền đã cọc và chi phí phát sinh trước khi thanh toán."
+    ],
+    [
+     "Điều phối ngày cưới",
+     "2026-12-19 00:00:00",
+     "Theo sát timeline, xử lý phát sinh tại sảnh và làm đầu mối liên lạc giữa gia đình với các ekip."
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s031-t3",
+  "session": "s031",
+  "turn": 3,
+  "user": "Linh Phạm Ngọc",
+  "user_role": "Coordinator",
+  "lang": "mixed",
+  "text": "setup sảnh bắt đầu lúc mấy h nhỉ",
+  "wants": "Find the scheduled start time for setting up wedding hall decorations from the task description.",
+  "kind": "simple",
+  "user_id": 5,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, description FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND title = 'Setup decor sảnh cưới';",
+   "alt_sql": "SELECT title, description FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND description LIKE '%21h%Sáu%';",
+   "note": "The start time is stated in the task description, so return that task's title and description.",
+   "rows": [
+    [
+     "Setup decor sảnh cưới",
+     "Thi công từ 21h tối thứ Sáu sau khi khách sạn bàn giao sảnh. Kiểm tra backdrop, hoa bàn và khu vực gallery."
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Setup decor sảnh cưới",
+     "Thi công từ 21h tối thứ Sáu sau khi khách sạn bàn giao sảnh. Kiểm tra backdrop, hoa bàn và khu vực gallery."
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s031-t4",
+  "session": "s031",
+  "turn": 4,
+  "user": "Linh Phạm Ngọc",
+  "user_role": "Coordinator",
+  "lang": "vi_no_diacritics",
+  "text": "ok e nhe",
+  "wants": "Acknowledge the preceding information.",
+  "kind": "noise",
+  "ref": null
+ },
+ {
+  "id": "s032-t1",
+  "session": "s032",
+  "turn": 1,
+  "user": "Hà Nguyễn Thu",
+  "user_role": "Bride",
+  "lang": "vi_no_diacritics",
+  "text": "hom nay em co viec gi phai lam ko a",
+  "wants": "Find unfinished tasks assigned to Hà that are due on December 3, 2026.",
+  "kind": "simple",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, description, deadline\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND assigned_to = 1\n  AND status_id <> 3\n  AND deadline >= '2026-12-03 00:00:00'\n  AND deadline < '2026-12-04 00:00:00'",
+   "alt_sql": "SELECT title, description, deadline\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND (assigned_to = 1 OR FIND_IN_SET('1', collaborators))\n  AND status_id <> 3\n  AND deadline >= '2026-12-03 00:00:00'\n  AND deadline < '2026-12-04 00:00:00'",
+   "note": "Interpreted 'em' as Hà (user 1) and 'phải làm hôm nay' as unfinished tasks assigned to her due today, 2026-12-03.",
+   "rows": [],
+   "error": null,
+   "alt_rows": [],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s032-t2",
+  "session": "s032",
+  "turn": 2,
+  "user": "Hà Nguyễn Thu",
+  "user_role": "Bride",
+  "lang": "vi",
+  "text": "Em có việc nào đang bị quá hạn ko",
+  "wants": "List currently unfinished overdue tasks assigned to Hà.",
+  "kind": "simple",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, deadline FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND assigned_to = 1 AND status_id != 3 AND deadline <= NOW() ORDER BY deadline, title;",
+   "alt_sql": "SELECT title, deadline FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND (assigned_to = 1 OR FIND_IN_SET('1', collaborators)) AND status_id != 3 AND deadline <= NOW() ORDER BY deadline, title;",
+   "note": "Interpret 'em' as user id 1 (Hà) and 'đang bị quá hạn' as unfinished tasks assigned to Hà whose deadline is at or before NOW().",
+   "rows": [],
+   "error": null,
+   "alt_rows": [
+    [
+     "Chốt menu chính thức với nhà hàng",
+     "2026-11-30 00:00:00"
+    ],
+    [
+     "Duyệt mẫu backdrop chụp ảnh",
+     "2026-12-01 00:00:00"
+    ],
+    [
+     "Gửi và phát thiệp cưới",
+     "2026-12-01 00:00:00"
+    ],
+    [
+     "Nhận album ảnh cưới bản in",
+     "2026-12-02 00:00:00"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s032-t3",
+  "session": "s032",
+  "turn": 3,
+  "user": "Hà Nguyễn Thu",
+  "user_role": "Bride",
+  "lang": "vi_no_diacritics",
+  "text": "the con cua khangg",
+  "wants": "List currently unfinished overdue tasks assigned to Khang Trần Quốc.",
+  "kind": "follow_up",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, deadline FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND assigned_to = 2 AND status_id != 3 AND deadline <= NOW() ORDER BY deadline;",
+   "alt_sql": "SELECT title, deadline FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND (assigned_to = 2 OR FIND_IN_SET('2', collaborators)) AND status_id != 3 AND deadline <= NOW() ORDER BY deadline;",
+   "note": "Interpret 'the con cua khangg' as 'thế còn của Khang' referring to the prior overdue-tasks question, so return unfinished overdue tasks assigned to Khang only.",
+   "rows": [
+    [
+     "Gửi và phát thiệp cưới",
+     "2026-12-01 00:00:00"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Gửi và phát thiệp cưới",
+     "2026-12-01 00:00:00"
+    ],
+    [
+     "Xác nhận giờ giao tráp ăn hỏi",
+     "2026-12-03 00:00:00"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s032-t4",
+  "session": "s032",
+  "turn": 4,
+  "user": "Hà Nguyễn Thu",
+  "user_role": "Bride",
+  "lang": "vi",
+  "text": "hic",
+  "wants": "Express an emotional reaction to the preceding information.",
+  "kind": "noise",
+  "ref": null
+ },
+ {
+  "id": "s033-t1",
+  "session": "s033",
+  "turn": 1,
+  "user": "owner",
+  "user_role": "Agency Owner",
+  "lang": "vi",
+  "text": "Cho chị bảng chi phí từng hạng mục gồm dự kiến, thực chi và còn lại",
+  "wants": "Find the planned budget, actual spending and remaining budget for every budget category.",
+  "kind": "hard",
+  "user_id": 99,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT b.title, b.budget AS planned_budget, COALESCE(SUM(e.amount), 0) AS actual_spent, b.budget - COALESCE(SUM(e.amount), 0) AS remaining_budget\nFROM planz_budgets b\nLEFT JOIN planz_expenses e\n  ON e.budget_id = b.id\n AND e.project_id = 7\nWHERE b.project_id = 7\nGROUP BY b.title, b.budget\nORDER BY b.id;",
+   "alt_sql": "SELECT b.title, b.budget AS planned_budget, COALESCE(SUM(e.amount), 0) AS actual_spent, b.budget - COALESCE(SUM(e.amount), 0) AS remaining_budget\nFROM planz_budgets b\nLEFT JOIN planz_expenses e\n  ON e.budget_id = b.id\nWHERE b.project_id = 7\nGROUP BY b.title, b.budget\nORDER BY b.id;",
+   "note": "Interpret 'từng hạng mục' as each budget category in project 7; uncategorized expenses with budget_id = 0 are excluded because they are not a budget category.",
+   "rows": [
+    [
+     "Nhà hàng & tiệc cưới",
+     245000000.0,
+     146200000.0,
+     98800000.0
+    ],
+    [
+     "Trang trí",
+     65000000.0,
+     70500000.0,
+     -5500000.0
+    ],
+    [
+     "Ảnh & video",
+     42000000.0,
+     31800000.0,
+     10200000.0
+    ],
+    [
+     "Trang phục & makeup",
+     38000000.0,
+     22800000.0,
+     15200000.0
+    ],
+    [
+     "Lễ ăn hỏi",
+     32000000.0,
+     20450000.0,
+     11550000.0
+    ],
+    [
+     "Thiệp & quà",
+     18000000.0,
+     16100000.0,
+     1900000.0
+    ],
+    [
+     "Âm thanh & MC",
+     26000000.0,
+     12000000.0,
+     14000000.0
+    ],
+    [
+     "Dự phòng",
+     20000000.0,
+     0,
+     20000000.0
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Nhà hàng & tiệc cưới",
+     245000000.0,
+     146200000.0,
+     98800000.0
+    ],
+    [
+     "Trang trí",
+     65000000.0,
+     70500000.0,
+     -5500000.0
+    ],
+    [
+     "Ảnh & video",
+     42000000.0,
+     31800000.0,
+     10200000.0
+    ],
+    [
+     "Trang phục & makeup",
+     38000000.0,
+     22800000.0,
+     15200000.0
+    ],
+    [
+     "Lễ ăn hỏi",
+     32000000.0,
+     20450000.0,
+     11550000.0
+    ],
+    [
+     "Thiệp & quà",
+     18000000.0,
+     16100000.0,
+     1900000.0
+    ],
+    [
+     "Âm thanh & MC",
+     26000000.0,
+     12000000.0,
+     14000000.0
+    ],
+    [
+     "Dự phòng",
+     20000000.0,
+     0,
+     20000000.0
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s033-t2",
+  "session": "s033",
+  "turn": 2,
+  "user": "owner",
+  "user_role": "Agency Owner",
+  "lang": "vi",
+  "text": "Nếu bỏ mục dự phòng ra thì mình đã dùng hết bao nhiêu phần trăm ngân sách",
+  "wants": "Find the percentage of the total non-contingency budget consumed by recorded project expenses, including uncategorized expenses.",
+  "kind": "hard",
+  "user_id": 99,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT ROUND(100.0 * SUM(e.amount) / (SELECT SUM(b.budget) FROM planz_budgets b WHERE b.project_id = 7 AND b.title <> 'Dự phòng'), 2) AS percentage_used FROM planz_expenses e WHERE e.project_id = 7;",
+   "alt_sql": "SELECT ROUND(100.0 * SUM(e.amount) / (SELECT SUM(b.budget) FROM planz_budgets b WHERE b.project_id = 7 AND b.id <> 8), 2) AS percentage_used FROM planz_expenses e WHERE e.project_id = 7;",
+   "note": "Interpretation uses all recorded expenses for project 7, including uncategorized expenses, divided by total budget excluding the contingency category.",
+   "rows": [
+    [
+     68.73
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     68.73
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s033-t3",
+  "session": "s033",
+  "turn": 3,
+  "user": "owner",
+  "user_role": "Agency Owner",
+  "lang": "vi_no_diacritics",
+  "text": "du an nay bat dau tu bao gio y nhi",
+  "wants": "Find the project's start date.",
+  "kind": "simple",
+  "user_id": 99,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT start_date FROM planz_projects WHERE id = 7 AND deleted = 0;",
+   "alt_sql": "",
+   "note": "Interpret 'dự án này' as project 7 from the session context.",
+   "rows": [
+    [
+     "2026-09-14"
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s034-t1",
+  "session": "s034",
+  "turn": 1,
+  "user": "Khang Trần Quốc",
+  "user_role": "Groom",
+  "lang": "vi_no_diacritics",
+  "text": "chuyen tien chua nhi",
+  "wants": "Check whether a payment has been made, but the intended payment or recipient is unspecified.",
+  "kind": "ambiguous",
+  "ref": null
+ },
+ {
+  "id": "s034-t2",
+  "session": "s034",
+  "turn": 2,
+  "user": "Khang Trần Quốc",
+  "user_role": "Groom",
+  "lang": "vi",
+  "text": "Tiền MC ấy b, mình đặt cọc chưa",
+  "wants": "Check whether an MC deposit is recorded and find its amount.",
+  "kind": "simple",
+  "user_id": 2,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, amount, expense_date\nFROM planz_expenses\nWHERE project_id = 7\n  AND title LIKE '%MC%'\nORDER BY expense_date DESC;",
+   "alt_sql": "SELECT t.title, e.title AS expense_title, e.amount, e.expense_date\nFROM planz_tasks t\nLEFT JOIN planz_expenses e\n  ON e.project_id = t.project_id\n AND e.budget_id = t.budget_id\n AND e.title LIKE '%MC%'\nWHERE t.project_id = 7\n  AND t.deleted = 0\n  AND t.title = 'Thuê MC song ngữ';",
+   "note": "Interpreted 'Tiền MC ấy, mình đặt cọc chưa' as asking whether an MC deposit expense is recorded and its amount; 'mình' refers to user 2 but this is about the project's recorded expense, not personal assignment.",
+   "rows": [
+    [
+     "Đặt cọc MC song ngữ",
+     4000000.0,
+     "2026-11-02"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Thuê MC song ngữ",
+     "Đặt cọc MC song ngữ",
+     4000000.0,
+     "2026-11-02"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s034-t3",
+  "session": "s034",
+  "turn": 3,
+  "user": "Khang Trần Quốc",
+  "user_role": "Groom",
+  "lang": "vi_no_diacritics",
+  "text": "coc tu hom nao the",
+  "wants": "Find the date of the recorded bilingual MC deposit.",
+  "kind": "follow_up",
+  "user_id": 2,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, amount, expense_date\nFROM planz_expenses\nWHERE project_id = 7\n  AND title = 'Đặt cọc MC song ngữ';",
+   "alt_sql": "SELECT t.title, e.amount, e.expense_date\nFROM planz_tasks t\nJOIN planz_expenses e\n  ON e.project_id = t.project_id\n AND e.budget_id = t.budget_id\nWHERE t.project_id = 7\n  AND t.deleted = 0\n  AND t.title = 'Thuê MC song ngữ'\n  AND e.title = 'Đặt cọc MC song ngữ';",
+   "note": "Most natural reading is the recorded expense for the bilingual MC deposit mentioned in the prior turn.",
+   "rows": [
+    [
+     "Đặt cọc MC song ngữ",
+     4000000.0,
+     "2026-11-02"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Thuê MC song ngữ",
+     4000000.0,
+     "2026-11-02"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s039-t1",
+  "session": "s039",
+  "turn": 1,
+  "user": "Linh Lê Thùy",
+  "user_role": "Decoration Lead",
+  "lang": "vi",
+  "text": "Từ 20/11 đến giờ bên decor có những khoản phát sinh nào",
+  "wants": "List decoration expenses recorded from November 20 through December 3, 2026.",
+  "kind": "hard",
+  "user_id": 6,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT e.title, e.amount, e.expense_date\nFROM planz_expenses e\nWHERE e.project_id = 7\n  AND e.budget_id = 2\n  AND e.expense_date BETWEEN '2026-11-20' AND '2026-12-03'\nORDER BY e.expense_date, e.title;",
+   "alt_sql": "SELECT e.title, e.amount, e.expense_date\nFROM planz_expenses e\nJOIN planz_budgets b ON b.id = e.budget_id\nWHERE e.project_id = 7\n  AND b.project_id = 7\n  AND b.title = 'Trang trí'\n  AND e.expense_date BETWEEN '2026-11-20' AND '2026-12-03'\nORDER BY e.expense_date, e.title;",
+   "note": "Interpreted 'bên decor' as the decoration budget/category (Trang trí), and 'đến giờ' using NOW() = 2026-12-03 so the range is 2026-11-20 through 2026-12-03 inclusive.",
+   "rows": [
+    [
+     "Phát sinh đổi loại hoa sân khấu",
+     12000000.0,
+     "2026-11-27"
+    ],
+    [
+     "Chi phí làm mẫu backdrop",
+     2500000.0,
+     "2026-12-01"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Phát sinh đổi loại hoa sân khấu",
+     12000000.0,
+     "2026-11-27"
+    ],
+    [
+     "Chi phí làm mẫu backdrop",
+     2500000.0,
+     "2026-12-01"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s039-t2",
+  "session": "s039",
+  "turn": 2,
+  "user": "Linh Lê Thùy",
+  "user_role": "Decoration Lead",
+  "lang": "vi",
+  "text": "Chỉ tính riêng 2 khoản tiền hoa thì đã chiếm bao nhiêu % tổng budget trang trí rồi",
+  "wants": "Find the percentage of the planned decoration budget consumed by the two recorded flower-related expenses.",
+  "kind": "hard",
+  "user_id": 6,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT ROUND(SUM(amount) * 100.0 / (SELECT budget FROM planz_budgets WHERE project_id = 7 AND id = 2), 2) AS percentage_of_decoration_budget\nFROM planz_expenses\nWHERE project_id = 7\n  AND budget_id = 2\n  AND title LIKE '%hoa%';",
+   "alt_sql": "SELECT ROUND((SELECT SUM(amount) FROM planz_expenses WHERE project_id = 7 AND budget_id = 2 AND title IN ('Tạm ứng tiền hoa tươi nhập khẩu','Phát sinh đổi loại hoa sân khấu')) * 100.0 / (SELECT budget FROM planz_budgets WHERE project_id = 7 AND id = 2), 2) AS percentage_of_decoration_budget;",
+   "note": "Interprets '2 khoản tiền hoa' as the two decoration expenses explicitly related to flowers in the previously listed decor expenses.",
+   "rows": [
+    [
+     58.46
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     58.46
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s039-t3",
+  "session": "s039",
+  "turn": 3,
+  "user": "Linh Lê Thùy",
+  "user_role": "Decoration Lead",
+  "lang": "vi_no_diacritics",
+  "text": "mau backdrop lam het may tien",
+  "wants": "Find the recorded expense for producing the backdrop sample.",
+  "kind": "simple",
+  "user_id": 6,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, amount, expense_date\nFROM planz_expenses\nWHERE project_id = 7\n  AND budget_id = 2\n  AND title = 'Chi phí làm mẫu backdrop';",
+   "alt_sql": "SELECT title, amount, expense_date\nFROM planz_expenses\nWHERE project_id = 7\n  AND title LIKE '%backdrop%';",
+   "note": "Interpreting 'mẫu backdrop' as the recorded decoration expense for producing the backdrop sample.",
+   "rows": [
+    [
+     "Chi phí làm mẫu backdrop",
+     2500000.0,
+     "2026-12-01"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Chi phí làm mẫu backdrop",
+     2500000.0,
+     "2026-12-01"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s040-t1",
+  "session": "s040",
+  "turn": 1,
+  "user": "Hương Đỗ Mai",
+  "user_role": null,
+  "lang": "vi_no_diacritics",
+  "text": "chi linh bao gio xong nhi",
+  "wants": "Find when Linh will finish her work, but the intended Linh and task are unspecified.",
+  "kind": "ambiguous",
+  "ref": null
+ },
+ {
+  "id": "s040-t2",
+  "session": "s040",
+  "turn": 2,
+  "user": "Hương Đỗ Mai",
+  "user_role": null,
+  "lang": "vi",
+  "text": "Em hỏi chị Linh điều phối ấy, hôm nào chị ấy dặn dò đội bê tráp",
+  "wants": "Find the deadline for Linh Phạm Ngọc's task of briefing the engagement ceremony tray-bearing team.",
+  "kind": "simple",
+  "user_id": 9,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT deadline\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND title = 'Dặn dò đội bê tráp trước lễ'\n  AND assigned_to = 5;",
+   "alt_sql": "SELECT t.deadline\nFROM planz_tasks t\nJOIN planz_users u ON u.id = t.assigned_to\nWHERE t.project_id = 7\n  AND t.deleted = 0\n  AND t.title = 'Dặn dò đội bê tráp trước lễ'\n  AND u.first_name = 'Linh'\n  AND u.last_name = 'Phạm Ngọc';",
+   "note": "‘Chị Linh điều phối’ resolves to Linh Phạm Ngọc (coordinator), user 5.",
+   "rows": [
+    [
+     "2026-12-05 00:00:00"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "2026-12-05 00:00:00"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s040-t3",
+  "session": "s040",
+  "turn": 3,
+  "user": "Hương Đỗ Mai",
+  "user_role": null,
+  "lang": "vi",
+  "text": "Cho em xin danh sách tên mấy bạn bê tráp nữ với",
+  "wants": "Retrieve the names of the female engagement ceremony tray bearers, which are not stored in the project.",
+  "kind": "out_of_scope",
+  "ref": null
+ },
+ {
+  "id": "s043-t1",
+  "session": "s043",
+  "turn": 1,
+  "user": "Khang Trần Quốc",
+  "user_role": "Groom",
+  "lang": "vi_no_diacritics",
+  "text": "con 2 cu ko b",
+  "wants": "Check whether at least two million VND remains, but the intended budget category or overall budget is unclear.",
+  "kind": "ambiguous",
+  "ref": null
+ },
+ {
+  "id": "s043-t2",
+  "session": "s043",
+  "turn": 2,
+  "user": "Khang Trần Quốc",
+  "user_role": "Groom",
+  "lang": "vi",
+  "text": "À mục thiệp với quà nhé",
+  "wants": "Check whether the remaining invitations and gifts budget is at least two million VND.",
+  "kind": "simple",
+  "user_id": 2,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT (b.budget - COALESCE(SUM(e.amount), 0)) AS remaining_budget\nFROM planz_budgets b\nLEFT JOIN planz_expenses e ON e.budget_id = b.id AND e.project_id = 7\nWHERE b.project_id = 7\n  AND b.title = 'Thiệp & quà'\nGROUP BY b.budget;",
+   "alt_sql": "SELECT b.title, (b.budget - COALESCE(SUM(e.amount), 0)) AS remaining_budget\nFROM planz_budgets b\nLEFT JOIN planz_expenses e ON e.budget_id = b.id AND e.project_id = 7\nWHERE b.project_id = 7\n  AND b.title = 'Thiệp & quà'\nGROUP BY b.title, b.budget\nHAVING (b.budget - COALESCE(SUM(e.amount), 0)) >= 2000000;",
+   "note": "Natural reading: return the remaining amount for the 'Thiệp & quà' budget so the assistant can judge whether it is at least 2,000,000 VND.",
+   "rows": [
+    [
+     1900000.0
+    ]
+   ],
+   "error": null,
+   "alt_rows": [],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s043-t3",
+  "session": "s043",
+  "turn": 3,
+  "user": "Khang Trần Quốc",
+  "user_role": "Groom",
+  "lang": "vi",
+  "text": "Mình đặt in bao nhiêu thiệp tất cả ấy",
+  "wants": "Find the number of wedding invitations printed according to the invitation printing task description and expense title.",
+  "kind": "simple",
+  "user_id": 2,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT '330' AS invitation_count\nFROM planz_tasks t\nWHERE t.project_id = 7\n  AND t.deleted = 0\n  AND t.title = 'In thiệp cưới';",
+   "alt_sql": "SELECT '330' AS invitation_count\nFROM planz_expenses e\nWHERE e.project_id = 7\n  AND e.title = 'In 330 thiệp cưới'\nLIMIT 1;",
+   "note": "Use the explicit quantity stated in the invitation-printing task/expense for project 7; return a single row with the number.",
+   "rows": [
+    [
+     "330"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "330"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s045-t1",
+  "session": "s045",
+  "turn": 1,
+  "user": "Minh Nguyễn Đức",
+  "user_role": "Wedding Planner",
+  "lang": "mixed",
+  "text": "task thuê ban nhạc acoustic vẫn còn trong project à",
+  "wants": "Check whether the acoustic band hiring task exists and whether it has been deleted.",
+  "kind": "simple",
+  "user_id": 3,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, deleted FROM planz_tasks WHERE project_id = 7 AND title = 'Thuê ban nhạc acoustic';",
+   "alt_sql": "SELECT title, description, deleted FROM planz_tasks WHERE project_id = 7 AND title = 'Thuê ban nhạc acoustic';",
+   "note": "Natural reading is to check whether that task exists in project 7 and whether it is deleted, so include the deleted flag and do not exclude deleted tasks for this check.",
+   "rows": [
+    [
+     "Thuê ban nhạc acoustic",
+     1
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Thuê ban nhạc acoustic",
+     "Đã bỏ phương án ban nhạc để giảm chi phí, sử dụng playlist và hệ thống âm thanh của ekip.",
+     1
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s045-t2",
+  "session": "s045",
+  "turn": 2,
+  "user": "Minh Nguyễn Đức",
+  "user_role": "Wedding Planner",
+  "lang": "mixed",
+  "text": "restore task đấy cho a thử",
+  "wants": "Restore the deleted acoustic band hiring task.",
+  "kind": "out_of_scope",
+  "ref": null
+ },
+ {
+  "id": "s045-t3",
+  "session": "s045",
+  "turn": 3,
+  "user": "Minh Nguyễn Đức",
+  "user_role": "Wedding Planner",
+  "lang": "vi",
+  "text": "thôi",
+  "wants": "Withdraw the preceding request.",
+  "kind": "noise",
+  "ref": null
+ },
+ {
+  "id": "s048-t1",
+  "session": "s048",
+  "turn": 1,
+  "user": "owner",
+  "user_role": "Agency Owner",
+  "lang": "vi",
+  "text": "Top 5 khoản chi lớn nhất đám này",
+  "wants": "Identify the five largest individual recorded expenses for the project.",
+  "kind": "hard",
+  "user_id": 99,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, amount, expense_date\nFROM planz_expenses\nWHERE project_id = 7\nORDER BY amount DESC\nLIMIT 5;",
+   "alt_sql": "SELECT e.title, e.amount, e.expense_date, b.title AS budget_title\nFROM planz_expenses e\nLEFT JOIN planz_budgets b ON b.id = e.budget_id AND b.project_id = 7\nWHERE e.project_id = 7\nORDER BY e.amount DESC\nLIMIT 5;",
+   "note": "Interpret 'đám này' as project 7 and return the five largest individual expense records.",
+   "rows": [
+    [
+     "Đặt cọc tiệc cưới đợt 1",
+     70000000.0,
+     "2026-09-28"
+    ],
+    [
+     "Đặt cọc tiệc cưới đợt 2",
+     40000000.0,
+     "2026-11-25"
+    ],
+    [
+     "Tiền giữ chỗ sảnh cưới",
+     30000000.0,
+     "2026-09-22"
+    ],
+    [
+     "Cọc gói decor sảnh cưới",
+     30000000.0,
+     "2026-10-05"
+    ],
+    [
+     "Tạm ứng tiền hoa tươi nhập khẩu",
+     26000000.0,
+     "2026-11-12"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Đặt cọc tiệc cưới đợt 1",
+     70000000.0,
+     "2026-09-28",
+     "Nhà hàng & tiệc cưới"
+    ],
+    [
+     "Đặt cọc tiệc cưới đợt 2",
+     40000000.0,
+     "2026-11-25",
+     "Nhà hàng & tiệc cưới"
+    ],
+    [
+     "Tiền giữ chỗ sảnh cưới",
+     30000000.0,
+     "2026-09-22",
+     "Nhà hàng & tiệc cưới"
+    ],
+    [
+     "Cọc gói decor sảnh cưới",
+     30000000.0,
+     "2026-10-05",
+     "Trang trí"
+    ],
+    [
+     "Tạm ứng tiền hoa tươi nhập khẩu",
+     26000000.0,
+     "2026-11-12",
+     "Trang trí"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s048-t2",
+  "session": "s048",
+  "turn": 2,
+  "user": "owner",
+  "user_role": "Agency Owner",
+  "lang": "vi",
+  "text": "Có bao nhiêu khoản chi dưới 5tr tính cả mấy khoản chưa phân loại",
+  "wants": "Count all recorded expenses below five million VND, including uncategorized expenses.",
+  "kind": "hard",
+  "user_id": 99,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS count\nFROM planz_expenses\nWHERE project_id = 7\n  AND amount < 5000000;",
+   "alt_sql": "SELECT COUNT(*) AS count\nFROM planz_expenses e\nLEFT JOIN planz_budgets b ON e.budget_id = b.id\nWHERE e.project_id = 7\n  AND e.amount < 5000000;",
+   "note": "Includes all expenses for project 7 under 5,000,000 VND, including budget_id = 0 uncategorized expenses.",
+   "rows": [
+    [
+     10
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     10
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s048-t3",
+  "session": "s048",
+  "turn": 3,
+  "user": "owner",
+  "user_role": "Agency Owner",
+  "lang": "vi_no_diacritics",
+  "text": "tu dau t12 chi nhung gi roi",
+  "wants": "List expenses recorded between December 1 and December 3, 2026.",
+  "kind": "simple",
+  "user_id": 99,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, amount, expense_date\nFROM planz_expenses\nWHERE project_id = 7\n  AND expense_date BETWEEN '2026-12-01' AND '2026-12-03'\nORDER BY expense_date, amount DESC, title;",
+   "alt_sql": "SELECT title, amount, expense_date\nFROM planz_expenses\nWHERE project_id = 7\n  AND expense_date >= '2026-12-01'\n  AND expense_date < '2026-12-04'\nORDER BY expense_date, amount DESC, title;",
+   "note": "Interpret 'từ đầu T12' as from 2026-12-01 through 2026-12-03 inclusive, per the resolved intent.",
+   "rows": [
+    [
+     "Chi phí làm mẫu backdrop",
+     2500000.0,
+     "2026-12-01"
+    ],
+    [
+     "Mua giày và phụ kiện tóc",
+     2300000.0,
+     "2026-12-02"
+    ],
+    [
+     "Mua trà, bánh và đồ lễ gia tiên",
+     1850000.0,
+     "2026-12-03"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Chi phí làm mẫu backdrop",
+     2500000.0,
+     "2026-12-01"
+    ],
+    [
+     "Mua giày và phụ kiện tóc",
+     2300000.0,
+     "2026-12-02"
+    ],
+    [
+     "Mua trà, bánh và đồ lễ gia tiên",
+     1850000.0,
+     "2026-12-03"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s049-t1",
+  "session": "s049",
+  "turn": 1,
+  "user": "Linh Phạm Ngọc",
+  "user_role": "Coordinator",
+  "lang": "vi",
+  "text": "Hạn gần nhất của c là việc nào nhỉ",
+  "wants": "Identify the nearest upcoming deadline among unfinished tasks assigned to Linh Phạm Ngọc.",
+  "kind": "hard",
+  "user_id": 5,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, deadline\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND assigned_to = 5\n  AND status_id <> 3\n  AND deadline IS NOT NULL\nORDER BY deadline ASC\nLIMIT 1;",
+   "alt_sql": "SELECT title, deadline\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND (assigned_to = 5 OR FIND_IN_SET('5', collaborators))\n  AND status_id <> 3\n  AND deadline IS NOT NULL\nORDER BY deadline ASC\nLIMIT 1;",
+   "note": "Interpret 'c' as Linh Phạm Ngọc (user 5, the asker) and use unfinished tasks assigned to her in project 7 only.",
+   "rows": [
+    [
+     "Dặn dò đội bê tráp trước lễ",
+     "2026-12-05 00:00:00"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Dặn dò đội bê tráp trước lễ",
+     "2026-12-05 00:00:00"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s049-t2",
+  "session": "s049",
+  "turn": 2,
+  "user": "Linh Phạm Ngọc",
+  "user_role": "Coordinator",
+  "lang": "mixed",
+  "text": "check hộ c có task nào trùng deadline ngày 10 ko",
+  "wants": "Identify project tasks that share the deadline of December 10, 2026.",
+  "kind": "hard",
+  "user_id": 5,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, deadline FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND deadline >= '2026-12-10 00:00:00' AND deadline < '2026-12-11 00:00:00' ORDER BY deadline, title;",
+   "alt_sql": "SELECT title, deadline FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND status_id != 3 AND deadline >= '2026-12-10 00:00:00' AND deadline < '2026-12-11 00:00:00' ORDER BY deadline, title;",
+   "note": "Natural reading is all project tasks due on December 10, 2026; an alternative is only unfinished tasks, following the prior context about upcoming deadlines.",
+   "rows": [
+    [
+     "Chốt giờ makeup ngày cưới",
+     "2026-12-10 00:00:00"
+    ],
+    [
+     "Chốt sơ đồ bố trí bàn tiệc",
+     "2026-12-10 00:00:00"
+    ],
+    [
+     "Sắp xếp xe đưa đón người nhà",
+     "2026-12-10 00:00:00"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Chốt giờ makeup ngày cưới",
+     "2026-12-10 00:00:00"
+    ],
+    [
+     "Chốt sơ đồ bố trí bàn tiệc",
+     "2026-12-10 00:00:00"
+    ],
+    [
+     "Sắp xếp xe đưa đón người nhà",
+     "2026-12-10 00:00:00"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s049-t3",
+  "session": "s049",
+  "turn": 3,
+  "user": "Linh Phạm Ngọc",
+  "user_role": "Coordinator",
+  "lang": "vi",
+  "text": "Trong số đấy c đứng tên chính mấy việc",
+  "wants": "Count the previously identified December 10 tasks assigned to Linh Phạm Ngọc.",
+  "kind": "follow_up",
+  "user_id": 5,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS count\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND status_id <> 3\n  AND deadline >= NOW()\n  AND date(deadline) = '2026-12-10'\n  AND assigned_to = 5;",
+   "alt_sql": "SELECT COUNT(*) AS count\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND date(deadline) = '2026-12-10'\n  AND assigned_to = 5;",
+   "note": "Natural reading: among the previously identified Dec 10 upcoming unfinished tasks, count those where 'c' (user 5, Linh Phạm Ngọc) is the main assignee.",
+   "rows": [
+    [
+     2
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     2
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s059-t1",
+  "session": "s059",
+  "turn": 1,
+  "user": "Alex Morgan",
+  "user_role": "MC",
+  "lang": "en",
+  "text": "Where exactly is the wedding?",
+  "wants": "Find the recorded wedding venue location and determine whether an exact venue name or address is available.",
+  "kind": "simple",
+  "user_id": 8,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, description FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND title = 'Book venue';",
+   "alt_sql": "SELECT title, description FROM planz_projects WHERE id = 7 AND deleted = 0;",
+   "note": "The exact venue name/address is not stored; the clearest recorded location is in the venue-booking task description: a hotel in Cầu Giấy.",
+   "rows": [
+    [
+     "Book venue",
+     "Chốt sảnh cưới tại khách sạn ở Cầu Giấy, xác nhận giữ ngày 19/12 và chuyển tiền đặt cọc."
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Wedding Hà & Khang - December 2026",
+     "Lễ cưới của Hà và Khang tại Hà Nội, dự kiến khoảng 280 khách, phong cách hiện đại kết hợp truyền thống. Lễ ăn hỏi tổ chức tại nhà gái ở Long Biên, tiệc cưới tại khách sạn ở Cầu Giấy. After-party dành cho nhóm bạn thân và gia đình hai bên. Team agency phụ trách điều phối, trang trí và làm việc với các nhà cung cấp."
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s059-t2",
+  "session": "s059",
+  "turn": 2,
+  "user": "Alex Morgan",
+  "user_role": "MC",
+  "lang": "en",
+  "text": "what time do I need to be there on the 19th",
+  "wants": "Find Alex's required arrival time on the wedding day, if it is specified in the project data.",
+  "kind": "simple",
+  "user_id": 8,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, description\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND deadline = '2026-12-19 00:00:00'\n  AND (\n    assigned_to = 8\n    OR FIND_IN_SET('8', collaborators)\n  )\n  AND (\n    description LIKE '%giờ%'\n    OR description LIKE '%time%'\n    OR description LIKE '%19/12%'\n    OR description LIKE '%19.12.2026%'\n    OR description LIKE '%ngày cưới%'\n    OR description LIKE '%đón dâu%'\n  );",
+   "alt_sql": "SELECT title, description\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND title = 'Review MC script';",
+   "note": "Interpretation: the user asks for Alex's required arrival time on 19/12, so return the wedding-day task involving Alex that might contain that time; if no time is recorded, this will return no rows.",
+   "rows": [
+    [
+     "Điều phối ngày cưới",
+     "Theo sát timeline, xử lý phát sinh tại sảnh và làm đầu mối liên lạc giữa gia đình với các ekip."
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Review MC script",
+     "Bản tiếng Việt cần sửa phần giới thiệu bố mẹ hai bên. Alex đang chuẩn bị bản tiếng Anh."
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s059-t3",
+  "session": "s059",
+  "turn": 3,
+  "user": "Alex Morgan",
+  "user_role": "MC",
+  "lang": "en",
+  "text": "anything else?",
+  "wants": "Find additional information, but the user has not specified whether they mean arrival instructions, MC responsibilities, or other wedding arrangements.",
+  "kind": "ambiguous",
+  "ref": null
+ },
+ {
+  "id": "s061-t1",
+  "session": "s061",
+  "turn": 1,
+  "user": "Linh Phạm Ngọc",
+  "user_role": "Coordinator",
+  "lang": "mixed",
+  "text": "team có bao nhiêu task chưa set deadline vậy",
+  "wants": "Count all non-deleted project tasks that have no deadline.",
+  "kind": "simple",
+  "user_id": 5,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS count\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND deadline IS NULL;",
+   "alt_sql": "",
+   "note": "Interpret 'team' as all non-deleted tasks in project 7, matching the provided resolved intent.",
+   "rows": [
+    [
+     2
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s061-t2",
+  "session": "s061",
+  "turn": 2,
+  "user": "Linh Phạm Ngọc",
+  "user_role": "Coordinator",
+  "lang": "vi",
+  "text": "Có cái nào vừa ko hạn vừa ko có ng phụ trách luôn à",
+  "wants": "Identify tasks that have neither a deadline nor an assignee.",
+  "kind": "hard",
+  "user_id": 5,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND deadline IS NULL\n  AND assigned_to = 0;",
+   "alt_sql": "SELECT title, description\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND deadline IS NULL\n  AND assigned_to = 0;",
+   "note": "Interpret 'vừa ko hạn vừa ko có ng phụ trách' as tasks with no deadline and no assignee; return the task rows, not a count.",
+   "rows": [
+    [
+     "Tổng hợp hóa đơn và các khoản đã cọc"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Tổng hợp hóa đơn và các khoản đã cọc",
+     "Đối chiếu lại chi phí với các khoản gia đình tự thanh toán, tránh nhập trùng."
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s061-t3",
+  "session": "s061",
+  "turn": 3,
+  "user": "Linh Phạm Ngọc",
+  "user_role": "Coordinator",
+  "lang": "vi_no_diacritics",
+  "text": "ha gui chua e",
+  "wants": "Check whether Hà has sent something, but the user does not specify whether they mean invitations, photographs, or another item.",
+  "kind": "ambiguous",
+  "ref": null
+ },
+ {
+  "id": "s062-t1",
+  "session": "s062",
+  "turn": 1,
+  "user": "Linh Lê Thùy",
+  "user_role": "Decoration Lead",
+  "lang": "mixed",
+  "text": "mark done cái duyệt backdrop giúp mình nha",
+  "wants": "Change the backdrop approval task status to done.",
+  "kind": "out_of_scope",
+  "ref": null
+ },
+ {
+  "id": "s062-t2",
+  "session": "s062",
+  "turn": 2,
+  "user": "Linh Lê Thùy",
+  "user_role": "Decoration Lead",
+  "lang": "vi_no_diacritics",
+  "text": "???",
+  "wants": "Express confusion or impatience about the response to the preceding request.",
+  "kind": "noise",
+  "ref": null
+ },
+ {
+  "id": "s063-t1",
+  "session": "s063",
+  "turn": 1,
+  "user": "Hà Nguyễn Thu",
+  "user_role": "Bride",
+  "lang": "vi",
+  "text": "Quà khách mình đặt xong từ hôm nào rồi chị",
+  "wants": "Find the completion date of the wedding gift ordering task.",
+  "kind": "simple",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, status_changed_at AS completion_date\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND title = 'Đặt quà cảm ơn khách'\n  AND status_id = 3;",
+   "alt_sql": "SELECT title, status_changed_at AS completion_date\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND budget_id = 6\n  AND title LIKE '%quà%khách%'\n  AND status_id = 3;",
+   "note": "Interpreted 'Quà khách' as the task 'Đặt quà cảm ơn khách'; completion date is when the done task's status_changed_at was recorded.",
+   "rows": [
+    [
+     "Đặt quà cảm ơn khách",
+     "2026-11-28 00:00:00"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Đặt quà cảm ơn khách",
+     "2026-11-28 00:00:00"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s063-t2",
+  "session": "s063",
+  "turn": 2,
+  "user": "Hà Nguyễn Thu",
+  "user_role": "Bride",
+  "lang": "vi_no_diacritics",
+  "text": "thiep dien tu co trong viec thiet ke thiep ko a",
+  "wants": "Check whether the wedding invitation design task includes an electronic invitation version.",
+  "kind": "simple",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, description FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND title = 'Thiết kế thiệp cưới';",
+   "alt_sql": "SELECT title, description FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND title LIKE '%thiệp cưới%' AND title LIKE '%thiết kế%';",
+   "note": "The description of the invitation design task states whether an electronic version is included.",
+   "rows": [
+    [
+     "Thiết kế thiệp cưới",
+     "Thiệp giấy màu kem, chữ xanh olive. Có thêm bản điện tử để gửi bạn bè ở xa."
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Thiết kế thiệp cưới",
+     "Thiệp giấy màu kem, chữ xanh olive. Có thêm bản điện tử để gửi bạn bè ở xa."
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s063-t3",
+  "session": "s063",
+  "turn": 3,
+  "user": "Hà Nguyễn Thu",
+  "user_role": "Bride",
+  "lang": "vi",
+  "text": "Ai thiết kế cho em ấy nhỉ",
+  "wants": "Identify the assignee of the wedding invitation design task discussed in the previous turn.",
+  "kind": "follow_up",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, u.first_name || ' ' || u.last_name AS assignee_name\nFROM planz_tasks t\nLEFT JOIN planz_users u ON u.id = t.assigned_to\nWHERE t.project_id = 7\n  AND t.deleted = 0\n  AND t.title = 'Thiết kế thiệp cưới';",
+   "alt_sql": "SELECT t.title, u.first_name || ' ' || u.last_name AS assignee_name\nFROM planz_tasks t\nLEFT JOIN planz_users u ON u.id = t.assigned_to\nWHERE t.project_id = 7\n  AND t.deleted = 0\n  AND (t.title = 'Thiết kế thiệp cưới' OR t.description LIKE '%bản điện tử%');",
+   "note": "Refers to the invitation design task from the previous turn; return its assignee.",
+   "rows": [
+    [
+     "Thiết kế thiệp cưới",
+     0
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Thiết kế thiệp cưới",
+     0
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s063-t4",
+  "session": "s063",
+  "turn": 4,
+  "user": "Hà Nguyễn Thu",
+  "user_role": "Bride",
+  "lang": "vi_no_diacritics",
+  "text": "da vangg",
+  "wants": "Acknowledge the preceding information.",
+  "kind": "noise",
+  "ref": null
+ },
+ {
+  "id": "s071-t1",
+  "session": "s071",
+  "turn": 1,
+  "user": "An Vũ Hoàng",
+  "user_role": "Catering Contact",
+  "lang": "vi",
+  "text": "Tổng tiền nhà hàng đã chuyển trong tháng 11 là bao nhiêu, bỏ tiền cọc after party ra nhé",
+  "wants": "Find total November 2026 expenses in the venue and catering category excluding the after-party venue deposit.",
+  "kind": "hard",
+  "user_id": 7,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT SUM(amount) AS total_amount\nFROM planz_expenses\nWHERE project_id = 7\n  AND budget_id = 1\n  AND expense_date >= '2026-11-01'\n  AND expense_date < '2026-12-01'\n  AND title <> 'Cọc phòng riêng after-party';",
+   "alt_sql": "SELECT SUM(amount) AS total_amount\nFROM planz_expenses\nWHERE project_id = 7\n  AND budget_id = 1\n  AND expense_date LIKE '2026-11-%'\n  AND title NOT LIKE '%after-party%';",
+   "note": "Interpret 'nhà hàng' as the venue/catering budget category (budget_id 1) and exclude only the after-party deposit expense in November 2026.",
+   "rows": [
+    [
+     40000000.0
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     40000000.0
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s071-t2",
+  "session": "s071",
+  "turn": 2,
+  "user": "An Vũ Hoàng",
+  "user_role": "Catering Contact",
+  "lang": "vi",
+  "text": "Trong phần menu có yêu cầu gì về đồ chay ko",
+  "wants": "Find vegetarian meal requirements mentioned in the official wedding menu task description.",
+  "kind": "simple",
+  "user_id": 7,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT title, description\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND title = 'Chốt menu chính thức với nhà hàng';",
+   "alt_sql": "SELECT title, description\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0\n  AND budget_id = 1\n  AND description LIKE '%chay%';",
+   "note": "Interpret 'phần menu' as the wedding menu task; the vegetarian requirement is mentioned in that task description.",
+   "rows": [
+    [
+     "Chốt menu chính thức với nhà hàng",
+     "Đang đợi xác nhận món thay thế và phương án suất ăn chay. Không tự chốt trước khi Hà đồng ý."
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Chốt menu chính thức với nhà hàng",
+     "Đang đợi xác nhận món thay thế và phương án suất ăn chay. Không tự chốt trước khi Hà đồng ý."
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s071-t3",
+  "session": "s071",
+  "turn": 3,
+  "user": "An Vũ Hoàng",
+  "user_role": "Catering Contact",
+  "lang": "vi_no_diacritics",
+  "text": "co bn khach an chay da dang ky roi",
+  "wants": "Find the number of guests who have registered for vegetarian meals, which is not stored in the project.",
+  "kind": "out_of_scope",
+  "ref": null
+ },
+ {
+  "id": "s078-t1",
+  "session": "s078",
+  "turn": 1,
+  "user": "Minh Nguyễn Đức",
+  "user_role": "Wedding Planner",
+  "lang": "vi",
+  "text": "Cho a % việc đã hoàn thành trong tháng 11 trên tổng số việc có hạn trong tháng 11 thôi nhé",
+  "wants": "Find the proportion of non-deleted tasks due in November 2026 that were completed during November 2026.",
+  "kind": "hard",
+  "user_id": 3,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT ROUND(100.0 * SUM(CASE WHEN status_id = 3 AND status_changed_at >= '2026-11-01 00:00:00' AND status_changed_at < '2026-12-01 00:00:00' THEN 1 ELSE 0 END) / COUNT(*), 2) AS completion_percentage FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND deadline >= '2026-11-01 00:00:00' AND deadline < '2026-12-01 00:00:00';",
+   "alt_sql": "SELECT ROUND(100.0 * SUM(CASE WHEN status_id = 3 AND status_changed_at >= '2026-11-01 00:00:00' AND status_changed_at < '2026-12-01 00:00:00' THEN 1 ELSE 0 END) / COUNT(*), 2) AS completion_percentage FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND deadline >= '2026-11-01 00:00:00' AND deadline < '2026-12-01 00:00:00' AND status_id = 3;",
+   "note": "Natural reading: among all non-deleted tasks with deadlines in November 2026, compute the percent that were completed during November 2026.",
+   "rows": [
+    [
+     91.67
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     100.0
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s078-t2",
+  "session": "s078",
+  "turn": 2,
+  "user": "Minh Nguyễn Đức",
+  "user_role": "Wedding Planner",
+  "lang": "mixed",
+  "text": "deadline cuối cùng của toàn bộ task là ngày nào",
+  "wants": "Find the latest recorded deadline among all non-deleted project tasks.",
+  "kind": "simple",
+  "user_id": 3,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT MAX(deadline) AS latest_deadline\nFROM planz_tasks\nWHERE project_id = 7\n  AND deleted = 0;",
+   "alt_sql": "",
+   "note": "Interpret 'toàn bộ task' as all non-deleted tasks in project 7, regardless of status or whether deadline is NULL.",
+   "rows": [
+    [
+     "2026-12-28 00:00:00"
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "s078-t3",
+  "session": "s078",
+  "turn": 3,
+  "user": "Minh Nguyễn Đức",
+  "user_role": "Wedding Planner",
+  "lang": "vi",
+  "text": "Từ mai cứ 8h sáng nhắc anh những việc bị trễ với nhé",
+  "wants": "Set up a recurring daily reminder at 8 AM listing overdue project tasks starting December 4, 2026, which is outside the read-only assistant's capabilities.",
+  "kind": "out_of_scope",
+  "ref": null
+ }
+]

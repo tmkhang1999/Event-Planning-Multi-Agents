@@ -4,9 +4,11 @@ Kept free of LLM and network imports so tests can run them directly. A table is 
 row 0 is the header, the last row is "Total", and each row is [task, effort, deadline, cost].
 """
 import logging
+import re
 import os
 from datetime import date
 
+from modules.services.check_messages import say
 from utils.vn_dates import parse_event_dates, parse_relative_offset, due_date
 from utils.vn_parsing import parse_vnd_amount, parse_vnd_range, parse_budget_range, parse_effort_hours, format_amount, normalize_text
 
@@ -19,12 +21,32 @@ _DATE_KEYS = ("deadline", "date", "event date", "ngay", "ngay to chuc", "thoi gi
 _TOTAL_LABELS = {"total", "totals", "tong", "tong cong"}
 # Below this share of the budget a plan is flagged: it usually means tasks were left at 0, not a frugal plan.
 DEFAULT_UNDER_BUDGET_SHARE = 0.3
+# A plan that leaves less than this share of the budget unspent has nothing for surprises (gpt-6-luna planned
+# exactly 100% in 4 of 6 test cases); the note says so, the plan is not changed.
+RESERVE_SHARE = 0.03
+# Half the tasks at 0 with one row holding most of the money means a lump sum (gpt-5.4-nano left 28 of 29 at 0
+# and spent the whole budget on one), so the plan is flagged even when its total looks right. Many tasks at 0
+# alone is normal: meetings and confirmations cost nothing.
+UNPRICED_SHARE = 0.5
+LUMP_SHARE = 0.5
+MIN_TASKS_FOR_UNPRICED = 4
+# The budget is called small when it is below this share of the model's own minimum estimate for the event.
+SMALL_BUDGET_SHARE = 0.8
 
 
 def _is_total_row(row) -> bool:
     if not row:
         return False
     return normalize_text(row[0]) in _TOTAL_LABELS
+
+
+# Subtotal rows the model writes among the tasks ("Before-event total", "Grand total", "Tong cong"). They are
+# not tasks: counted, they doubled a plan's total and were offered as cuts. "Chot tong ngan sach" stays a task.
+_SUBTOTAL = re.compile(r"^(grand |sub ?)?totals?\b|\b(sub ?)?totals?$|^tong cong\b|^tong( chi phi)?$")
+
+
+def is_subtotal_row(row) -> bool:
+    return bool(row) and bool(_SUBTOTAL.search(normalize_text(row[0]).strip()))
 
 
 def _pad(row, width=4):
@@ -53,6 +75,8 @@ def recompute_totals(table) -> tuple[list, list[str]]:
     table = ensure_shape(table)
     cost_sum, effort_sum, problems = 0.0, 0.0, []
     for i, row in enumerate(table[1:-1], start=1):
+        if is_subtotal_row(row):
+            continue  # code_fixes removes it; until then it must not count twice
         cost = parse_vnd_amount(row[COST_COL])
         if cost is None:
             if str(row[COST_COL]).strip():
@@ -158,7 +182,7 @@ def unpriced_tasks(tables: dict) -> list[dict]:
     for name in TABLE_NAMES:
         table, _ = recompute_totals(tables.get(name))
         for i, row in enumerate(table[1:-1], start=1):
-            if not parse_vnd_amount(row[COST_COL]):
+            if not parse_vnd_amount(row[COST_COL]) and not is_subtotal_row(row):
                 out.append({"table": name, "row_index": i, "task": row[0]})
     return out
 
@@ -177,8 +201,8 @@ def under_budget_share() -> float:
     return DEFAULT_UNDER_BUDGET_SHARE
 
 
-def budget_check(budget_text, tables: dict) -> dict:
-    """Compare the planned total with the user's budget, in code.
+def budget_check(budget_text, tables: dict, lang: str | None = None) -> dict:
+    """Compare the planned total with the user's budget, in code. note is in lang (English when unknown).
 
     A range budget ("15-20tr") is checked against its upper bound. The LLM never decides this.
     """
@@ -189,7 +213,7 @@ def budget_check(budget_text, tables: dict) -> dict:
         "planned_total": format_amount(planned),
         "difference": None,
         "status": "no_budget",
-        "note": "No budget given, so nothing to check against.",
+        "note": say("no_budget", lang, "en"),
         "warning": None,
     }
     if not budget_text:
@@ -197,28 +221,56 @@ def budget_check(budget_text, tables: dict) -> dict:
     rng = parse_budget_range(budget_text)
     if rng is None:
         result["status"] = "unreadable_budget"
-        result["note"] = (f"Budget '{budget_text}' looks like a price per table or guest with no count; "
-                          "please give the count or the total." if parse_vnd_range(budget_text) else
-                          f"Budget '{budget_text}' could not be read as an amount; please enter it as a number.")
+        result["note"] = say("budget_per_unit" if parse_vnd_range(budget_text) else "budget_unreadable", lang, "en",
+                             budget=budget_text)
         return result
     limit = rng[1]
     diff = limit - planned
     result.update({"budget_limit": format_amount(limit), "difference": format_amount(diff)})
     if diff >= 0:
         result["status"] = "within_budget"
-        result["note"] = f"Planned total is within the budget, {format_amount(diff)} left."
+        result["note"] = say("within_budget", lang, "en", left=format_amount(diff))
         used = planned / limit if limit else 1.0
         if used < under_budget_share():
             # Status stays within_budget so callers keep working; the warning says the plan looks unfinished.
             unpriced = len(unpriced_tasks(tables))
             result.update(warning="far_under_budget", used_pct=round(used * 100), unpriced_tasks=unpriced)
-            result["note"] += (f" It uses only {round(used * 100)}% of the budget"
-                               + (f" and {unpriced} task(s) have no cost" if unpriced else "")
-                               + "; check that every task is priced.")
+            result["note"] += say("far_under", lang, "en", pct=round(used * 100),
+                                  unpriced=say("unpriced", lang, "en", n=unpriced) if unpriced else "")
+        elif limit and diff < RESERVE_SHARE * limit:
+            pct = round(diff / limit * 100, 1)
+            result.update(warning="no_reserve", reserve_pct=pct)
+            result["note"] += say("no_reserve", lang, "en", left_pct=f"{pct:g}")
+        if result["warning"] != "far_under_budget":  # that note already counts the tasks with no cost
+            costs = [parse_vnd_amount(row[COST_COL]) or 0.0 for n in TABLE_NAMES
+                     for row in recompute_totals(tables.get(n))[0][1:-1] if not is_subtotal_row(row)]
+            tasks, unpriced = len(costs), len(unpriced_tasks(tables))
+            if (tasks >= MIN_TASKS_FOR_UNPRICED and unpriced >= UNPRICED_SHARE * tasks and planned > 0
+                    and max(costs) >= LUMP_SHARE * planned):
+                result["many_unpriced"] = unpriced
+                result["note"] += say("many_unpriced", lang, "en", n=unpriced, tasks=tasks)
     else:
         result["status"] = "over_budget"
-        result["note"] = f"Planned total is over the budget by {format_amount(-diff)}. Cut or reprice tasks."
+        result["note"] = say("over_budget", lang, "en", over=format_amount(-diff))
     return result
+
+
+def small_budget(budget_text, estimate_low, lang: str | None = None) -> dict | None:
+    """A warning when the user's budget is well below the model's own minimum estimate; None otherwise.
+
+    The estimate is advice from the model, so this only adds a note: the plan still fits the user's budget.
+    """
+    rng = parse_budget_range(budget_text) if budget_text else None
+    try:
+        estimate = float(estimate_low) if estimate_low is not None else None
+    except (TypeError, ValueError):
+        logger.warning("small_budget: estimate %r is not a number; no warning", estimate_low)
+        return None
+    if rng is None or not estimate or estimate <= 0 or rng[1] >= SMALL_BUDGET_SHARE * estimate:
+        return None
+    return {"budget_limit": format_amount(rng[1]), "estimate_low": format_amount(estimate),
+            "share_pct": round(rng[1] / estimate * 100),
+            "message": say("small_budget", lang, "en", budget=budget_text, estimate=format_amount(estimate))}
 
 
 def resolve_event_date(event_details, today: date | None = None) -> dict:

@@ -69,6 +69,9 @@ export PLANZ_LLM_REASONING_EFFORT=none
 
 | Variable | What it does |
 |---|---|
+| `PLANZ_CHAT_MODEL` | Model for `/chat`; default `gpt-6-luna` (79% right on 250 realistic chat messages against 52% for `gpt-4o-mini`, which shuts down on 2027-01-14). On gpt-6 models `reasoning_effort` is always sent as `none`: chat completions refuses structured output with reasoning on. |
+| `PLANZ_PLAN_MODEL` | Model for the trial planning agents (suggester, planner, budget categorizer, dependency detector, description generator); default `gpt-6-luna`. On the 6 plan-quality cases it read every budget right and passed all 5 live checks, at about $0.0007 per plan. |
+| `PLANZ_MODEL` | Model for the command bar's LLM fallback; default `gpt-6-luna` (11 of 12 updates the rules miss, against 3 for `gpt-4o-mini`; `tests/realistic/command_bar_eval.py`). |
 | `PLANZ_LLM_MODEL` | Replaces every agent's model name. |
 | `PLANZ_LLM_MODEL_FAST`, `_SQL`, `_MAIN` | A model for one role; unset roles use `PLANZ_LLM_MODEL`. `fast`: routing and extraction (chat classify, pick a tool, pick tables, command bar). `sql`: writing SQL when no fixed query fits. `main`: planning and Vietnamese writing (the default). |
 | `PLANZ_EMBED_MODEL` | Embedding model; default `bge-m3` on a local server, `text-embedding-3-large` on OpenAI. `PLANZ_EMBED_BASE_URL=openai` keeps OpenAI embeddings. |
@@ -227,12 +230,27 @@ Weekly loop (about 30 minutes):
 
 `tests/failure_set.json` collects inputs that broke or misled earlier versions: Vietnamese amounts, effort strings, solar and lunar dates (no year, leap month, day 30 in a 29-day month, ambiguous `15/1`), relative deadlines, command-bar updates and questions, edits, budget checks, mourning topics, and multi-turn intake. `tests/test_sql_agent.py` runs the chat agent against a small SQLite database. `tests/fake_planz.py` is a fake PlanZ database that runs the agent's MySQL through sqlglot; every few-shot example must pass the guard and run on it. `tests/sql_gold.json` holds 42 questions (22 basic, 20 hard), each in English and Vietnamese, with the rows a correct answer needs and the fixed query that should answer it (or none); offline, the reference queries and fixed queries are checked against them, and `PLANZ_LIVE_EVAL=1 pytest -m live tests/test_sql_gold.py` scores the real agent (`PLANZ_GOLD_LANG=en` or `vi` for one language). Add a case for every new bug.
 
+GitHub Actions (`.github/workflows/tests.yml`) runs the deterministic tests on every push and pull request, installing `requirements-lock.txt` (exact versions; the loose `requirements.txt` makes pip backtrack for many minutes). After changing a dependency, regenerate the lock from a working venv with `pip freeze > requirements-lock.txt` and keep its comment line.
+
 ```bash
-pytest tests                                    # deterministic cases, no API key, under a second
+pytest tests                                    # deterministic cases, no API key, about 30 seconds
 PLANZ_LIVE_EVAL=1 pytest -m live tests          # live cases against the real agents (OPENAI_API_KEY or a local model)
 ```
 
 The live cases check invariants (three tables, totals that match their rows, the user's budget kept, one row fewer after a delete, details kept across turns), not exact wording. `PLANZ_EVAL_MODEL` picks the model (default `gpt-4o-mini`).
+
+### Realistic chat eval
+
+`tests/realistic/` scores `/chat` end to end on 250 chat messages in 78 sessions, written by ChatGPT to sound like real users (Vietnamese with and without accents, English, mixed; follow-ups, ambiguous questions, out-of-scope requests, small talk) over one wedding project (`data/dataset.json`, loaded into a fake PlanZ database with a decoy project). `data/refs.json` holds the reference rows for every answerable message, drafted by gpt-5.4 and checked by hand; do not regenerate it (it cost about $5). `data/audit_items.json` lists 17 references still in doubt.
+
+```bash
+venv/bin/python tests/realistic/e2e_real.py run tests/realistic/data/refs.json out.json   # paid API, see the script
+venv/bin/python tests/realistic/rows_ok.py out.json            # rows that match the reference count as right
+python3 tests/realistic/grade_dump.py out.json 0 40            # the rest, printed compactly for grading
+python3 tests/realistic/grade_summary.py out.json grades.json  # totals by kind, language and query path
+```
+
+Results (Dec 2026, in `results/`): old flow 20%, query builder 37% (both graded by gpt-5.4), action flow 52% on gpt-4o-mini and 79% on gpt-6-luna, then 82% on gpt-6-luna after the "me" guard, milestone dates and the deleted-column rule (`action-gpt6luna-v3.json`; graded by Claude, which agreed with gpt-5.4 on 89% of a calibration subset; answers whose rows did not change kept their earlier grade). With code asking back on shared first names and the "me" check on model-written SQL, it stayed at 82% (`action-gpt6luna-v4.json`): questions with two people of one name went from 58% to 68%, and the rest moved within run-to-run noise.
 
 ## Project structure
 

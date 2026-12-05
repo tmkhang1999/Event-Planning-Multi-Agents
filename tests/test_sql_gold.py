@@ -113,7 +113,7 @@ LANGS = [lang for lang in ("en", "vi") if os.getenv("PLANZ_GOLD_LANG", lang) == 
 def test_live_agent_matches_the_gold_rows(case, lang, db, tmp_path):
     mod = import_graph_module("modules.services.graphs.event_database.event_sql")
     memory = import_graph_module("modules.services.graphs.event_database.memory")
-    bot = mod.EventChatbot(os.getenv("PLANZ_EVAL_MODEL", "gpt-4o-mini"), db,
+    bot = mod.EventChatbot(os.getenv("PLANZ_EVAL_MODEL", "gpt-6-luna"), db,
                            memory=memory.ConversationMemory(str(tmp_path / "m.sqlite")))
     question = case["question_vi"] if lang == "vi" else case["question"]
     out = bot.answer_with_details(f"gold-{case['id']}-{lang}", question, GOLD["project_id"], GOLD["user_id"],

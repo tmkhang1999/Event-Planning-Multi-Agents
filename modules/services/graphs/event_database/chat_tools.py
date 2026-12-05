@@ -46,23 +46,50 @@ Tools:
 - over_budget: categories where spending is above their budget.
 - expenses: individual expenses; order largest or recent; limit for "top N"/"biggest" (1 for the biggest);
   category to keep one category.
-- task_counts: how many tasks in total and per status.
+- task_counts: how many tasks in total and per status; group_by 'person' for the count per person.
 - list_tasks: tasks, with status (any, todo, in_progress, done, late, open = not done yet), person ('me' for the user asking, a
   name as written, or empty for everyone) and without (budget, deadline, assignee) for tasks missing one.
-- milestones: milestones with their task counts and done counts; milestone to keep one.
+- milestones: milestones with their task counts and done counts; milestone to keep one; position first,
+  last or next for one milestone by due date.
 - event_info: the event's name, description, start date and deadline.
-- members: who works on the event and their roles.
+- members: who works on the event, with their roles; role to keep one role (e.g. planner); task for the
+  people on one task (its assignee and collaborators).
 
 Copy names as the user wrote them; do not guess full names. Fill only the fields the chosen tool lists;
 leave the others null. If the question needs anything the tool cannot do (a date range, a sum of several
-categories, a count per person, a role, a milestone filter on tasks, the first or last of something), write
-it in unsupported, or pick none.
+categories, a milestone filter on tasks, the first or last task or expense), write it in unsupported, or
+pick none.
 
 Vietnamese: khoan chi = expense, hang muc = category, ngan sach = budget, cot moc = milestone,
 cong viec / viec = task, tre / qua han = late, xong / hoan thanh = done, dang lam = in_progress,
 can lam / chua bat dau = todo, chua xong = open. 'toi' and 'minh' (with its accent) mean the user asking;
 Minh without an accent is a person's name.
 """
+
+
+# For the local decision model (modules/services/decision.py): the question it answers and one line per
+# tool, taken from TOOL_PROMPT so the two never drift apart.
+DECIDE_QUESTION = ("Which fixed query answers this question about the user's event? Vietnamese words: khoan chi = "
+                   "expense, hang muc = category, ngan sach = budget, cot moc = milestone, cong viec / viec = task, "
+                   "tre / qua han = late, xong / hoan thanh = done, chua xong = open.")
+NONE_OPTION = ("none", "No fixed query fits (a date range, a sum of several categories, a count per person, a role, "
+                       "a milestone filter on tasks, the first or last of something); SQL will be written.")
+
+
+def tool_options() -> list:
+    """[(tool, description)] for every tool in TOOL_PROMPT, then 'none'."""
+    desc, last = {}, None
+    for line in TOOL_PROMPT.split("Tools:")[1].split("Copy names")[0].strip().splitlines():
+        line = line.strip()
+        if line.startswith("- "):
+            last, _, d = line[2:].partition(":")
+            desc[last] = d.strip()
+        elif line and last:
+            desc[last] += " " + line
+    missing = set(TOOL_NAMES) - set(desc) - {"none"}
+    if missing:
+        raise ValueError(f"TOOL_PROMPT has no line for {sorted(missing)}")
+    return list(desc.items()) + [NONE_OPTION]
 
 
 class ToolChoice(BaseModel):
@@ -74,6 +101,10 @@ class ToolChoice(BaseModel):
     without: Literal["", "budget", "deadline", "assignee"] | None = ""
     category: str | None = Field("", description="Budget category as the user wrote it, or null.")
     milestone: str | None = Field("", description="Milestone name as the user wrote it, or null.")
+    role: str | None = Field("", description="Role as the user wrote it (members), or null.")
+    task: str | None = Field("", description="Task title as the user wrote it (members), or null.")
+    group_by: Literal["", "person"] | None = ""
+    position: Literal["", "first", "last", "next"] | None = ""
     order: Literal["largest", "recent"] | None = "largest"
     limit: int | None = Field(0, description="How many rows the user asked for; null when they did not say.")
     unsupported: str | None = Field("", description="What the question needs that the tool cannot do, or null.")
@@ -126,13 +157,37 @@ def _words(text: str) -> set:
     return set(re.findall(r"[a-z0-9]+", normalize_text(text)))
 
 
+# Questions that narrow a whole list in a way no fixed query can: a count per person, or the first/last
+# item. The model often picks the closest tool anyway and answers with every row; text-to-SQL does better.
+# Per person only: task_counts already splits by status ("tasks per status" must stay a fixed query).
+PER_GROUP_PHRASES = ("each person", "per person", "every person", "each member", "per member", "each of them",
+                     "by person", "by assignee", "per assignee", "moi nguoi", "tung nguoi", "moi thanh vien",
+                     "tung thanh vien", "theo nguoi", "theo tung nguoi")
+ORDER_PHRASES = ("first", "last", "earliest", "latest", "next", "soonest", "dau tien", "cuoi cung", "den truoc",
+                 "som nhat", "muon nhat", "tiep theo", "sap toi", "gan nhat")
+SCOPE_LIMITS = {"task_counts": PER_GROUP_PHRASES, "members": PER_GROUP_PHRASES + ORDER_PHRASES,
+                "milestones": ORDER_PHRASES, "list_tasks": ORDER_PHRASES}
+
+
+def out_of_scope(choice: ToolChoice, question: str) -> str | None:
+    """Why the chosen tool cannot answer this question (it asks per person, or for the first or last), or None."""
+    text = " ".join(re.findall(r"[a-z0-9]+", normalize_text(question)))
+    limits = SCOPE_LIMITS.get(choice.tool, ())
+    if choice.group_by == "person":
+        limits = tuple(p for p in limits if p not in PER_GROUP_PHRASES)
+    if choice.position:
+        limits = tuple(p for p in limits if p not in ORDER_PHRASES)
+    hit = next((p for p in limits if re.search(rf"\b{p}\b", text)), None)
+    return f"'{hit}' asks for something {choice.tool} cannot do" if hit else None
+
+
 def ground(choice: ToolChoice, question: str) -> tuple:
     """Clears fields the question never mentions. Small models fill fields from the prompt's examples (a
     'without budget' or 'me' nobody asked for), which silently filters the rows. Returns (choice, dropped)."""
     words, text = _words(question), " ".join(re.findall(r"[a-z0-9]+", normalize_text(question)))
     fields = choice.model_fields
     dropped = []
-    for field in ("person", "category", "milestone"):
+    for field in ("person", "category", "milestone", "role", "task"):
         value = getattr(choice, field).strip()
         if not value:
             continue
@@ -140,7 +195,8 @@ def ground(choice: ToolChoice, question: str) -> tuple:
             asked = bool(words & set(SELF_WORDS))
         else:
             phrase = " ".join(re.findall(r"[a-z0-9]+", normalize_text(value)))
-            asked = bool(phrase) and re.search(rf"\b{re.escape(phrase)}\b", text) is not None
+            # an optional plural s: the question says "planners", the role is "planner"
+            asked = bool(phrase) and re.search(rf"\b{re.escape(phrase)}s?\b", text) is not None
         if not asked:
             dropped.append(field)
     if choice.status not in ("any", None) and not _says(text, STATUS_WORDS[choice.status], choice.status):
@@ -149,6 +205,10 @@ def ground(choice: ToolChoice, question: str) -> tuple:
     negations = set(text.split()[:-1]) if text.endswith(" khong") else words
     if choice.without and not (negations & set(NEGATION_WORDS) and _says(text, WITHOUT_WORDS[choice.without])):
         dropped.append("without")
+    if choice.group_by and not _says(text, PER_GROUP_PHRASES):
+        dropped.append("group_by")
+    if choice.position and not _says(text, ORDER_PHRASES):
+        dropped.append("position")
     if dropped:
         choice = choice.model_copy(update={f: fields[f].default for f in dropped})
     return choice, dropped
@@ -157,18 +217,18 @@ def ground(choice: ToolChoice, question: str) -> tuple:
 # Fields each tool can use. A filled field outside this set means the question asks for more than the tool
 # does (a milestone filter on list_tasks, a person on task_counts), so text-to-SQL should answer it instead.
 TOOL_FIELDS = {
-    "budget_summary": (), "task_counts": (), "event_info": (), "members": (),
+    "budget_summary": (), "task_counts": ("group_by",), "event_info": (), "members": ("role", "task"),
     "budget_by_category": ("category",), "over_budget": ("category",),
     "expenses": ("category", "order", "limit"),
     "list_tasks": ("status", "person", "without"),
-    "milestones": ("milestone",),
+    "milestones": ("milestone", "position"),
 }
 
 
 # Only names count: ground() has already checked that the question mentions them. Small models fill the enum
 # fields (status, order, limit) with noise on most calls, and in Vietnamese 'minh'/'toi' are ordinary subjects
 # ("we spent") and 'khong' ends most yes/no questions, so 'me' and 'without' are weak signals too.
-SIGNAL_FIELDS = ("person", "category", "milestone")
+SIGNAL_FIELDS = ("person", "category", "milestone", "role", "task", "group_by", "position")
 # Models often write 'none' instead of null when nothing is missing.
 PLACEHOLDERS = ("", "none", "null", "n/a", "na", "nothing", "no")
 
@@ -203,6 +263,18 @@ def _people(db, project_id: int) -> dict:
 def _titles(db, table: str, project_id: int) -> dict:
     # table comes from this module, never from the model
     rows = db._execute(f"SELECT id, title FROM {table} WHERE project_id = :project_id",
+                       parameters={"project_id": project_id})
+    return {r["title"]: r["id"] for r in rows if r["title"]}
+
+
+def _roles(db) -> dict:
+    # planz_roles has no project_id; roles are shared across projects
+    rows = db._execute("SELECT id, title FROM planz_roles")
+    return {r["title"]: r["id"] for r in rows if r["title"]}
+
+
+def _tasks(db, project_id: int) -> dict:
+    rows = db._execute("SELECT id, title FROM planz_tasks WHERE project_id = :project_id AND deleted = 0",
                        parameters={"project_id": project_id})
     return {r["title"]: r["id"] for r in rows if r["title"]}
 
@@ -253,9 +325,16 @@ def run_tool(choice: ToolChoice, db, *, project_id: int, user_id, workspace_link
                " FROM planz_expenses e LEFT JOIN planz_budgets b ON e.budget_id = b.id"
                f" WHERE e.project_id = :project_id{where} ORDER BY {order} LIMIT :limit")
     elif tool == "task_counts":
-        sql = ("SELECT COUNT(*) AS total_tasks, SUM(t.status_id = 1) AS todo, SUM(t.status_id = 2) AS in_progress,"
-               f" SUM(t.status_id = 3) AS done, SUM({LATE}) AS late"
-               " FROM planz_tasks t WHERE t.project_id = :project_id AND t.deleted = 0")
+        counts = ("COUNT(*) AS total_tasks, SUM(t.status_id = 1) AS todo, SUM(t.status_id = 2) AS in_progress,"
+                  f" SUM(t.status_id = 3) AS done, SUM({LATE}) AS late")
+        if choice.group_by == "person":
+            # By assignee; a task with nobody assigned (assigned_to 0) gets its own row.
+            sql = (f"SELECT COALESCE(u.first_name, 'Unassigned') AS first_name, u.last_name, {counts}"
+                   " FROM planz_tasks t LEFT JOIN planz_users u ON u.id = t.assigned_to"
+                   " WHERE t.project_id = :project_id AND t.deleted = 0"
+                   " GROUP BY t.assigned_to, u.first_name, u.last_name ORDER BY total_tasks DESC")
+        else:
+            sql = f"SELECT {counts} FROM planz_tasks t WHERE t.project_id = :project_id AND t.deleted = 0"
     elif tool == "list_tasks":
         conds = ["t.project_id = :project_id", "t.deleted = 0"]
         if choice.status != "any":
@@ -282,17 +361,35 @@ def run_tool(choice: ToolChoice, db, *, project_id: int, user_id, workspace_link
         if choice.milestone.strip():
             params["milestone_id"] = lookup("milestone", choice.milestone, _titles(db, "planz_milestones", project_id))
             where = " AND m.id = :milestone_id"
+        # first/last by due date; next is the first one not yet due (today counts).
+        order, limit = {"first": ("ASC", " LIMIT 1"), "last": ("DESC", " LIMIT 1"),
+                        "next": ("ASC", " LIMIT 1")}.get(choice.position, ("ASC", ""))
+        if choice.position == "next":
+            where += " AND m.due_date >= DATE(NOW())"
         sql = ("SELECT m.title, m.due_date, COUNT(t.id) AS total_tasks, COALESCE(SUM(t.status_id = 3), 0) AS done_tasks"
                " FROM planz_milestones m LEFT JOIN planz_tasks t ON t.milestone_id = m.id AND t.deleted = 0"
                f" WHERE m.project_id = :project_id AND m.deleted = 0{where}"
-               " GROUP BY m.id, m.title, m.due_date ORDER BY m.due_date")
+               f" GROUP BY m.id, m.title, m.due_date ORDER BY m.due_date {order}{limit}")
     elif tool == "event_info":
         sql = "SELECT title, description, start_date, deadline FROM planz_projects WHERE id = :project_id"
     elif tool == "members":
-        sql = ("SELECT u.first_name, u.last_name, COALESCE(r.title, 'No Role Assigned') AS role FROM planz_users u"
-               " LEFT JOIN planz_roles_in_project rp ON rp.user_id = u.id LEFT JOIN planz_roles r ON r.id = rp.role_id"
-               " WHERE u.id IN (SELECT assigned_to FROM planz_tasks WHERE project_id = :project_id AND deleted = 0)"
-               " ORDER BY u.first_name")
+        base = ("SELECT u.first_name, u.last_name, COALESCE(r.title, 'No Role Assigned') AS role{part} FROM planz_users u"
+                " LEFT JOIN planz_roles_in_project rp ON rp.user_id = u.id LEFT JOIN planz_roles r ON r.id = rp.role_id"
+                " WHERE {who}{where} ORDER BY u.first_name")
+        who = "u.id IN (SELECT assigned_to FROM planz_tasks WHERE project_id = :project_id AND deleted = 0)"
+        part, where = "", ""
+        if choice.role.strip():
+            params["role_id"] = lookup("role", choice.role, _roles(db))
+            where += " AND rp.role_id = :role_id"
+        if choice.task.strip():
+            params["task_id"] = lookup("task", choice.task, _tasks(db, project_id))
+            # The assignee and every collaborator (a comma-separated id list) of that one task.
+            who = ("u.id IN (SELECT assigned_to FROM planz_tasks WHERE id = :task_id AND project_id = :project_id) OR FIND_IN_SET(u.id,"
+                   " (SELECT collaborators FROM planz_tasks WHERE id = :task_id AND project_id = :project_id))")
+            who = f"({who})"
+            part = (", CASE WHEN u.id = (SELECT assigned_to FROM planz_tasks WHERE id = :task_id AND project_id = :project_id)"
+                    " THEN 'assignee' ELSE 'collaborator' END AS part")
+        sql = base.format(part=part, who=who, where=where)
     else:
         raise ValueError(f"unknown tool {tool!r}")
 
