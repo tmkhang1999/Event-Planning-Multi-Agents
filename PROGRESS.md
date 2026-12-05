@@ -74,6 +74,11 @@ The first backend PlanZ ran in production, built with LangChain/LangGraph and Fa
 - The action prompt lists each milestone's date and reads a day without a month as the next such day, so "hom 18 voi 19" and "ngay cuoi" no longer get a question back.
 - The SQL prompt filters on `deleted` only in tables that have it (budgets and expenses do not).
 - Realistic eval on gpt-6-luna: 79% to 82% right (hard 67% to 72%, follow-ups 72% to 80%), about $0.15 per run.
+
+### Plan language and subtotal rows (branch `step-language`)
+
+- Budget and schedule check messages follow the plan's language (`modules/services/check_messages.py`): Vietnamese with diacritics, or English. Before, Vietnamese summaries quoted "Planned total is within the budget" and English plans got "Lich da qua kiem tra" in their notes. Callers that pass no language keep the old text.
+- Rows like "Before-event total" or "Grand total" that the model writes among the tasks no longer count toward the total and are removed by the code fixes. One such plan read 55,550 EUR against a 40,000 budget and was offered "Grand total" as a cut.
 - Dates now read "dau/giua/cuoi thang 2" and "early/mid/end of February" as the 1st, the 15th or the month's last day (lunar months too, so "cuoi thang chap" is the day before Tet). An exact date in the same text wins. This fixed Luna's one command bar miss ("cuoi thang 2").
 
 ## What's next
@@ -85,18 +90,17 @@ Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
    - text-to-SQL is right on only 50% (percentages, comparisons, "created in" dates, deleted tasks);
    - questions the builder cannot express ("who has no done task", "how many deleted") get a wrong count;
    - the "me" guard covers the query builder only; text-to-SQL still filters to the asker ("dem giup c ...").
-2. **Step language:** Vietnamese summaries still contain English check text ("Planned total is within the budget").
-3. **Budget:**
+2. **Budget:**
    - warn when the budget is too small for the event;
    - stop Luna from spending exactly 100% with no contingency;
    - fix the budget message mix;
    - fix gpt-5.4-nano leaving amounts at 0.
-4. **Writing quality:** finish `tests/plan_quality` (judge vs hand scores) and commit it.
-5. **Eval upkeep:**
+3. **Writing quality:** finish `tests/plan_quality` (judge vs hand scores) and commit it.
+4. **Eval upkeep:**
    - audit the 17 doubtful references in the realistic set;
    - measure Luna prompt caching;
    - extend the chat database cases.
-6. **Housekeeping:**
+5. **Housekeeping:**
    - fix the venv mismatch (langchain-community 0.0.38 with langchain-core 0.3.0; CI works around it with `--no-deps`);
    - replace the deprecated `LLMChain` / `Chain.run` in `event_planner.py`;
    - possibly add GitLab CI.

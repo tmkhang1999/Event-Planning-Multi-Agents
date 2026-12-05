@@ -18,6 +18,7 @@ from typing import Callable, List, Literal
 
 from pydantic import BaseModel, Field
 
+from modules.services.check_messages import say
 from modules.services.event_ops import vnd
 from modules.services.schedule_ops import (COST_COL, TABLE_NAMES, apply_updates, budget_check, plan_total,
                                            recompute_totals, unpriced_tasks)
@@ -223,7 +224,8 @@ def _price_round(tables: dict, limit: float, price: Callable[[dict, dict], list]
 
 def fit_schedule_to_budget(tables: dict, budget_text: str | None, revise: Callable[[dict, dict], list],
                            max_rounds: int | None = None, trace_subject: str | None = None,
-                           price_missing: Callable[[dict, dict], list] | None = None) -> tuple[dict, dict]:
+                           price_missing: Callable[[dict, dict], list] | None = None,
+                           lang: str | None = None) -> tuple[dict, dict]:
     """Ask the reviser to bring an over-budget schedule within budget; every total is computed here.
 
     revise(tables, feedback) returns typed edits (see schedule_ops.apply_updates). A round is kept only
@@ -233,16 +235,16 @@ def fit_schedule_to_budget(tables: dict, budget_text: str | None, revise: Callab
     max_rounds = rounds_from_env() if max_rounds is None else max_rounds
     original = _shaped(tables)
     tables = copy.deepcopy(original)
-    check = budget_check(budget_text, tables)
+    check = budget_check(budget_text, tables, lang)
     report = {"status": check["status"], "rounds": [], "changes": [], "price_warnings": [], "suggestions": [],
               "problems": [], "budget_check": check, "message": check["note"]}
     if check.get("warning") == "far_under_budget" and price_missing is not None:
         priced = _price_round(tables, parse_budget_range(budget_text)[1], price_missing, report, trace_subject)
         if priced is not tables:
             report["changes"] = _changes(original, priced)
-            check = budget_check(budget_text, priced)
+            check = budget_check(budget_text, priced, lang)
             report.update(status="priced_after_revision", budget_check=check,
-                          message=f"Da them gia cho cac muc con thieu: tong {vnd(plan_total(priced))}. " + check["note"])
+                          message=say("priced", lang, "vi_ascii", total=vnd(plan_total(priced))) + check["note"])
         else:
             report["message"] = check["note"] + (" " + report["problems"][-1] if report["problems"] else "")
         return priced, report
@@ -278,24 +280,22 @@ def fit_schedule_to_budget(tables: dict, budget_text: str | None, revise: Callab
 
     report["changes"] = _changes(original, tables)
     report["price_warnings"] = [
-        {**c, "note": "Giam qua manh, kiem tra lai gia nay co thuc te khong."} for c in report["changes"]
+        {**c, "note": say("cut_warning", lang, "vi_ascii")} for c in report["changes"]
         if c["old"] and c["new"] is not None and c["new"] <= c["old"] * (1 - IMPLAUSIBLE_CUT)]
-    check = budget_check(budget_text, tables)
+    check = budget_check(budget_text, tables, lang)
     report["budget_check"] = check
     kept = sum(r["accepted"] for r in report["rounds"])
     if check["status"] == "within_budget":
         report["status"] = "within_after_revision"
-        report["message"] = (f"Da dieu chinh sau {kept} lan sua: tong {vnd(plan_total(tables))}, "
-                             f"trong ngan sach {vnd(limit)}.")
+        report["message"] = say("adjusted", lang, "vi_ascii", kept=kept, total=vnd(plan_total(tables)), limit=vnd(limit))
         if report["price_warnings"]:
-            report["message"] += f" Kiem tra lai {len(report['price_warnings'])} gia bi giam manh."
+            report["message"] += say("check_cuts", lang, "vi_ascii", n=len(report["price_warnings"]))
     else:
         feedback = budget_feedback(tables, limit)
         report["status"] = "over_after_revision"
         report["suggestions"] = _suggest_cuts(feedback)
-        report["message"] = (f"Van vuot ngan sach {vnd(feedback['over_by'])} sau {kept} lan sua. "
-                             "Chua cat gi tu dong; co the bo hoac giam: " +
-                             ", ".join(f"{s['task']} ({vnd(s['cost'])})" for s in report["suggestions"]) + ".")
+        report["message"] = say("still_over", lang, "vi_ascii", over=vnd(feedback["over_by"]), kept=kept,
+                                items=", ".join(f"{s['task']} ({vnd(s['cost'])})" for s in report["suggestions"]))
     return tables, report
 
 

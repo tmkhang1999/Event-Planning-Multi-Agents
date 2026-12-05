@@ -13,7 +13,8 @@ from typing import Callable, List, Literal
 
 from pydantic import BaseModel, Field
 
-from modules.services.schedule_ops import (COST_COL, DEADLINE_COL, EFFORT_COL, TABLE_NAMES, apply_updates,
+from modules.services.check_messages import say
+from modules.services.schedule_ops import (is_subtotal_row, COST_COL, DEADLINE_COL, EFFORT_COL, TABLE_NAMES, apply_updates,
                                            recompute_totals)
 from modules.services.trace_store import model_name, traced
 from utils.vn_dates import due_date, parse_relative_offset
@@ -84,13 +85,16 @@ def run_checks(tables: dict, *, event_date: date | None = None, today: date | No
 
 
 def code_fixes(tables: dict) -> tuple[dict, List[str]]:
-    """Fixes that need no judgement: drop exact duplicate rows, sort before/after rows by deadline."""
+    """Fixes that need no judgement: drop subtotal and exact duplicate rows, sort before/after by deadline."""
     tables = _shaped(tables)
     notes = []
     for name in TABLE_NAMES:
         head, rows, total = tables[name][0], tables[name][1:-1], tables[name][-1]
         kept, seen = [], set()
         for row in rows:
+            if is_subtotal_row(row):
+                notes.append(f"{name}: removed subtotal row '{row[0]}'")
+                continue
             k = tuple(_key(c) for c in row)
             if k in seen:
                 notes.append(f"{name}: removed duplicate row '{row[0]}'")
@@ -132,8 +136,10 @@ def _describe(issue: dict) -> str:
 
 def fix_schedule(tables: dict, revise: Callable[[dict, dict], list], *, event_date: date | None = None,
                  today: date | None = None, max_rounds: int | None = None,
-                 trace_subject: str | None = None) -> tuple[dict, dict]:
-    """Code fixes first, then up to max_rounds of model revisions. Returns (tables, report)."""
+                 trace_subject: str | None = None, lang: str | None = None) -> tuple[dict, dict]:
+    """Code fixes first, then up to max_rounds of model revisions. Returns (tables, report).
+
+    report["message"] is in lang ('en' or 'vi'; unaccented Vietnamese when unknown)."""
     max_rounds = rounds_from_env() if max_rounds is None else max_rounds
     today = today or date.today()
     tables, notes = code_fixes(tables)
@@ -173,11 +179,12 @@ def fix_schedule(tables: dict, revise: Callable[[dict, dict], list], *, event_da
     kept = sum(r["accepted"] for r in report["rounds"])
     if not issues:
         report["status"] = "fixed_after_revision" if kept else "ok"
-        report["message"] = f"Lich da qua kiem tra sau {kept} lan sua." if kept else "Lich da qua kiem tra."
+        report["message"] = (say("schedule_ok_after", lang, "vi_ascii", kept=kept) if kept
+                             else say("schedule_ok", lang, "vi_ascii"))
     else:
         report["status"] = "issues_left"
-        report["message"] = (f"Con {len(issues)} van de chua sua duoc sau {kept} lan sua: " +
-                             "; ".join(_describe(i) for i in issues[:10]) + ".")
+        report["message"] = say("schedule_issues_left", lang, "vi_ascii", n=len(issues), kept=kept,
+                                details="; ".join(_describe(i) for i in issues[:10]))
     return tables, report
 
 

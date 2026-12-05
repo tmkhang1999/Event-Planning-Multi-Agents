@@ -9,6 +9,7 @@ from langchain_core.prompts import PromptTemplate
 from langgraph.graph import StateGraph, END, START
 from langgraph.graph.state import CompiledStateGraph
 
+from modules.services.check_messages import say
 from modules.services.budget_fit import fit_schedule_to_budget, llm_pricer, llm_reviser
 from modules.services.common import create_few_shot_prompt_template, create_example_selector
 from modules.services.schedule_checks import CHECKS, fix_schedule, llm_fix_reviser, run_checks
@@ -35,6 +36,11 @@ EVENT_SCHEDULE_PROMPT_TEMPLATE = create_few_shot_prompt_template(
 def _event_date(state) -> date | None:
     iso = (state.get("date_info") or {}).get("date")
     return date.fromisoformat(iso) if iso else None
+
+
+def _lang(state) -> str | None:
+    """The plan's language from what the user typed; check messages and the summary follow it."""
+    return detect_language(state.get("event_details") or {})
 
 
 class PlanNotFoundError(ValueError):
@@ -145,7 +151,7 @@ class EventPlanner:
         for name in TABLE_NAMES:
             state[name] = tables[name]
         state["edit_problems"] = (state.get("edit_problems") or []) + problems
-        state["budget_check"] = budget_check(state.get("original_budget"), tables)
+        state["budget_check"] = budget_check(state.get("original_budget"), tables, _lang(state))
         state["budget_fit"] = None  # the revise loop runs on generated plans only; user edits are kept as given
         issues = run_checks(tables, event_date=_event_date(state))
         state["schedule_check"] = {"status": "issues_left" if issues else "ok", "issues": issues,
@@ -211,7 +217,7 @@ class EventPlanner:
 
             # Budget check in code; the old flow overwrote the budget with the sum of model-made costs.
             tables = {name: state[name] for name in TABLE_NAMES}
-            state["budget_check"] = budget_check(user_budget, tables)
+            state["budget_check"] = budget_check(user_budget, tables, _lang(state))
             state["edit_problems"] = problems
             issues = run_checks(tables, event_date=_event_date(state))
             for check in CHECKS:
@@ -225,7 +231,8 @@ class EventPlanner:
     def check_schedule(self, state: ScheduleState) -> ScheduleState:
         """Code fixes, then send what is still wrong back to the model for a few rounds."""
         tables, report = fix_schedule({name: state[name] for name in TABLE_NAMES}, llm_fix_reviser(self.llm),
-                                      event_date=_event_date(state), trace_subject=state.get("conversation_id"))
+                                      event_date=_event_date(state), trace_subject=state.get("conversation_id"),
+                                      lang=_lang(state))
         for name in TABLE_NAMES:
             state[name] = tables[name]
         state["schedule_check"] = report
@@ -240,7 +247,7 @@ class EventPlanner:
         tables, report = fit_schedule_to_budget({name: state[name] for name in TABLE_NAMES},
                                                 find_budget_text(state["event_details"]), llm_reviser(self.llm),
                                                 trace_subject=state.get("conversation_id"),
-                                                price_missing=llm_pricer(self.llm))
+                                                price_missing=llm_pricer(self.llm), lang=_lang(state))
         for name in TABLE_NAMES:
             state[name] = tables[name]
         state["budget_check"] = report["budget_check"]
@@ -251,7 +258,7 @@ class EventPlanner:
             issues = run_checks(tables, event_date=_event_date(state))
             if issues:
                 check.update(status="issues_left", issues=issues,
-                             message=f"{len(issues)} issue(s) appeared after the budget changes.")
+                             message=say("schedule_after_budget", _lang(state), "en", n=len(issues)))
                 state["schedule_check"] = check
         if report["status"] in ("within_after_revision", "over_after_revision", "priced_after_revision") or \
                 report["budget_check"].get("warning"):

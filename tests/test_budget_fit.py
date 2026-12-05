@@ -478,3 +478,34 @@ def test_schedule_graph_prices_a_plan_far_under_budget(planner):
     assert out["On the event day"][1][3] == "15000000"
     assert out["Budget check"]["warning"] == "far_under_budget"  # 45tr of 200tr: still flagged, and said so
     assert any("22%" in n for n in out["Notes"])
+
+
+# ---------- language of the check messages ----------
+
+def test_budget_note_follows_the_plan_language():
+    # A Vietnamese plan once carried "Planned total is within the budget" into its summary.
+    from modules.services.schedule_ops import budget_check
+    vi, en = budget_check("100tr", _tables(), "vi"), budget_check("100tr", _tables(), "en")
+    assert vi["note"].startswith("T\u1ed5ng d\u1ef1 ki\u1ebfn n\u1eb1m trong ng\u00e2n s\u00e1ch")
+    assert en["note"].startswith("Planned total is within the budget")
+    assert budget_check("100tr", _tables())["note"] == en["note"]  # unknown language keeps the old English
+    assert "v\u01b0\u1ee3t ng\u00e2n s\u00e1ch" in budget_check("30tr", _tables(), "vi")["note"]
+    assert "m\u1ed7i m\u00e2m" in budget_check("1tr5 moi mam", _tables(), "vi")["note"]
+    far = budget_check("200tr", _with_unpriced(), "vi")["note"]
+    assert "18%" in far and "1 vi\u1ec7c ch\u01b0a c\u00f3 gi\u00e1" in far
+
+
+def test_fit_messages_follow_the_plan_language():
+    over = _tables()
+    _, vi = fit_schedule_to_budget(over, "30tr", lambda t, f: [], max_rounds=1, lang="vi")
+    _, en = fit_schedule_to_budget(over, "30tr", lambda t, f: [], max_rounds=1, lang="en")
+    _, old = fit_schedule_to_budget(over, "30tr", lambda t, f: [], max_rounds=1)
+    assert vi["message"].startswith("V\u1eabn v\u01b0\u1ee3t ng\u00e2n s\u00e1ch")
+    assert en["message"].startswith("Still over the budget")
+    assert old["message"].startswith("Van vuot ngan sach") and old["message"].isascii()
+
+
+def test_an_unknown_language_falls_back_and_says_so(caplog):
+    from modules.services.check_messages import say
+    assert say("schedule_ok", "fr", "vi_ascii") == "Lich da qua kiem tra."
+    assert "No 'fr' text" in caplog.text

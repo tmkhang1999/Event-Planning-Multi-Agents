@@ -4,9 +4,11 @@ Kept free of LLM and network imports so tests can run them directly. A table is 
 row 0 is the header, the last row is "Total", and each row is [task, effort, deadline, cost].
 """
 import logging
+import re
 import os
 from datetime import date
 
+from modules.services.check_messages import say
 from utils.vn_dates import parse_event_dates, parse_relative_offset, due_date
 from utils.vn_parsing import parse_vnd_amount, parse_vnd_range, parse_budget_range, parse_effort_hours, format_amount, normalize_text
 
@@ -25,6 +27,15 @@ def _is_total_row(row) -> bool:
     if not row:
         return False
     return normalize_text(row[0]) in _TOTAL_LABELS
+
+
+# Subtotal rows the model writes among the tasks ("Before-event total", "Grand total", "Tong cong"). They are
+# not tasks: counted, they doubled a plan's total and were offered as cuts. "Chot tong ngan sach" stays a task.
+_SUBTOTAL = re.compile(r"^(grand |sub ?)?totals?\b|\b(sub ?)?totals?$|^tong cong\b|^tong( chi phi)?$")
+
+
+def is_subtotal_row(row) -> bool:
+    return bool(row) and bool(_SUBTOTAL.search(normalize_text(row[0]).strip()))
 
 
 def _pad(row, width=4):
@@ -53,6 +64,8 @@ def recompute_totals(table) -> tuple[list, list[str]]:
     table = ensure_shape(table)
     cost_sum, effort_sum, problems = 0.0, 0.0, []
     for i, row in enumerate(table[1:-1], start=1):
+        if is_subtotal_row(row):
+            continue  # code_fixes removes it; until then it must not count twice
         cost = parse_vnd_amount(row[COST_COL])
         if cost is None:
             if str(row[COST_COL]).strip():
@@ -177,8 +190,8 @@ def under_budget_share() -> float:
     return DEFAULT_UNDER_BUDGET_SHARE
 
 
-def budget_check(budget_text, tables: dict) -> dict:
-    """Compare the planned total with the user's budget, in code.
+def budget_check(budget_text, tables: dict, lang: str | None = None) -> dict:
+    """Compare the planned total with the user's budget, in code. note is in lang (English when unknown).
 
     A range budget ("15-20tr") is checked against its upper bound. The LLM never decides this.
     """
@@ -189,7 +202,7 @@ def budget_check(budget_text, tables: dict) -> dict:
         "planned_total": format_amount(planned),
         "difference": None,
         "status": "no_budget",
-        "note": "No budget given, so nothing to check against.",
+        "note": say("no_budget", lang, "en"),
         "warning": None,
     }
     if not budget_text:
@@ -197,27 +210,25 @@ def budget_check(budget_text, tables: dict) -> dict:
     rng = parse_budget_range(budget_text)
     if rng is None:
         result["status"] = "unreadable_budget"
-        result["note"] = (f"Budget '{budget_text}' looks like a price per table or guest with no count; "
-                          "please give the count or the total." if parse_vnd_range(budget_text) else
-                          f"Budget '{budget_text}' could not be read as an amount; please enter it as a number.")
+        result["note"] = say("budget_per_unit" if parse_vnd_range(budget_text) else "budget_unreadable", lang, "en",
+                             budget=budget_text)
         return result
     limit = rng[1]
     diff = limit - planned
     result.update({"budget_limit": format_amount(limit), "difference": format_amount(diff)})
     if diff >= 0:
         result["status"] = "within_budget"
-        result["note"] = f"Planned total is within the budget, {format_amount(diff)} left."
+        result["note"] = say("within_budget", lang, "en", left=format_amount(diff))
         used = planned / limit if limit else 1.0
         if used < under_budget_share():
             # Status stays within_budget so callers keep working; the warning says the plan looks unfinished.
             unpriced = len(unpriced_tasks(tables))
             result.update(warning="far_under_budget", used_pct=round(used * 100), unpriced_tasks=unpriced)
-            result["note"] += (f" It uses only {round(used * 100)}% of the budget"
-                               + (f" and {unpriced} task(s) have no cost" if unpriced else "")
-                               + "; check that every task is priced.")
+            result["note"] += say("far_under", lang, "en", pct=round(used * 100),
+                                  unpriced=say("unpriced", lang, "en", n=unpriced) if unpriced else "")
     else:
         result["status"] = "over_budget"
-        result["note"] = f"Planned total is over the budget by {format_amount(-diff)}. Cut or reprice tasks."
+        result["note"] = say("over_budget", lang, "en", over=format_amount(-diff))
     return result
 
 

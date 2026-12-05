@@ -204,3 +204,25 @@ def test_llm_fix_reviser_shows_issues_and_formats():
     prompt = llm.prompts[0]
     assert "deadline_unreadable" in prompt and "'som'" in prompt and "[2] " in prompt
     assert "4 tuan truoc" in prompt  # the formats code can read are spelled out
+
+
+def test_schedule_message_follows_the_plan_language():
+    _, en = fix_schedule(_good(), Reviser([]), today=TODAY, lang="en")
+    _, vi = fix_schedule(_good(), Reviser([]), today=TODAY, lang="vi")
+    _, old = fix_schedule(_good(), Reviser([]), today=TODAY)
+    assert en["message"] == "The schedule passed the checks."
+    assert vi["message"] == "L\u1ecbch \u0111\u00e3 qua ki\u1ec3m tra." and old["message"] == "Lich da qua kiem tra."
+
+
+def test_subtotal_rows_are_not_tasks():
+    # gpt-6-luna wrote "Before-event total" and "Grand total" rows; counted, they put a 40,000 plan at 55,550.
+    from modules.services.schedule_ops import plan_total
+    t = _good()
+    t["before_event_day"].insert(-1, ["Before-event total", "20 hours", "", "999"])
+    t["after_event_day"].insert(-1, ["Grand total", "173 hours", "4 weeks after", "39500"])
+    t["before_event_day"].insert(1, ["Chot tong ngan sach", "2", "8 tuan truoc", "0"])  # a real task
+    assert plan_total(t) == plan_total(_good())
+    fixed, notes = code_fixes(t)
+    names = [r[0] for name in fixed for r in fixed[name]]
+    assert "Before-event total" not in names and "Grand total" not in names and "Chot tong ngan sach" in names
+    assert any("removed subtotal row 'Grand total'" in n for n in notes)
