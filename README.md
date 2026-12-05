@@ -228,8 +228,10 @@ Weekly loop (about 30 minutes):
 
 `tests/failure_set.json` collects inputs that broke or misled earlier versions: Vietnamese amounts, effort strings, solar and lunar dates (no year, leap month, day 30 in a 29-day month, ambiguous `15/1`), relative deadlines, command-bar updates and questions, edits, budget checks, mourning topics, and multi-turn intake. `tests/test_sql_agent.py` runs the chat agent against a small SQLite database. `tests/fake_planz.py` is a fake PlanZ database that runs the agent's MySQL through sqlglot; every few-shot example must pass the guard and run on it. `tests/sql_gold.json` holds 42 questions (22 basic, 20 hard), each in English and Vietnamese, with the rows a correct answer needs and the fixed query that should answer it (or none); offline, the reference queries and fixed queries are checked against them, and `PLANZ_LIVE_EVAL=1 pytest -m live tests/test_sql_gold.py` scores the real agent (`PLANZ_GOLD_LANG=en` or `vi` for one language). Add a case for every new bug.
 
+GitHub Actions (`.github/workflows/tests.yml`) runs the deterministic tests on every push and pull request, installing `requirements-lock.txt` (exact versions; the loose `requirements.txt` makes pip backtrack for many minutes). After changing a dependency, regenerate the lock from a working venv with `pip freeze > requirements-lock.txt` and keep its comment line.
+
 ```bash
-pytest tests                                    # deterministic cases, no API key, under a second
+pytest tests                                    # deterministic cases, no API key, about 30 seconds
 PLANZ_LIVE_EVAL=1 pytest -m live tests          # live cases against the real agents (OPENAI_API_KEY or a local model)
 ```
 
