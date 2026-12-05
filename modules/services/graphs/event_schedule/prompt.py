@@ -88,6 +88,7 @@ Requirements:
 5. Calculate totals for effort and budget in each section.
 6. Ensure deadlines are consistent with the timeline provided by the user (e.g., "1 month before").
 7. If a fixed budget is given, the sum of all task costs must not exceed it. Never raise or rewrite the user's budget.
+   Leave about 5-10% of it unallocated for unexpected costs; do not plan the budget down to the last unit.
 8. Write each cost as a plain number in the budget's currency (e.g. "15000000"), and each effort as hours (e.g. "8").
 
 Here are some examples to illustrate the expected format and content analysis:

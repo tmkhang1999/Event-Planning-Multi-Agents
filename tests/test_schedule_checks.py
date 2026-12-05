@@ -226,3 +226,14 @@ def test_subtotal_rows_are_not_tasks():
     names = [r[0] for name in fixed for r in fixed[name]]
     assert "Before-event total" not in names and "Grand total" not in names and "Chot tong ngan sach" in names
     assert any("removed subtotal row 'Grand total'" in n for n in notes)
+
+
+def test_numeric_cells_from_the_model_are_read_as_text():
+    # gpt-5.4-nano wrote effort as 12, not "12"; that one cell used to fail the whole plan
+    from conftest import import_graph_module
+    m = import_graph_module("modules.services.graphs.event_schedule.models")
+    head = ["Task", "Effort", "Deadline", "Cost"]
+    t = m.ScheduleTables(before_event_day=[head, ["Venue", 12, "4 weeks before", 500.5]],
+                         on_event_day=[head, ["MC", 2, None, 0]], after_event_day=[head])
+    assert t.before_event_day[1] == ["Venue", "12", "4 weeks before", "500.5"]
+    assert t.on_event_day[1] == ["MC", "2", "", "0"]

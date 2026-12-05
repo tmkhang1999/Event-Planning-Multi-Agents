@@ -509,3 +509,83 @@ def test_an_unknown_language_falls_back_and_says_so(caplog):
     from modules.services.check_messages import say
     assert say("schedule_ok", "fr", "vi_ascii") == "Lich da qua kiem tra."
     assert "No 'fr' text" in caplog.text
+
+
+# ---------- reserve and small budgets ----------
+
+def _priced(amount):
+    t = _tables()
+    for name in t:
+        for row in t[name][1:-1]:
+            row[3] = "0"
+    t["before_event_day"][1][3] = str(amount)
+    return t
+
+
+def test_a_plan_with_no_reserve_is_noted_but_kept():
+    from modules.services.schedule_ops import budget_check
+    full = budget_check("40000 EUR", _priced(40000), "en")
+    assert full["status"] == "within_budget" and full["warning"] == "no_reserve" and full["reserve_pct"] == 0
+    assert "0% of the budget is left for unexpected costs" in full["note"]
+    assert budget_check("40000 EUR", _priced(37000), "en")["warning"] is None  # 7.5% kept aside
+    vi = budget_check("40000 EUR", _priced(40000), "vi")["note"]
+    assert "chi ph\u00ed ph\u00e1t sinh" in vi
+
+
+def test_small_budget_is_flagged_against_the_model_estimate():
+    from modules.services.schedule_ops import small_budget
+    w = small_budget("3000 EUR", 6000, "en")
+    assert w["share_pct"] == 50 and "at least 6000" in w["message"] and "3000 EUR" in w["message"]
+    assert small_budget("5000 EUR", 6000) is None  # 83% of the estimate: not called small
+    assert small_budget("3000 EUR", None) is None and small_budget(None, 6000) is None
+    assert small_budget("3000 EUR", "about six thousand") is None  # a bad estimate never blocks the plan
+    assert "th\u1ea5p" in small_budget("40tr", 120_000_000, "vi")["message"]
+
+
+# ---------- most tasks at 0 while the total is near the budget ----------
+
+def _lump_sum():
+    """gpt-5.4-nano's shape: the whole budget on one row, the other tasks at 0."""
+    t = _priced(40_000_000)
+    t["on_event_day"].insert(2, ["Chup anh", "3", "", "0"])
+    return t  # 4 tasks, 3 at 0, 100% spent
+
+
+def _split_lump(venue, food, mc, photo):
+    rows = [("before_event_day", 1, ["Thue dia diem", "8", "4 tuan truoc", venue]),
+            ("before_event_day", 2, ["An uong", "10", "2 tuan truoc", food]),
+            ("on_event_day", 1, ["MC", "2", "", mc]), ("on_event_day", 2, ["Chup anh", "3", "", photo])]
+    return [{"operation": "update", "table": t, "row_index": i, "new_values": v} for t, i, v in rows]
+
+
+def test_most_tasks_at_zero_are_flagged_even_when_the_total_fits():
+    from modules.services.schedule_ops import budget_check
+    check = budget_check("40tr", _lump_sum(), "en")
+    assert check["status"] == "within_budget" and check["many_unpriced"] == 3
+    assert "3 of 4 tasks have no cost" in check["note"] and check["warning"] == "no_reserve"
+    assert "many_unpriced" not in budget_check("40tr", _tables())  # every task priced
+    assert "many_unpriced" not in budget_check("40000 EUR", _priced(40000))  # 3 tasks: too few to judge
+    spread = _lump_sum()  # 3 of 6 tasks at 0, but the money is spread over three rows
+    spread["before_event_day"][1][3], spread["before_event_day"][2][3] = "12000000", "12000000"
+    spread["on_event_day"][1][3] = "12000000"
+    spread["on_event_day"].insert(3, ["Hop gia dinh", "1", "", "0"])
+    spread["after_event_day"].insert(1, ["Cam on khach", "1", "", "0"])
+    assert "many_unpriced" not in budget_check("40tr", spread)  # free meetings are not a missing price
+
+
+def test_a_lump_sum_may_be_split_across_its_tasks():
+    pricer = Reviser(_split_lump("12000000", "18000000", "4000000", "3000000"))
+    tables, report = fit_schedule_to_budget(_lump_sum(), "40tr", Reviser(), price_missing=pricer)
+    assert pricer.seen[0]["split"] is True and len(pricer.seen[0]["unpriced"]) == 3
+    assert report["status"] == "priced_after_revision" and plan_total(tables) == 37_000_000
+    assert "many_unpriced" not in report["budget_check"]
+
+
+@pytest.mark.parametrize("edits,why", [
+    (_split_lump("30000000", "0", "0", "0"), "lowered but priced nothing"),
+    (_split_lump("20000000", "15000000", "4000000", "3000000"), "over the budget"),
+])
+def test_a_bad_split_is_discarded(edits, why):
+    tables, report = fit_schedule_to_budget(_lump_sum(), "40tr", Reviser(), price_missing=Reviser(edits))
+    assert plan_total(tables) == 40_000_000, why
+    assert report["rounds"][0]["accepted"] is False and report["problems"]

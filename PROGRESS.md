@@ -81,6 +81,13 @@ The first backend PlanZ ran in production, built with LangChain/LangGraph and Fa
 - Rows like "Before-event total" or "Grand total" that the model writes among the tasks no longer count toward the total and are removed by the code fixes. One such plan read 55,550 EUR against a 40,000 budget and was offered "Grand total" as a cut.
 - Dates now read "dau/giua/cuoi thang 2" and "early/mid/end of February" as the 1st, the 15th or the month's last day (lunar months too, so "cuoi thang chap" is the day before Tet). An exact date in the same text wins. This fixed Luna's one command bar miss ("cuoi thang 2").
 
+### Budget checks (branch `budget-checks`)
+
+- **No reserve:** a plan that leaves under 3% of the budget gets a note to keep 5-10% aside, and the planner prompt asks for that margin. Luna had planned exactly 100% in 4 of 6 cases; after the change 4 of 6 kept a margin.
+- **Small budget:** the planner gives a rough minimum for the event, and code adds a note when the budget is under 80% of it. The plan still fits the user's budget. Luna flagged only the 3000 EUR Tet party; gpt-5.4-nano flagged 5 of 6 with inflated estimates (1.2 billion VND for a 350M wedding), so the note depends on the model.
+- **Lump sums:** when half the tasks are at 0 and one row holds half the money, the plan is flagged even if its total fits, and the pricing round may move money from that row onto the tasks it covered. Many tasks at 0 alone is not flagged: meetings and confirmations cost nothing.
+- Table cells the model writes as numbers are read as text (one int effort failed a whole gpt-5.4-nano plan), and repeated notes are shown once.
+
 ## What's next
 
 Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
@@ -90,11 +97,7 @@ Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
    - text-to-SQL is right on only 50% (percentages, comparisons, "created in" dates, deleted tasks);
    - questions the builder cannot express ("who has no done task", "how many deleted") get a wrong count;
    - the "me" guard covers the query builder only; text-to-SQL still filters to the asker ("dem giup c ...").
-2. **Budget:**
-   - warn when the budget is too small for the event;
-   - stop Luna from spending exactly 100% with no contingency;
-   - fix the budget message mix;
-   - fix gpt-5.4-nano leaving amounts at 0.
+2. **Budget:** gpt-5.4-nano still leaves real costs at 0 (Tet party: its pricing round priced none of the 14 tasks at 0) and overestimates minimum budgets. Luna, the default, does neither; keep nano off the planner unless this is fixed.
 3. **Writing quality:** finish `tests/plan_quality` (judge vs hand scores) and commit it.
 4. **Eval upkeep:**
    - audit the 17 doubtful references in the realistic set;

@@ -191,10 +191,14 @@ def _row_costs(tables: dict) -> dict:
 
 
 def _price_round(tables: dict, limit: float, price: Callable[[dict, dict], list], report: dict,
-                 trace_subject: str | None) -> dict:
+                 trace_subject: str | None, split: bool = False) -> dict:
     """One round for a plan far under budget. Kept only if it raises the total, stays within the limit,
-    lowers no line and keeps every row; otherwise the plan is returned unchanged with the reason."""
-    feedback = pricing_feedback(tables, limit)
+    lowers no line and keeps every row; otherwise the plan is returned unchanged with the reason.
+
+    split: most tasks are at 0 but the total is near the budget, so the money sits on a few lump-sum rows.
+    Lowering a line is then allowed, and the round must leave fewer tasks at 0 instead of raising the total.
+    """
+    feedback = {**pricing_feedback(tables, limit), "split": split}
     try:
         with traced("schedule", "budget_price", feedback, subject_id=trace_subject,
                     model=getattr(price, "model", None), prompt=getattr(price, "prompt", None)) as span:
@@ -203,10 +207,12 @@ def _price_round(tables: dict, limit: float, price: Callable[[dict, dict], list]
             new_tables, problems = apply_updates(tables, [u for u in updates if u not in bad_ops])
             before, after = _row_costs(tables), _row_costs(new_tables)
             new_total = plan_total(new_tables)
+            fewer_unpriced = len(unpriced_tasks(new_tables)) < len(feedback["unpriced"])
             why = ("it changed rows other than by updating them" if bad_ops or before.keys() != after.keys()
-                   else "it lowered a line" if any(after[k] < before[k] for k in before)
+                   else "it lowered a line" if not split and any(after[k] < before[k] for k in before)
                    else f"it went over the budget ({vnd(new_total)} > {vnd(limit)})" if new_total > limit
-                   else "it did not raise the total" if new_total <= feedback["total"] else None)
+                   else "it priced no task that had no cost" if split and not fewer_unpriced
+                   else "it did not raise the total" if not split and new_total <= feedback["total"] else None)
             span.output = {"edits": updates, "problems": problems, "total_after": new_total}
             span.check("raised_total_within_budget", why is None)
     except Exception as e:
@@ -229,8 +235,8 @@ def fit_schedule_to_budget(tables: dict, budget_text: str | None, revise: Callab
     """Ask the reviser to bring an over-budget schedule within budget; every total is computed here.
 
     revise(tables, feedback) returns typed edits (see schedule_ops.apply_updates). A round is kept only
-    if it lowers the total. A plan far under budget (budget_check warning) gets one round from
-    price_missing, if given, to price the tasks left at 0. Returns (tables, report).
+    if it lowers the total. A plan far under budget (budget_check warning), or one with most tasks
+    at 0, gets one round from price_missing, if given, to price the tasks left at 0. Returns (tables, report).
     """
     max_rounds = rounds_from_env() if max_rounds is None else max_rounds
     original = _shaped(tables)
@@ -238,8 +244,10 @@ def fit_schedule_to_budget(tables: dict, budget_text: str | None, revise: Callab
     check = budget_check(budget_text, tables, lang)
     report = {"status": check["status"], "rounds": [], "changes": [], "price_warnings": [], "suggestions": [],
               "problems": [], "budget_check": check, "message": check["note"]}
-    if check.get("warning") == "far_under_budget" and price_missing is not None:
-        priced = _price_round(tables, parse_budget_range(budget_text)[1], price_missing, report, trace_subject)
+    far_under = check.get("warning") == "far_under_budget"
+    if (far_under or check.get("many_unpriced")) and price_missing is not None:
+        priced = _price_round(tables, parse_budget_range(budget_text)[1], price_missing, report, trace_subject,
+                              split=not far_under)
         if priced is not tables:
             report["changes"] = _changes(original, priced)
             check = budget_check(budget_text, priced, lang)
@@ -355,7 +363,15 @@ def llm_reviser(llm) -> Callable[[dict, dict], list]:
     def revise(tables: dict, feedback: dict) -> list:
         rows = "\n".join(f"- {r['task']} ({r['table']} [{r['row_index']}]): {vnd(r['cost'])}, {r['share_pct']}%"
                          for r in feedback["rows"][:10])
-        result = chain.invoke({"limit": vnd(feedback["limit"]), "total": vnd(feedback["total"]),
+        split = feedback.get("split")
+        situation = ("Most tasks have no cost while a few rows hold almost the whole budget, so those rows are "
+                     "probably lump sums for several tasks." if split else
+                     "It uses only a small part of the user's budget. Usually some tasks were left at 0 or priced "
+                     "far too low.")
+        lowering = ("You may lower a lump-sum row by the amount you move onto the tasks it covered; do not lower "
+                    "any other price." if split else "Raise a price only if it is clearly unrealistic; never "
+                    "lower one.")
+        result = chain.invoke({"situation": situation, "lowering": lowering, "limit": vnd(feedback["limit"]), "total": vnd(feedback["total"]),
                                "over_by": vnd(feedback["over_by"]), "rows": rows,
                                **{name: _numbered(tables.get(name)) for name in TABLE_NAMES}})
         for e in result.edits:
@@ -381,8 +397,8 @@ class BudgetPricing(BaseModel):
     edits: List[PricingEdit]
 
 
-BUDGET_PRICING_PROMPT = """You are checking the prices in an event schedule that uses only a small part of the
-user's budget. Usually some tasks were left at 0 or priced far too low. The numbers below were computed in code.
+BUDGET_PRICING_PROMPT = """You are checking the prices in an event schedule. {situation}
+The numbers below were computed in code.
 
 Budget (fixed): {limit}
 Planned total: {total}
@@ -402,7 +418,7 @@ After the event day:
 Return 'update' edits with all four values ['Task', 'Effort', 'Deadline', 'Cost']:
 - Give each task that really costs money a realistic market price for this event, place and guest count.
 - Leave a task at 0 when it truly costs nothing (a family meeting, sending invitations by message).
-- Raise a price only if it is clearly unrealistic; never lower one.
+- {lowering}
 - The new total must stay within the budget. Spending the whole budget is not a goal.
 - Costs are plain numbers in the budget's currency. Keep task names and deadlines as they are.
 """
@@ -416,7 +432,15 @@ def llm_pricer(llm) -> Callable[[dict, dict], list]:
 
     def price(tables: dict, feedback: dict) -> list:
         unpriced = "\n".join(f"- {r['task']} ({r['table']} [{r['row_index']}])" for r in feedback["unpriced"]) or "(none)"
-        result = chain.invoke({"limit": vnd(feedback["limit"]), "total": vnd(feedback["total"]),
+        split = feedback.get("split")
+        situation = ("Most tasks have no cost while a few rows hold almost the whole budget, so those rows are "
+                     "probably lump sums for several tasks." if split else
+                     "It uses only a small part of the user's budget. Usually some tasks were left at 0 or priced "
+                     "far too low.")
+        lowering = ("You may lower a lump-sum row by the amount you move onto the tasks it covered; do not lower "
+                    "any other price." if split else "Raise a price only if it is clearly unrealistic; never "
+                    "lower one.")
+        result = chain.invoke({"situation": situation, "lowering": lowering, "limit": vnd(feedback["limit"]), "total": vnd(feedback["total"]),
                                "room": vnd(feedback["room"]), "unpriced": unpriced,
                                **{name: _numbered(tables.get(name)) for name in TABLE_NAMES}})
         for e in result.edits:
