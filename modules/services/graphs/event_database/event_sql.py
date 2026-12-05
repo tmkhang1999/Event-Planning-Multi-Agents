@@ -581,7 +581,7 @@ class EventChatbot:
                  "error_message": None, "values_checked": False, "tool": None, "tool_note": None,
                  "tool_matched": None, "requires_clarification": False, "suggested_clarification": "",
                  "language": lang, "context_window": self.CONTEXT_WINDOW, "history_context": ""}
-        saved = {"lang": lang}
+        saved = {"lang": lang, "asked_self": chat_action.asks_about_self(question)}
         try:
             values = query_builder.project_values(self.database, project)
             system = (chat_action.ACTION_PROMPT.format(language=answer_language(lang))
@@ -599,6 +599,11 @@ class EventChatbot:
                 return self._answer_legacy(conversation_id, question, project, user_id, workspace_link, lang)
             result = None
             if action.action == "query" and action.spec is not None:
+                team = chat_action.drop_unasked_self(action.spec, question, bool(last.get("asked_self")),
+                                                     values["people"].get(uid))
+                if team is not None:
+                    self.logger.info(f"Dropped a 'me' filter the message did not ask for: {question!r}")
+                    action.spec = team
                 result = self._run_spec(action.spec, values, project, uid, workspace_link)
                 problem = chat_action.observation(action.spec, result)
                 loose = chat_action.title_only(action.spec) if problem else None

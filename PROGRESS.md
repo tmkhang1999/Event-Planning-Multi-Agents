@@ -67,17 +67,24 @@ The first backend PlanZ ran in production, built with LangChain/LangGraph and Fa
   - about 10s and $0.0007 per plan.
 - The command bar's LLM fallback defaults to gpt-6-luna (`PLANZ_MODEL`). On 12 typed updates the rules miss, Luna got 11 right and gpt-4o-mini 3: gpt-4o-mini asked back without need or wrote ops that fail validation (`tests/realistic/command_bar_eval.py`).
 - Nothing in the app defaults to gpt-4o-mini any more.
+
+### Chat fixes (branch `chat-fixes`)
+
+- Code drops a "me" filter (or the asker's own name) unless the message or the previous one says the asker means their own tasks ("viec cua em", "minh co phai...", "my tasks"). "cho a so task..." means "show me", not "my tasks".
+- The action prompt lists each milestone's date and reads a day without a month as the next such day, so "hom 18 voi 19" and "ngay cuoi" no longer get a question back.
+- The SQL prompt filters on `deleted` only in tables that have it (budgets and expenses do not).
+- Realistic eval on gpt-6-luna: 79% to 82% right (hard 67% to 72%, follow-ups 72% to 80%), about $0.15 per run.
 - Dates now read "dau/giua/cuoi thang 2" and "early/mid/end of February" as the 1st, the 15th or the month's last day (lunar months too, so "cuoi thang chap" is the day before Tet). An exact date in the same text wins. This fixed Luna's one command bar miss ("cuoi thang 2").
 
 ## What's next
 
 Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
 
-1. **Fix the remaining Luna chat errors** (target about 85%):
-   - it filters to the asking user on whole-team questions;
-   - it asks back without need ("which month");
-   - ambiguous questions score only 58%;
-   - some percentage and money filters are wrong.
+1. **Fix the remaining Luna chat errors** (82% now, target about 85%):
+   - ambiguous questions score only 58%: it answers one reading instead of asking (two people named Minh or Linh);
+   - text-to-SQL is right on only 50% (percentages, comparisons, "created in" dates, deleted tasks);
+   - questions the builder cannot express ("who has no done task", "how many deleted") get a wrong count;
+   - the "me" guard covers the query builder only; text-to-SQL still filters to the asker ("dem giup c ...").
 2. **Step language:** Vietnamese summaries still contain English check text ("Planned total is within the budget").
 3. **Budget:**
    - warn when the budget is too small for the event;

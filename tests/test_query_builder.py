@@ -117,3 +117,42 @@ def test_group_by_without_count_still_lists(db, values):
     """The model sometimes sets group_by on a 'which tasks' question; a list must stay a list."""
     out = run(db, values, subject="tasks", milestone="Engagement", status="late", group_by="status")
     assert titles(out) == ["Book venue", "Pay venue deposit"]
+
+
+def test_milestone_dates_are_in_the_prompt(values):
+    # Without them the model asked "which date is the wedding?" instead of reading the milestone.
+    text = qb.prompt_text(values, dt.date(2026, 12, 2))
+    for title, day in values["milestone_dates"].items():
+        assert f"{title} ({day})" in text
+
+
+ca = import_graph_module("modules.services.graphs.event_database.chat_action")
+
+
+@pytest.mark.parametrize("message,mine", [
+    ("T\u1eeb gi\u1edd \u0111\u1ebfn h\u00f4m \u0103n h\u1ecfi em c\u00f2n ph\u1ea3i l\u00e0m nh\u1eefng g\u00ec nh\u1ec9", True),
+    ("viec cua c tu mai den het cn", True),
+    ("list task decor ch\u01b0a done cho m\u00ecnh", True),
+    ("M\u00ecnh c\u00f3 ph\u1ea3i tham gia vi\u1ec7c n\u00e0o b\u00ean trang tr\u00ed ko", True),
+    ("anything I'm helping with that week", True),
+    ("who else is working on the MC script with me", True),
+    ("C\u00f3 ai ch\u01b0a ho\u00e0n th\u00e0nh \u0111\u01b0\u1ee3c vi\u1ec7c n\u00e0o t\u1eeb \u0111\u1ea7u d\u1ef1 \u00e1n kh\u00f4ng", False),
+    ("cho a s\u1ed1 task done \u0111\u00fang h\u1ea1n t\u1eeb \u0111\u1ea7u d\u1ef1 \u00e1n", False),
+    ("Cho ch\u1ecb xem t\u1ea5t c\u1ea3 vi\u1ec7c \u0103n h\u1ecfi \u0111ang l\u00e0m d\u1edf v\u1edbi", False),
+    ("deadline cu\u1ed1i c\u00f9ng c\u1ee7a to\u00e0n b\u1ed9 task l\u00e0 ng\u00e0y n\u00e0o", False),
+    ("task n\u00e0o \u0111ang in progress m\u00e0 ch\u01b0a set h\u1ea1n", False),
+])
+def test_asks_about_self(message, mine):
+    assert ca.asks_about_self(message) is mine
+
+
+def test_unasked_me_filter_is_dropped_but_a_follow_up_keeps_it():
+    spec = qb.QuerySpec(subject="tasks", person="me", person_part="assignee", status="open")
+    team = ca.drop_unasked_self(spec, "tu\u1ea7n sau c\u00f2n task n\u00e0o ch\u01b0a assign ko", previous_asked_self=False)
+    assert team.person == "" and team.person_part == "any" and team.status == "open"
+    assert ca.drop_unasked_self(spec, "L\u1ecdc c\u00e1c vi\u1ec7c ph\u1ea3i xong tr\u01b0\u1edbc 12/12 th\u00f4i nh\u00e9", previous_asked_self=True) is None
+    assert ca.drop_unasked_self(qb.QuerySpec(subject="tasks", person="Lan"), "Lan lam gi", False) is None
+    # The asker's own name is the same filter as "me".
+    named = qb.QuerySpec(subject="tasks", person="Linh Pham Ngoc", status="open")
+    assert ca.drop_unasked_self(named, "hom nay co viec gi den han k", False, asker="Linh Ph\u1ea1m Ng\u1ecdc").person == ""
+    assert ca.drop_unasked_self(named, "viec cua c hom nay", False, asker="Linh Pham Ngoc") is None
