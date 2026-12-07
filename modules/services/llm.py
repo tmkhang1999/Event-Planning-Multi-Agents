@@ -13,6 +13,7 @@ provider: OpenAI by default, or any OpenAI-compatible server (Ollama, LM Studio,
   PLANZ_LLM_TIMEOUT     seconds before one call gives up (default 120). A thinking model under a JSON
                         schema once ran for 4 hours; OpenAI's own default is 600 s with two retries.
   PLANZ_LLM_MAX_RETRIES retries after a failed call (default 1; the client's own default is 2).
+  PLANZ_EMBED_TIMEOUT   seconds before one embedding call gives up (default 30); it has the same retries.
   PLANZ_LLM_REASONING_EFFORT   sent as reasoning_effort when set; 'none' turns thinking off on Ollama
                         (qwen3.5 and other thinking models answer JSON in about a second instead of never).
                         OpenAI models get what they accept (see _model_params): none for gpt-5.x,
@@ -49,6 +50,7 @@ STRUCTURED_METHODS = ("json_schema", "function_calling", "json_mode")
 ROLES = ("fast", "sql", "main")
 DEFAULT_LOCAL_TIMEOUT = 120.0
 DEFAULT_TIMEOUT = 120.0  # OpenAI's client default is 600 s with two retries
+DEFAULT_EMBED_TIMEOUT = 30.0  # an embedding answers in about a second; the client's default is 600 s
 _PLACEHOLDER_KEY = "not-needed-for-local-server"
 
 
@@ -300,14 +302,25 @@ def chat_model(model_name: str, temperature: float = 0, role: str = "main", **kw
                        **extra, **_key(base_url), **kwargs)
 
 
+def _embed_limits() -> dict:
+    """Without these one embedding call can hang for 600 s, three times over."""
+    raw = (os.getenv("PLANZ_EMBED_TIMEOUT") or "").strip()
+    try:
+        timeout = float(raw) if raw else DEFAULT_EMBED_TIMEOUT
+    except ValueError:
+        raise ValueError(f"PLANZ_EMBED_TIMEOUT={raw!r} is not a number of seconds") from None
+    return {"request_timeout": timeout, "max_retries": _max_retries()}
+
+
 def _primary_embeddings():
     from langchain_openai import OpenAIEmbeddings
     base_url = _embed_base_url()
     if base_url is None:
-        return OpenAIEmbeddings(model=os.getenv("PLANZ_EMBED_MODEL") or DEFAULT_OPENAI_EMBED_MODEL)
+        return OpenAIEmbeddings(model=os.getenv("PLANZ_EMBED_MODEL") or DEFAULT_OPENAI_EMBED_MODEL, **_embed_limits())
     model = os.getenv("PLANZ_EMBED_MODEL") or DEFAULT_LOCAL_EMBED_MODEL
     # Token-length checks use OpenAI's tokenizer and would send token ids a local server cannot read.
-    return OpenAIEmbeddings(model=model, base_url=base_url, check_embedding_ctx_length=False, **_key(base_url))
+    return OpenAIEmbeddings(model=model, base_url=base_url, check_embedding_ctx_length=False, **_key(base_url),
+                            **_embed_limits())
 
 
 def _fallback_embeddings():
@@ -317,7 +330,7 @@ def _fallback_embeddings():
         return None
     return OpenAIEmbeddings(model=os.getenv("PLANZ_EMBED_FALLBACK_MODEL") or DEFAULT_LOCAL_EMBED_MODEL,
                             base_url=base_url, check_embedding_ctx_length=False,
-                            api_key=os.getenv("PLANZ_LLM_API_KEY") or _PLACEHOLDER_KEY)
+                            api_key=os.getenv("PLANZ_LLM_API_KEY") or _PLACEHOLDER_KEY, **_embed_limits())
 
 
 def embeddings():
