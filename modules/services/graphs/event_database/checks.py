@@ -84,6 +84,25 @@ def assumption_line(lang: str | None, reading: str) -> str:
     return f"I read this as: {reading}."
 
 
+def other_reading_line(lang: str | None, other: str) -> str:
+    """The last line of an answer whose message had a second reading: the user can pick it with one word.
+    The product rule is to answer the likely reading and say the other, not to stop and ask."""
+    other = (other or "").strip().rstrip("?.! ")
+    if not other:
+        return ""
+    if lang == "vi":
+        return f"N\u1ebfu \u00fd b\u1ea1n l\u00e0 {other}, b\u1ea1n n\u00f3i \u0111\u1ec3 m\u00ecnh xem l\u1ea1i nh\u00e9."
+    return f"If you meant {other}, tell me and I will check that instead."
+
+
+def other_items_line(lang: str | None, titles: list) -> str:
+    """The same for a lookup: other items the user's words fit as well as the one the answer was read from."""
+    titles = [str(t).strip() for t in titles or [] if str(t or "").strip()][:3]
+    if not titles:
+        return ""
+    return other_reading_line(lang, (" ho\u1eb7c " if lang == "vi" else " or ").join(f'"{t}"' for t in titles))
+
+
 def small_talk_reply(lang: str | None) -> str:
     """The line code uses when the model twice treats a message with no content as a data question."""
     if lang == "vi":

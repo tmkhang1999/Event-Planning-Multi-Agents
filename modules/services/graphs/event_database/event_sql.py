@@ -756,7 +756,7 @@ class EventChatbot:
                 user = values["people"].get(uid) or "a team member not on any task"
                 looked = self._read_item(action, question, grounded, values, project, user, last,
                                          workspace_link, lang, conversation_id)
-                trace["lookup"] = {k: looked[k] for k in ("find", "candidates", "used", "found", "problem")
+                trace["lookup"] = {k: looked[k] for k in ("find", "candidates", "used", "found", "others", "problem")
                                    if k in looked}
                 if looked.get("answer") is None:
                     # Nothing found to read, or the reading step failed: text-to-SQL answers the stand-alone
@@ -990,8 +990,16 @@ class EventChatbot:
         used = [rows[n - 1] for n in dict.fromkeys(read.used or []) if isinstance(n, int) and 1 <= n <= len(rows)]
         if used:
             out["question_type"] = KIND_TYPE.get(used[0]["kind"], QuestionType.TASK_REQUEST)
+        # Other items the words fit as well: named after the answer, so one reading is not stated as the only one.
+        taken = set(read.used or [])
+        others = [str(rows[n - 1].get("title") or "") for n in dict.fromkeys(read.others or [])
+                  if isinstance(n, int) and 1 <= n <= len(rows) and n not in taken]
+        answer = text if text.startswith("<") else f"<p>{html.escape(text)}</p>"
+        more = checks.other_items_line(lang, others) if used and read.found else ""
+        if more:
+            answer += f"\n<p><em>{html.escape(more)}</em></p>"
         return {**out, "used": [str(r.get("title") or "") for r in used], "found": bool(read.found),
-                "rows": used, "answer": text if text.startswith("<") else f"<p>{html.escape(text)}</p>"}
+                "others": others[:3] if more else [], "rows": used, "answer": answer}
 
     def _overview_answer(self, action, message: str, project: int, user: str, lang, conversation_id: str) -> dict:
         """"How is the event going / what needs attention / what next": code computes the figures and the

@@ -3,6 +3,7 @@
 Written before the code (test-first). The database is a small SQLite file behind LangChain's SQLDatabase,
 so no MySQL server or OpenAI key is needed.
 """
+import html
 import re
 import sqlite3
 
@@ -726,6 +727,16 @@ def test_lookup_answers_from_the_item_it_names(monkeypatch, tmp_path, planz):
     assert "Call three restaurants" in reading and "L/1" in reading      # the notes and the link are given
     state = bot.memory.last_state("c1")
     assert state["action"] == "lookup" and state["shown"] == ["Book venue"] and state["spec"] is None
+
+
+def test_lookup_names_the_other_items_the_words_fit(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="lookup", question="Who helps with the venue task?", find="venue task")],
+                   "LookupAnswer": [_read(used=[1], others=[2, 1, 99], answer="<p>Nobody helps with it.</p>")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "who helps with the venue thing", 7, 5, "")
+    seen = out["trace"]["lookup"]
+    assert len(seen["others"]) == 1 and seen["others"][0] not in seen["used"]   # the used one and a bad number are left out
+    assert out["answer"].startswith("<p>Nobody helps with it.</p>")
+    assert f'If you meant "{seen["others"][0]}", tell me' in html.unescape(out["answer"])
 
 
 def test_lookup_follow_up_searches_the_item_shown_before(monkeypatch, tmp_path, planz):

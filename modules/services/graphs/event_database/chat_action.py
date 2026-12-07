@@ -160,6 +160,9 @@ class LookupAnswer(BaseModel):
     used: list[int] = Field(default_factory=list, description=(
         "Numbers of the candidates the answer is taken from; empty when none holds the answer."))
     found: bool = Field(True, description="False when the event's data does not record what was asked.")
+    others: list[int] | None = Field(default_factory=list, description=(
+        "Numbers of other candidates the user's words fit as well as the one used and that would give a "
+        "different answer. Empty when the words point to one item, which is the usual case."))
     answer: str = Field(description="The answer as HTML in <p> tags, in the user's language.")
 
 

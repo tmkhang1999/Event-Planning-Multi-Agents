@@ -272,10 +272,12 @@ def route(out_path: str) -> None:
     cache = json.loads(cache_file.read_text(encoding="utf-8")) if cache_file.is_file() else {}
     spent, calls, hits = 0.0, 0, 0
     real_act = bot._act
+    # The answer's schema is part of what the model is asked: a new field must not be served from the cache.
+    shape = hashlib.sha1(json.dumps(ca.ChatAction.model_json_schema(), sort_keys=True).encode("utf-8")).hexdigest()[:12]
 
     def cached_act(system, human, conversation_id, extra=None):
         nonlocal spent, calls, hits
-        key = hashlib.sha1("\x1f".join([model, system, human, extra or ""]).encode("utf-8")).hexdigest()
+        key = hashlib.sha1("\x1f".join([model, shape, system, human, extra or ""]).encode("utf-8")).hexdigest()
         if key in cache:
             hits += 1
             return ca.ChatAction(**cache[key])
