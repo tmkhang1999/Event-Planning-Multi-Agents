@@ -254,6 +254,22 @@ One run of the new code on the two events it was not written for, against the ba
 - Held-out hygiene: only the counts above were read.
 - Cost: 0.21 USD for the two runs, 0.04 USD for two runs stopped early, 0.006 USD for the stage measurements of "whose rows". Result files: `results/gateA-dev2-gpt6luna.json`, `results/gateA-heldout-gpt6luna.json` (with `grade` and `base_grade`).
 
+#### Unclear or not: the action step with a little reasoning (2026-12-07)
+
+Gate A left questions back on clear messages as the largest loss. Before writing any rule for it, the action step was scored alone on all 119 dev2 messages with reasoning off (as shipped) and with reasoning low (sent as a JSON schema, the only structured form gpt-6 takes with reasoning on):
+
+| Action step on dev2 | Reasoning off | Reasoning low |
+|---|---|---|
+| Right kind of action | 99 of 119 | 110 of 119 (gained 14, lost 3, sign test p = 0.01) |
+| Questions back on messages labelled clear | 12 of 107 (11%) | 2 of 107 (2%) |
+| Questions back on messages labelled unclear | 2 of 12 | 2 of 12 |
+| Spec returns the reference rows | 25 of 33 | 25 of 33 |
+| Cost of the run | 0.031 USD for 64 calls | 0.037 USD for 80 calls |
+
+- Now the default: `llm.schema_reasoning_model` builds the model for that one call (gpt-6 on OpenAI only; `PLANZ_CHAT_ACT_EFFORT=none` turns it off), and a failed call falls back to the call without reasoning. The small "whose rows" question stays without reasoning, as measured.
+- The 12 questions back were three percent-done questions, three requests to change data, two facts in notes and four single cases; no rule was written for them.
+- dev2 is a tuning set, so this is to be confirmed on the held-out event (run started the same day).
+
 ## What's next
 
 Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.

@@ -825,3 +825,24 @@ def test_a_revision_that_writes_me_back_is_settled_without_a_second_small_call(m
     kinds = [k for k, _ in llm.calls]
     assert out["trace"]["revised"] is True and kinds.count("ChatAction") == 2 and kinds.count("WhoseRows") == 1
     assert "person" not in out["trace"]["spec"] and out["trace"]["self"] == "dropped"
+
+
+
+def test_action_step_uses_the_reasoning_model_first_and_falls_back(monkeypatch, tmp_path, planz):
+    spec = _spec(subject="tasks", person="Lan")
+    plain = FakeLLM({"ChatAction": [_action(action="query", question="Tasks of Lan", spec=spec)]})
+    thinking = FakeLLM({"ChatAction": [_action(action="query", question="Tasks of Lan (reasoned)", spec=spec)]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, plain)
+    assert bot.act_llm is None                      # this model has no such mode: the usual model decides
+    bot.act_llm = thinking
+    bot.answer_with_details("c1", "Show the tasks of Lan", 7, 5, "")
+    assert [k for k, _ in thinking.calls] == ["ChatAction"] and "ChatAction" not in [k for k, _ in plain.calls]
+
+    class Broken:
+        model_name = "broken"
+
+        def with_structured_output(self, schema, **kw):
+            raise RuntimeError("400 reasoning not supported")
+    bot.act_llm = Broken()
+    out = bot.answer_with_details("c2", "Show the tasks of Lan", 7, 5, "")
+    assert [k for k, _ in plain.calls].count("ChatAction") == 1 and out["trace"]["path"] == "builder"

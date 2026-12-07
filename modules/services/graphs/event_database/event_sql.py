@@ -26,7 +26,7 @@ from .models import ClassificationOutput, QueryResponse, Query, QuestionType, SQ
 from .prompt import *
 from .sql_guard import GUARD_CHECKS, check_sql, cut_rows, parse_project_id
 from .value_hints import TEXT_COLUMNS, named_values, suggest
-from modules.services.llm import chat_model, embeddings
+from modules.services.llm import chat_model, embeddings, schema_reasoning_model
 from utils.vn_parsing import detect_language
 
 NAMES_SQL = ("SELECT DISTINCT u.first_name, u.last_name FROM planz_users u "
@@ -104,6 +104,11 @@ class EventChatbot:
         self.query_llm = chat_model(MODEL_NAME, temperature=0.7, role="sql", verbose=True)
         self.schema_llm = chat_model(MODEL_NAME, temperature=0.5, role="fast", verbose=True)
         self.answer_llm = chat_model(MODEL_NAME, temperature=0.5, verbose=True)
+        # The action step with a little reasoning (gpt-6 only, as a JSON schema; None elsewhere): it picks
+        # the kind of action better and asks back far less on clear messages. PLANZ_CHAT_ACT_EFFORT=none
+        # turns it off; a failed call falls back to tool_llm.
+        self.act_llm = schema_reasoning_model(
+            MODEL_NAME, (os.getenv("PLANZ_CHAT_ACT_EFFORT") or "low").strip().lower(), verbose=True)
         # Reads a few candidate items and answers from one (lookup): no variety wanted, so temperature 0.
         self.read_llm = chat_model(MODEL_NAME, temperature=0, verbose=True)
 
@@ -578,10 +583,19 @@ class EventChatbot:
         if extra:
             messages.append(HumanMessage(content=extra))
         with traced("chat", "act" if not extra else "act_revise", {"message": human[-500:], "observation": extra},
-                    subject_id=conversation_id, model=model_name(self.tool_llm),
+                    subject_id=conversation_id, model=model_name(self.act_llm or self.tool_llm),
                     prompt=chat_action.ACTION_PROMPT) as span:
-            action = self.tool_llm.with_structured_output(chat_action.ChatAction).invoke(
-                ChatPromptValue(messages=messages))
+            action = None
+            if self.act_llm is not None:
+                try:
+                    action = self.act_llm.with_structured_output(chat_action.ChatAction, method="json_schema").invoke(
+                        ChatPromptValue(messages=messages))
+                except Exception as e:  # the same step without reasoning still decides
+                    self.logger.warning(f"Action step with reasoning failed for {conversation_id}, asking "
+                                        f"without it: {type(e).__name__}: {e}")
+            if action is None:
+                action = self.tool_llm.with_structured_output(chat_action.ChatAction).invoke(
+                    ChatPromptValue(messages=messages))
             span.output = action.model_dump()
         return action
 

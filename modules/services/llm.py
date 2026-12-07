@@ -17,6 +17,10 @@ provider: OpenAI by default, or any OpenAI-compatible server (Ollama, LM Studio,
                         (qwen3.5 and other thinking models answer JSON in about a second instead of never).
                         OpenAI models get what they accept (see _model_params): none for gpt-5.x,
                         minimal for gpt-5-mini/nano, nothing for gpt-4o and gpt-4.1.
+  PLANZ_CHAT_ACT_EFFORT  reasoning effort of the chat's action step on gpt-6 (default low; none turns it
+                        off). That one call is sent as a JSON schema, the only structured form gpt-6 takes
+                        with reasoning on. On dev2 it chose the right kind of action 110 times of 119
+                        instead of 99 and asked back on 2% of clear messages instead of 11%, at the same cost.
   PLANZ_LLM_STRUCTURED_METHOD  how structured answers are asked for on a local server: json_schema (default;
                         the server constrains the output), function_calling or json_mode. Many local models
                         write a tool call as plain text, which function_calling reads as no answer.
@@ -298,6 +302,19 @@ def chat_model(model_name: str, temperature: float = 0, role: str = "main", **kw
         extra["extra_body"] = {"reasoning_effort": effort}
     return _chat_cls()(model=model, temperature=temperature, structured_method=_structured_method(base_url),
                        **extra, **_key(base_url), **kwargs)
+
+
+def schema_reasoning_model(model_name: str, effort: str, role: str = "fast", **kwargs):
+    """A chat model that thinks before a JSON-schema answer, or None when the model or server has no such
+    mode (then the caller keeps its usual model). gpt-6 on chat completions refuses function tools with
+    reasoning on but takes a JSON schema with it (checked December 2026). Call the result with
+    with_structured_output(schema, method="json_schema"); it runs at temperature 1, as reasoning requires."""
+    base_url = _base_url("PLANZ_LLM_BASE_URL")
+    model = _role_model(role) or model_name
+    if base_url is not None or effort in ("", "none", "off") or not re.match(r"gpt-6", model.lower().split("/")[-1]):
+        return None
+    return _chat_cls()(model=model, temperature=1, structured_method=None, max_retries=_max_retries(),
+                       extra_body={"reasoning_effort": effort}, **_timeout(base_url), **kwargs)
 
 
 def _primary_embeddings():

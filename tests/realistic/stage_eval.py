@@ -262,20 +262,10 @@ def route(out_path: str) -> None:
     bot = mod.EventChatbot(model, db, memory=memory.ConversationMemory(str(Path(tempfile.mkdtemp()) / "m.sqlite")))
     cap = float(os.getenv("E2E_MAX_USD", "0.3"))
     p_in, p_out = (float(x) for x in os.getenv("E2E_PRICE", "0.10,0.50").split(","))
-    effort = os.getenv("STAGE_EFFORT")
-    if effort:
-        # An experiment: the action step with reasoning on. The chat sends every structured answer as a
-        # function tool, which this model accepts only with reasoning off; a JSON schema answer takes both.
-        from langchain_openai import ChatOpenAI
-
-        class WithSchema:
-            def __init__(self, llm):
-                self.llm, self.model_name = llm, f"{model}@{effort}"
-
-            def with_structured_output(self, schema, **kw):
-                return self.llm.with_structured_output(schema, method="json_schema")
-        bot.tool_llm = WithSchema(ChatOpenAI(model=model, temperature=1, extra_body={"reasoning_effort": effort}))
-        model = f"{model}@{effort}"   # its answers are cached apart
+    base_model = model
+    if bot.act_llm is not None:
+        # The action step runs with reasoning (PLANZ_CHAT_ACT_EFFORT, default low): cached apart from "none".
+        model = f"{model}@{(os.getenv('PLANZ_CHAT_ACT_EFFORT') or 'low').strip().lower()}"
     CACHE.mkdir(exist_ok=True)
     cache_file = CACHE / "route_cache.json"
     cache = json.loads(cache_file.read_text(encoding="utf-8")) if cache_file.is_file() else {}
@@ -306,7 +296,7 @@ def route(out_path: str) -> None:
             return asked["scope"]
         turns = bot.memory.get_conversation_history(conversation_id, 1)
         previous = turns[-1]["user_message"] if turns else ""
-        key = hashlib.sha1("\x1f".join([model, "whose:json_schema", ca.WHOSE_PROMPT, asker or "", previous, question])
+        key = hashlib.sha1("\x1f".join([base_model, "whose:json_schema", ca.WHOSE_PROMPT, asker or "", previous, question])
                            .encode("utf-8")).hexdigest()
         if key in cache:
             hits += 1
