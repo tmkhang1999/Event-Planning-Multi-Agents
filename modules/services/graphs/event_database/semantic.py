@@ -28,7 +28,11 @@ MAX_GAP = 0.08
 MAX_HITS = 3
 MAX_TEXT = 2000        # characters of a row sent to the embedder
 MAX_PROJECTS = 16      # projects whose vectors stay in memory
-RETRY_AFTER_S = 300    # after a failure the embedder is left alone this long, so a dead key costs one call
+# After a failure the embedder is left alone, a little longer each time in a row: one slow call costs seconds
+# of word-only search, a dead key ends at one call per RETRY_AFTER_S. A fixed 300 s after any failure once
+# left half the lookups of a run without the search by meaning, after a single timeout.
+FIRST_RETRY_S = 10
+RETRY_AFTER_S = 300
 
 
 def enabled() -> bool:
@@ -50,6 +54,7 @@ class MeaningIndex:
         self._cache = OrderedDict()   # project_id -> {(kind, id): (digest, unit vector)}
         self._lock = threading.Lock()
         self._down_until = 0.0
+        self._failures = 0   # in a row; a success resets it
 
     def _unit(self, vectors) -> np.ndarray:
         v = np.asarray(vectors, dtype="float32")
@@ -88,10 +93,13 @@ class MeaningIndex:
             matrix = self._vectors(project_id, rows)
             query = self._unit(self._embedder.embed_query(message.strip()[:MAX_TEXT]))
         except Exception as e:
-            self._down_until = time.time() + RETRY_AFTER_S
-            logger.error("Lookup by meaning failed, word match only for the next %ss: %s: %s",
-                         RETRY_AFTER_S, type(e).__name__, e)
+            self._failures += 1
+            wait = min(RETRY_AFTER_S, FIRST_RETRY_S * 2 ** (self._failures - 1))
+            self._down_until = time.time() + wait
+            logger.error("Lookup by meaning failed (%s in a row), word match only for the next %ss: %s: %s",
+                         self._failures, wait, type(e).__name__, e)
             return None
+        self._failures = 0
         return matrix @ query
 
     def rank(self, project_id, rows: list, message: str, k: int = 10) -> list:

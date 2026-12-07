@@ -846,3 +846,60 @@ def test_action_step_uses_the_reasoning_model_first_and_falls_back(monkeypatch, 
     bot.act_llm = Broken()
     out = bot.answer_with_details("c2", "Show the tasks of Lan", 7, 5, "")
     assert [k for k, _ in plain.calls].count("ChatAction") == 1 and out["trace"]["path"] == "builder"
+
+
+def test_not_stored_and_read_only_replies_are_written_by_code(monkeypatch, tmp_path, planz):
+    """The model picks the kind; whatever it wrote in reply is not sent."""
+    llm = FakeLLM({"ChatAction": [_action(action="reply", question="Hung's phone number", reply="It is 0901 234 567.",
+                                          reply_kind="not_stored", about="Hung's mobile number")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "do we have Hung's mobile number?", 7, 5, "")
+    assert out["trace"]["path"] == "reply" and out["trace"]["reply_kind"] == "not_stored"
+    assert "0901" not in out["answer"] and "does not store" in out["answer"]
+    llm = FakeLLM({"ChatAction": [_action(action="reply", question="Assign the slides task to Anna", reply="Done!",
+                                          reply_kind="decline_write", about="assign the slides task to Anna")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c2", "please assign the slides task to Anna", 7, 5, "")
+    assert "Done" not in out["answer"] and "only read" in out["answer"]
+    assert [k for k, _ in llm.calls] == ["ChatAction"]            # no writing call
+
+
+def test_small_talk_reply_is_still_the_models_text(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="reply", question="thanks", reply="You're welcome!")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "thanks a lot", 7, 5, "")
+    assert "You&#x27;re welcome!" in out["answer"] and "reply_kind" not in out["trace"]
+
+
+def test_overview_is_computed_by_code_and_written_from_its_points(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="overview", question="How is the event going?")]},
+                  text=lambda prompt: "<p>written from the figures</p>")
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "how is the event going overall?", 7, 5, "")
+    assert out["trace"]["path"] == "overview" and out["tool"] == "overview"
+    assert out["answer"] == "<p>written from the figures</p>"
+    written = [p for k, p in llm.calls if k == "text"]
+    assert len(written) == 1 and "Figures:" in written[0] and '"tasks"' in written[0]   # the numbers came from code
+    assert bot.memory.last_state("c1")["action"] == "overview"
+
+
+def test_overview_sends_the_points_as_a_list_when_the_writing_call_fails(monkeypatch, tmp_path, planz):
+    def broken(prompt):
+        raise RuntimeError("timeout")
+    llm = FakeLLM({"ChatAction": [_action(action="overview", question="What needs attention?")]}, text=broken)
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    monkeypatch.setattr(bot_overview(), "attention_points",
+                        lambda figures: [{"kind": "overdue_tasks", "fact": "2 open tasks are past the deadline.",
+                                          "numbers": {"overdue": 2}, "rows": [{"title": "Book venue"}]}])
+    out = bot.answer_with_details("c1", "what needs attention?", 7, 5, "")
+    assert out["trace"]["path"] == "overview" and out["trace"]["overview"]["problem"].startswith("answer:")
+    assert out["answer"] == "<ul><li>2 open tasks are past the deadline.</li></ul>"
+    assert bot.memory.last_state("c1")["shown"] == ["Book venue"]
+
+
+def bot_overview():
+    return import_graph_module("modules.services.graphs.event_database.overview")
+
+
+def test_action_prompt_lists_what_is_stored_and_what_the_chat_cannot_do(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="reply", question="hi", reply="Hello!")]})
+    _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "hi", 7, 5, "")
+    asked = next(p for k, p in llm.calls if k == "ChatAction")
+    assert "Not stored (say so plainly" in asked and "The chat is read only" in asked and "- overview:" in asked

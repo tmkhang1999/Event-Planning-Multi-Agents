@@ -359,6 +359,7 @@ def test_reasoning_with_a_json_schema_is_offered_for_gpt_6_on_openai_only(monkey
     model = llm.schema_reasoning_model("gpt-6-luna", "low")
     assert model.extra_body == {"reasoning_effort": "low"} and model.temperature == 1
     assert model.structured_method is None          # the caller asks for json_schema
+    assert model.max_retries == 0 and model.request_timeout == 30.0   # slow: ask without reasoning instead
     assert llm.schema_reasoning_model("gpt-6-luna", "none") is None
     assert llm.schema_reasoning_model("gpt-4o-mini", "low") is None
     monkeypatch.setenv("PLANZ_LLM_BASE_URL", "http://localhost:11434/v1")

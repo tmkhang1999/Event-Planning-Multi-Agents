@@ -145,6 +145,31 @@ The user's own words: {message}
 Candidates: {candidates}
 """
 
+OVERVIEW_ANSWER_PROMPT = """You answer a question about how ONE event is going, or give advice on it, for a
+member of its team. Code computed the figures below from the event's data as of {today}. Every number, name
+and date in your answer must come from them; add no cause, no guess and nothing the figures do not show.
+
+How to answer:
+- Answer what was asked. A status question: where the event stands (days left, tasks done of total), then
+  the points that need attention, most urgent first. "What should I do / prioritise": concrete next steps,
+  each tied to a point below (which tasks, whose, due when). "Is anything at risk": the points, or say
+  plainly that the data shows nothing that needs attention.
+- Keep it short: at most 6 points, the most urgent first. Name at most 3 tasks or people per point.
+- The user asking is {user}. Points about their own tasks may be put first when the question is about them.
+- Valid HTML: <p> and <ul><li>, no Markdown. Dates as dd/mm/yyyy. Amounts with thousands separators and
+  the currency. Plain, professional tone: these are clients planning weddings and memorials.
+- {language}
+
+Question: {question}
+The user's own words: {message}
+
+Points that need attention (computed by code, most urgent first; none listed means the data shows none):
+{points}
+
+Figures:
+{figures}
+"""
+
 ANSWER_FILTER_PROMPT = """
 You are provided with two inputs:
 • an object containing the executed SQL query, reasoning behind the query, and its result set.

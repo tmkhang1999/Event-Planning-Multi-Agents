@@ -22,6 +22,8 @@ provider: OpenAI by default, or any OpenAI-compatible server (Ollama, LM Studio,
                         off). That one call is sent as a JSON schema, the only structured form gpt-6 takes
                         with reasoning on. On dev2 it chose the right kind of action 110 times of 119
                         instead of 99 and asked back on 2% of clear messages instead of 11%, at the same cost.
+  PLANZ_CHAT_ACT_TIMEOUT  seconds that reasoning call may take (default 30, no retry) before the
+                        action step is asked again without reasoning.
   PLANZ_LLM_STRUCTURED_METHOD  how structured answers are asked for on a local server: json_schema (default;
                         the server constrains the output), function_calling or json_mode. Many local models
                         write a tool call as plain text, which function_calling reads as no answer.
@@ -62,6 +64,7 @@ STRUCTURED_METHODS = ("json_schema", "function_calling", "json_mode")
 ROLES = ("fast", "sql", "main")
 DEFAULT_LOCAL_TIMEOUT = 120.0
 DEFAULT_TIMEOUT = 120.0  # OpenAI's client default is 600 s with two retries
+DEFAULT_ACT_TIMEOUT = 30.0  # the chat's action step with reasoning; then it is asked without
 DEFAULT_EMBED_TIMEOUT = 30.0  # an embedding answers in about a second; the client's default is 600 s
 _PLACEHOLDER_KEY = "not-needed-for-local-server"
 
@@ -426,8 +429,15 @@ def schema_reasoning_model(model_name: str, effort: str, role: str = "fast", **k
     model = _role_model(role) or model_name
     if base_url is not None or effort in ("", "none", "off") or not re.match(r"gpt-6", model.lower().split("/")[-1]):
         return None
-    return _chat_cls()(model=model, temperature=1, structured_method=None, max_retries=_max_retries(),
-                       extra_body={"reasoning_effort": effort}, **_timeout(base_url), **_with_usage(kwargs))
+    # Its own short limit and no retry: the caller falls back to the call without reasoning, so one slow
+    # reasoning call costs seconds, not the 120 s default plus a retry (seen once: a 136 s chat turn).
+    raw = (os.getenv("PLANZ_CHAT_ACT_TIMEOUT") or "").strip()
+    try:
+        limit = float(raw) if raw else DEFAULT_ACT_TIMEOUT
+    except ValueError:
+        raise ValueError(f"PLANZ_CHAT_ACT_TIMEOUT={raw!r} is not a number of seconds") from None
+    return _chat_cls()(model=model, temperature=1, structured_method=None, max_retries=0, timeout=limit,
+                       extra_body={"reasoning_effort": effort}, **_with_usage(kwargs))
 
 
 def _primary_embeddings():

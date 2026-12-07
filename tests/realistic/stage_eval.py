@@ -363,7 +363,8 @@ def route(out_path: str) -> None:
     # --- scores
     by_id = {m["id"]: m for m in messages()}
     can_run = {o["id"] for o in out}
-    group = {"lookup": "answer", "query": "answer", "sql": "answer", "clarify": "ask", "reply": "reply"}
+    group = {"lookup": "answer", "query": "answer", "overview": "answer", "sql": "answer", "clarify": "ask",
+             "reply": "reply"}
     can = {i: g["spec"] for i, g in gold.items() if g.get("spec") and i in can_run}
     mine = {o["id"]: o["spec"] for o in out if o.get("action") == "query" and o.get("spec") and o["id"] in can}
     rows_ok = run_specs(mine, verbose=False, db=db)

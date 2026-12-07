@@ -75,10 +75,17 @@ For each message choose one action:
   or when a word fits two different things in this event's data ("extra costs": overspending or the
   expenses titled as extras; "money left" for a part of the event that has no budget of its own). Do not
   clarify what one reading of the data answers plainly.
-- reply: greetings, thanks, complaints, or anything that is not a question about this event's data:
-  requests to change data, writing help, advice, things the app does not store (guest RSVPs, weather,
-  vendor phone numbers, whether a payment was reconciled or invoiced). Put a short, polite answer in reply.
-  Never invent data.
+- overview: the message asks how the event as a whole is going, for a summary or a status report, what
+  needs attention, what is at risk, or what to do next ("tinh hinh chung sao roi", "co gi can lo khong",
+  "nen uu tien gi truoc", "give me a status update"). Code computes the event's figures and the points that
+  need attention, and the answer or advice is written from them: you need no spec. A question about one
+  number ("how many tasks are overdue", "% done") is query, not overview.
+- reply: greetings, thanks, complaints, or anything that is not a question about this event's data. Set
+  reply_kind: not_stored when it asks for something the app does not store (see "Not stored" below),
+  decline_write when it asks you to change data or to act (see "It cannot" below), chat for the rest
+  (small talk, writing help, general advice not about this event). For not_stored and decline_write put
+  the thing asked for in about, in the user's words; code writes the reply. For chat put a short, polite
+  answer in reply. Never invent data.
 
 One thing or many: "when is the cake tasting due", "who helps with the seating plan", "is the fireworks task
 still there", "dat in bao nhieu thiep" (a quantity written in a task, even right after a money question) are
@@ -122,11 +129,16 @@ Message: {message}{grounding}"""
 
 
 class ChatAction(BaseModel):
-    action: Literal["lookup", "query", "sql", "clarify", "reply"]
+    action: Literal["lookup", "query", "overview", "sql", "clarify", "reply"]
     question: str = Field(description="The request as one stand-alone sentence in the user's language.")
     find: str | None = Field("", description=(
         "For lookup: the one thing asked about, in a few words, named as earlier turns name it."))
     spec: QuerySpec | None = Field(None, description="Filled when action is query; null otherwise.")
+    reply_kind: Literal["chat", "not_stored", "decline_write"] | None = Field("chat", description=(
+        "For reply: not_stored (the app does not hold it), decline_write (a request to change data or to act), "
+        "chat (anything else)."))
+    about: str | None = Field("", description=(
+        "For reply with not_stored or decline_write: what the user asked for, in a few of their own words."))
     topic: Literal["tasks", "budget", "other"] | None = Field("other", description="For sql: what it is about.")
     reply: str | None = Field("", description="For clarify and reply: the message to the user.")
     person_because: str | None = Field("", description=(

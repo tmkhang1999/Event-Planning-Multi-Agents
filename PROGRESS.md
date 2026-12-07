@@ -123,7 +123,7 @@ Results on gpt-6-luna (graded by Claude with the same rubric as before; held-out
 - The ask-or-answer column is within run-to-run noise of the one before it. Where the rule acted, the trace shows no loss: on dev 3 questions back became answers with their reading shown and 1 shared name was answered for each person, all graded right; on the held-out set 1 shared name went from wrong to right and 1 follow-up was answered but still wrong. The runs in that column also had the reworded asker line (now put back), which accounts for 2 of the 3 ambiguous dev messages lost; the same answer was also graded right in one round and partial in the next once, so single-message differences between grading rounds are not evidence.
 - Final code (asker line put back, language fix): one dev run and one held-out run, in the last column. Both are within run-to-run noise of the columns before, so the two late changes cost nothing. Held-out by path: builder 55/75, question back 8/21, reply 14/16, text-to-SQL 4/8. A network drop failed 72 dev messages of that run; the 74 messages of their sessions were run again and merged.
 - Held-out hygiene: to decide on the follow-up rule, counts of held-out questions back were read by category (first turn or follow-up, what grounding found, grade), not the messages. The set is slightly less clean for it.
-- API cost of all runs for this branch: about 3.8 USD up to Gate A (a 250-message run costs 0.18 USD, a 120-message run 0.11 USD).
+- API cost of all runs for this branch: about 4.5 USD up to the final gate (a 250-message run costs 0.18 USD, a 120-message run 0.11 USD).
 
 #### Second dev event and the map of what users ask (2026-12-07)
 
@@ -268,7 +268,36 @@ Gate A left questions back on clear messages as the largest loss. Before writing
 
 - Now the default: `llm.schema_reasoning_model` builds the model for that one call (gpt-6 on OpenAI only; `PLANZ_CHAT_ACT_EFFORT=none` turns it off), and a failed call falls back to the call without reasoning. The small "whose rows" question stays without reasoning, as measured.
 - The 12 questions back were three percent-done questions, three requests to change data, two facts in notes and four single cases; no rule was written for them.
-- dev2 is a tuning set, so this is to be confirmed on the held-out event (run started the same day).
+- dev2 is a tuning set; the end-to-end check on both events is in the final gate below.
+
+#### Capability table, fixed replies and the overview in the chat flow (2026-12-07)
+
+- The pieces built on their own branch (`capabilities.py`, `overview.py`, 40 new messages in `tests/realistic/extra/`) are merged and wired in: the action prompt carries the stored / not stored / cannot do table, a not-stored or change-data reply is fixed text chosen by `reply_kind`, and the new `overview` action answers status and "what next" questions from figures computed by code.
+- Covered by the offline tests (1221 passed). With the longer prompt the action step on dev2 chose the right kind of action 113 times of 119 (110 before it) and never took `overview` for a dev2 message; the end-to-end numbers are in the next section.
+
+#### Final gate: reasoning low + capability table + overview (2026-12-07)
+
+One run of the final code on dev2 and the held-out event against the Gate A run. Only the messages whose path, rows or item read changed (37 and 39) were graded again, both answers side by side under random labels; the others keep their Gate A grade for both versions. The Gate A column therefore differs by a few messages from the table above (another grading round).
+
+| | dev2 (119) | Held-out (120) | Both (239) |
+|---|---|---|---|
+| Right, Gate A code | 98 (82%) | 91 (76%) | 189 (79%) |
+| Right, final code | 100 (84%) | 96 (80%) | 196 (82%) |
+| Became right / became not right | 9 / 7 | 9 / 4 | 18 / 11 (sign test p = 0.27) |
+| Wrong and stated as fact | 7 -> 8 | 15 -> 12 | 22 -> 20 (8%) |
+| Right, or a question back or a reply (nothing false stated) | 102 (86%) | 100 (83%) | 202 (85%) |
+| Questions back on messages labelled clear | 9 -> 1 of 107 | 7 -> 1 of 109 | |
+| Seconds per message, median / p90 | 4.2 -> 5.6 / 9.9 -> 13.3 | 4.0 -> 5.6 / 9.2 -> 12.3 | |
+
+- Against the code before this work (71% right, 15% wrong stated as fact) the two unseen events are at 82% and 8%. The step from Gate A to the final code is within chance on its own; the gain on the held-out event (+5) is larger than on dev2 (+2).
+- By leaf, Gate A -> final: one number 5 -> 10 of 13 (dev2) and 7 -> 8 of 10; requests to change data 7 of 7 on both; not stored 6 of 6 and 7 of 7; lists 26 -> 22 of 29 (dev2) and 15 of 26 (held-out, unchanged); the asker's own rows 14 -> 12 of 16 and 8 -> 7 of 11.
+- By path of the final run: lookup 44 of 48 and 44 of 50; query builder 26 of 35 and 24 of 34; text-to-SQL 7 of 11 and 4 of 7; replies 19 of 20 and 19 of 21.
+- What reasoning costs: about 1.5 s more per message at the median and 3 s at p90. With reasoning the action step sets "me" less often and adds "assignee only" on its own (two dev2 messages each), which is the loss on the asker's own rows and on lists.
+- A first run of this gate was thrown away: one embedding failure switched the search by meaning off for 300 s and half the lookups of both runs lost it. `semantic.py` now waits 10 s after one failure and longer only when failures repeat; the reasoning call has its own 30 s limit and no retry (`PLANZ_CHAT_ACT_TIMEOUT`). On that damaged run, 56 changed messages graded: 17 became right, 22 not right.
+- The 40 new messages (`tests/realistic/extra/`, one run, graded once): 32 right. Requests to change data 6 of 6, not stored 6 of 6, overview 7 of 9, lists 5 of 6, missing referent 5 of 5, advice 1 of 6. The advice misses are questions about a part of the event ("what should he do first", "which of those two first"): the overview is computed for the whole event and does not read the previous turn or a person. That is the next item.
+- Held-out hygiene: only counts were read.
+- Not reached: about 85% right and under 6% wrong stated as fact. Left, by size: lists and counts through the query builder on the held-out event (24 of 34), advice about a part of the event, "my rows" under reasoning.
+- Cost: 0.31 USD for this gate and the new messages, 0.22 USD for the damaged run, 0.06 USD for the action-step runs. API cost of this plan in total: about 1.76 USD. Result files: `results/final-dev2-gpt6luna.json`, `results/final-heldout-gpt6luna.json`, `results/final-extra-gpt6luna.json`.
 
 ### Backend hardening (branch `claude/backend-hardening-fbf9e0`)
 

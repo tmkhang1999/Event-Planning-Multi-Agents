@@ -6,6 +6,7 @@ A query that fails the checks or the database goes back to the model with the ex
 max_attempts times; then the user gets a plain error. Each model step and each run is traced ('chat').
 """
 import html
+import json
 import logging
 import os
 import re
@@ -19,7 +20,7 @@ from langgraph.graph.state import CompiledStateGraph
 from modules.services import common
 from modules.services.common import create_few_shot_prompt_template
 from modules.services.trace_store import model_name, traced
-from . import chat_action, chat_tools, checks, grounding, query_builder, semantic
+from . import capabilities, chat_action, chat_tools, checks, grounding, overview, query_builder, semantic
 from .examples import sql_examples
 from .memory import ConversationMemory
 from .models import ClassificationOutput, QueryResponse, Query, QuestionType, SQLState, SchemaRelevance
@@ -604,6 +605,7 @@ class EventChatbot:
         grounding found. Shared by the chat flow and first_action(), so a stage eval reads the same inputs."""
         values = query_builder.project_values(self.database, project)
         system = (chat_action.ACTION_PROMPT.format(language=answer_language(lang))
+                  + capabilities.to_prompt() + "\n\n"
                   + query_builder.prompt_text(values, query_builder.today_of(self.database), one_item=False,
                                               titles=0))
         history = self.memory.get_formatted_history(conversation_id, limit=3, max_answer_chars=200)
@@ -724,7 +726,7 @@ class EventChatbot:
                 try:
                     action = self._act(system, human, conversation_id, f"Observation: {doubt}")
                     self.logger.info(f"Action decided again ({trace['action']} -> {action.action}): {doubt[:80]}")
-                    if trace["action"] == "clarify" and action.action in ("query", "sql", "lookup"):
+                    if trace["action"] == "clarify" and action.action in ("query", "sql", "lookup", "overview"):
                         # A question back turned into an answer for one reading: the user is shown that reading.
                         assumed = checks.assumption_line(lang, action.question)
                 except Exception as e:
@@ -748,6 +750,16 @@ class EventChatbot:
                     self.logger.warning(f"Lookup gave no answer ({looked.get('problem')}); using text-to-SQL: "
                                         f"{question!r}")
                     looked = None
+            summary = None
+            if action.action == "overview":
+                user = values["people"].get(uid) or "a team member not on any task"
+                summary = self._overview_answer(action, question, project, user, lang, conversation_id)
+                trace["overview"] = {k: summary[k] for k in ("points", "errors", "problem") if k in summary}
+                if summary.get("answer") is None:
+                    # No figures at all: text-to-SQL answers the stand-alone question instead.
+                    self.logger.warning(f"Overview gave no answer ({summary.get('problem')}); using text-to-SQL: "
+                                        f"{question!r}")
+                    summary, action.action = None, "sql"
             if action.action == "query" and action.spec is not None:
                 # The spec as the model wrote it, before code edits it: tells a model slip from a code slip.
                 trace["spec_model"] = action.spec.model_dump(exclude_defaults=True)
@@ -823,12 +835,24 @@ class EventChatbot:
             trace["assumed"] = assumed or None
             trace["spec"] = action.spec.model_dump(exclude_defaults=True) if action.spec is not None else None
 
-            if action.action in ("reply", "clarify"):
+            if action.action == "reply" and action.reply_kind in ("not_stored", "decline_write"):
+                # The model only decides the kind; the sentence is fixed text (capabilities.py), the same on
+                # every run and with nothing in it the data does not show.
+                out.update(answer=capabilities.reply(action.reply_kind, lang, action.about or ""),
+                           question_type=QuestionType.NON_PROJECT.value)
+                saved.update(action="reply", spec=last.get("spec"), shown=last.get("shown"))
+                trace["path"], trace["reply_kind"] = "reply", action.reply_kind
+            elif action.action in ("reply", "clarify"):
                 text = (action.reply or "").strip() or ("Bạn có thể nói rõ hơn được không?" if lang == "vi"
                                                          else "Could you say a bit more about what you need?")
                 out.update(answer=f"<p>{html.escape(text)}</p>", question_type=QuestionType.NON_PROJECT.value)
                 saved.update(action=action.action, spec=last.get("spec"), shown=last.get("shown"))
                 trace["path"] = action.action
+            elif summary is not None:
+                out.update(answer=self._with_reading(assumed, summary["answer"]), rows=summary["rows"],
+                           question_type=QuestionType.GENERAL_REQUEST.value, tool="overview")
+                saved.update(action="overview", spec=None, shown=summary["shown"] or last.get("shown"))
+                trace["path"] = "overview"
             elif looked is not None:
                 out.update(answer=self._with_reading(assumed, looked["answer"]), rows=looked["rows"],
                            question_type=looked["question_type"].value, tool="lookup")
@@ -948,6 +972,50 @@ class EventChatbot:
             out["question_type"] = KIND_TYPE.get(used[0]["kind"], QuestionType.TASK_REQUEST)
         return {**out, "used": [str(r.get("title") or "") for r in used], "found": bool(read.found),
                 "rows": used, "answer": text if text.startswith("<") else f"<p>{html.escape(text)}</p>"}
+
+    def _overview_answer(self, action, message: str, project: int, user: str, lang, conversation_id: str) -> dict:
+        """"How is the event going / what needs attention / what next": code computes the figures and the
+        attention points (overview.py), one call writes the answer from them. Returns {answer, rows, shown,
+        points, errors}; answer is None with a `problem` when no figure could be read. If the writing call
+        fails, the points are sent as a plain list, so the user still gets the facts."""
+        out = {"answer": None, "rows": [], "shown": [], "points": []}
+        try:
+            figures = overview.event_overview(self.database, project)
+            points = overview.attention_points(figures)
+        except Exception as e:
+            out["problem"] = f"overview: {type(e).__name__}: {e}"[:200]
+            return out
+        out["errors"] = sorted(figures.get("errors") or {})
+        parts = [k for k in figures if k not in ("today", "project_id", "errors")]
+        if not parts:
+            out["problem"] = f"no part of the overview could be read: {', '.join(out['errors']) or 'none'}"
+            return out
+        out["points"] = [p["kind"] for p in points]
+        out["rows"] = [[p["kind"], p["fact"]] for p in points]
+        out["shown"] = [str(r["title"]) for p in points for r in p.get("rows") or [] if r.get("title")][:15]
+        facts = "\n".join(f"- {p['fact']}" for p in points) or "(none)"
+        prompt = PromptTemplate(template=OVERVIEW_ANSWER_PROMPT,
+                                input_variables=["question", "message", "points", "figures", "language", "user", "today"])
+        try:
+            with traced("chat", "overview_answer", {"question": action.question, "points": out["points"]},
+                        subject_id=conversation_id, model=model_name(self.answer_llm),
+                        prompt=OVERVIEW_ANSWER_PROMPT) as span:
+                text = self.answer_llm.invoke(prompt.format_prompt(
+                    question=action.question or message, message=message, points=facts, user=user,
+                    figures=json.dumps(figures, ensure_ascii=False, default=str)[:12_000],
+                    language=answer_language(lang), today=figures.get("today"))).content
+                span.output = text
+            out["answer"] = (text or "").strip() or None
+        except Exception as e:
+            self.logger.error(f"Overview answer failed for {conversation_id}, sending the points as a list: "
+                              f"{type(e).__name__}: {e}")
+            out["problem"] = f"answer: {type(e).__name__}: {e}"[:200]
+        if out["answer"] is None:
+            items = "".join(f"<li>{html.escape(p['fact'])}</li>" for p in points)
+            out["answer"] = f"<ul>{items}</ul>" if items else None
+            if out["answer"] is None:
+                out.setdefault("problem", "answer: empty and no attention point to list")
+        return out
 
     @staticmethod
     def _with_reading(assumed: str, answer: str) -> str:
