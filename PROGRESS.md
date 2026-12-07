@@ -94,23 +94,104 @@ The first backend PlanZ ran in production, built with LangChain/LangGraph and Fa
 - Model-written SQL that keeps only the asker's rows, when the message did not ask about their own tasks, gets one more try from the raw message ("Dem giup c..." = "count for me").
 - Realistic eval on gpt-6-luna: 82% (205/250), the same as before. Ambiguous questions went from 58% to 68%. The run had two misses from the first version of the name check ("Minh ben chup anh" asked back); the quoted-words rule fixed them in a rerun of those sessions. The other changes either way were the model answering the same message differently between runs.
 
+### Chat harness: grounding, checks, held-out set (branch `chat-quality`)
+
+Goal: stop fixing one failed message at a time. The causes behind the misses were mapped first (the model sees only part of the data, the query spec has gaps, decision rules live in prompt text, nothing checks a result after it runs, and the eval was the same 250 messages the prompt was tuned on), and each got a general piece of code.
+
+- **Grounding** (`grounding.py`): code looks up the message's words in the event's own data (people, titles, dates, amounts) and adds what it finds to the prompt. One-word matches are labelled, one-letter words never match, and a name or amount that several rows share is settled by the earlier turn. "Task or expense" for the same title is read from the money words of the message, so the model does not ask back for it.
+- **Checks with a bounded repair** (`checks.py`): after the model decides, code compares the action and the spec with the message; each finding is one line the model sees before it decides again (at most two spec revisions, one decision revision). `FIELD_CUES` is the coverage table of the spec: words with a fixed meaning and the field they must fill; a test keeps it equal to the spec's fields. A message with no content ("???", "da vang") that is still treated as a data question after the finding gets a fixed line from code. A failed revision call keeps the first result (one run lost a turn to this before the guard).
+- **Numbers from code**: counts and sums of a result are computed in code and the answer copies them.
+- **Rules that did not pay were dropped**, each after a dry run on the judged dev logs: "a message that names nothing continues the previous turn" (fired on 4 right questions back for 1 wrong), "a spec with no filter although the words name an item" (2 right, 0 wrong), "a reply although a task matches" (10 right). They are noted in the code.
+- **Ask or answer** (product rule: reliable, fast, comfortable): when a message has more than one reading, code decides. The earlier turn settles it: answer, and the reply opens with the reading taken. A few candidates and a short answer (a first name up to 3 people share with up to 10 rows together): answer for each. Otherwise one short question that names the options with their sizes. A reading is never taken without being shown.
+- **Language of the reply**: Vietnamese typed without accents was read as English when it had "the", "a" or "to" ("10tr la coc hay thanh toan het r a"), and the reply was then written in English. `detect_language` now counts everyday chat words and treats those short words as English only next to a clearly English word. Right on unaccented Vietnamese: dev 31 of 69 before, 65 after (0 read as English, was 11); held-out, not tuned on, 14 of 33 before, 30 after. English messages unchanged (dev 25 of 25, held-out 16 of 18).
+- **A prompt line that moved decisions**: an asker with no task is described as "a team member not on any task", and the model once answered "???" with "which member has no task?". Rewording the line changed the first action on 4 of 78 first messages with nothing else different (two questions back on ambiguous messages became confident answers), so the wording was put back and the small-talk check in code covers the case. Lesson kept: a wording change in the prompt is not a safe fix; it needs the same two-run measurement as code.
+- **Eval**: every `/chat` result has a `trace`, and `e2e_real.py summary` scores the decision, the rows and the answer apart. `tests/realistic/heldout/` is a second event (company year-end party, 120 messages) written and keyed in ChatGPT and never used for tuning; `paraphrases.jsonl` rewords 30 dev messages.
+
+Results on gpt-6-luna (graded by Claude with the same rubric as before; held-out graded blind to the version):
+
+| Set | Before | Harness | Harness + ask-or-answer rule | Final code |
+|---|---|---|---|---|
+| Dev, 250 messages (tuned on) | 82% (205) | 89% (223 and 224 in two runs) | 88% (218 and 221) | 89% (223) |
+| Held-out, 120 messages (never tuned on) | 60% (72) | 68% (81) | 69% (83) | 68% (81) |
+| Dev decision stage (right kind of reply) | not traced (94% with grounding only) | 98% | 97% and 98% | not rescored |
+| 30 reworded dev messages | - | 70% (21), their originals 83% (25) | not rerun | not rerun |
+
+- The gain is the same size on the set the code never saw (+7.5 points) as on the dev set (+7.4), so it is not fitted to the dev messages. On the held-out set 20 messages became right and 11 became wrong; with one run per version this is a likely gain, not a proven one (two dev runs of the same code differ on 15 of 250 messages).
+- The 22-point gap between the two sets was there before this branch. The held-out event is larger (250 tasks, 18 people) and the action prompt's rules and examples grew from the dev event.
+- Rewording costs about 13 points: 5 of 30 answers were right for the original wording in both runs and wrong for the reworded one.
+- Held-out by path: builder 53/76, question back 10/21 (9 of them on messages that only accept an answer), reply 15/17, text-to-SQL 3/6.
+- The ask-or-answer column is within run-to-run noise of the one before it. Where the rule acted, the trace shows no loss: on dev 3 questions back became answers with their reading shown and 1 shared name was answered for each person, all graded right; on the held-out set 1 shared name went from wrong to right and 1 follow-up was answered but still wrong. The runs in that column also had the reworded asker line (now put back), which accounts for 2 of the 3 ambiguous dev messages lost; the same answer was also graded right in one round and partial in the next once, so single-message differences between grading rounds are not evidence.
+- Final code (asker line put back, language fix): one dev run and one held-out run, in the last column. Both are within run-to-run noise of the columns before, so the two late changes cost nothing. Held-out by path: builder 55/75, question back 8/21, reply 14/16, text-to-SQL 4/8. A network drop failed 72 dev messages of that run; the 74 messages of their sessions were run again and merged.
+- Held-out hygiene: to decide on the follow-up rule, counts of held-out questions back were read by category (first turn or follow-up, what grounding found, grade), not the messages. The set is slightly less clean for it.
+- API cost of all runs for this branch: about 2.2 USD (a 250-message run costs 0.18 USD, a 120-message run 0.11 USD).
+
+#### Second dev event and the map of what users ask (2026-12-07)
+
+The harness scored 89% on the event it was tuned on and 68% on a new one, so its own rules were fitted to one event. Two things were done before changing more code.
+
+- **Second dev event** (`tests/realistic/dev2/`): a tech conference with 257 tasks and 119 messages. It may be read freely, unlike the held-out set. Baseline on the final code, two runs: 86 and 85 of 119 right (72%), builder 60/86, question back 2/8, reply 17/17, text-to-SQL 7/8. It shows the same gap as the held-out set, so it can stand in for it when looking for causes.
+- **A map of what users ask** (`tests/realistic/behaviour_labels.json`): all 489 messages of the three sets were labelled by Claude with one codebook (intent, entity, whose rows, time, role of the turn, ambiguity, whether the answer is in free text). Every message fits a leaf; none needed "other". For the held-out set only the counts per leaf were read.
+
+Share of messages and share right per leaf (unseen = dev2 and held-out together, 239 messages; overall 70% right, and 16% wrong while stated as fact):
+
+| Leaf | Share | Dev right | Unseen right |
+|---|---|---|---|
+| A stored field of one item (deadline, owner, amount) | 16% | 91% | 89% |
+| A fact in a task's notes | 15% | 92% | 58% |
+| A yes/no check on one item | 7% | 95% | 73% |
+| A list by filters | 20% | 81% | 58% |
+| One number (count, total, percent) | 10% | 87% | 69% |
+| A ranking or a breakdown | 4% | 86% | 4 of 4 |
+| A comparison or a calculation | 5% | 86% | 86% |
+| Small talk | 6% | 100% | 100% |
+| A request to change data | 4% | 100% | 71% |
+| Something the app does not store | 4% | 78% | 62% |
+| A word with two meanings | 3% | 2 of 2 | 50% |
+| Unclear whose rows are meant | 2% | 6 of 6 | 40% |
+| A first name several people share | 2% | 4 of 4 | 7 of 7 |
+| Overview, advice, missing referent, vague | 3% | few | almost untested |
+
+- Two leaves hold more than half of the misses on unseen events: facts in notes and lists by filters.
+- By whose rows: the asker's own 59%, a named person 82%, a role or a group 28% (9 messages).
+- By turn: the first message of a session 58%, later messages that stand alone 83%.
+- Causes found on dev2: the task holding the fact is not found when its words differ from the question's, often across languages (about 10 of 39 unstable messages); the "my tasks" guard is a closed word list (0 of 24 own-task questions lost on dev, 9 of 19 on dev2); asking back or answering one reading without saying so (about 13); limits of the query builder (about 5).
+- Offline, the task the reference answer comes from is among the ten nearest by meaning or by words for 43 of 47 note questions; word match alone finds 32.
+- The shares come from messages ChatGPT wrote in persona, so the shape of the tree is firmer than the share of each leaf.
+
+Code changed the same day, covered by the offline tests but not measured end to end yet:
+
+- a list cut at the 50-row cap now carries the real total (and the summed amount for expenses), counted by code; the answer said "there are 50" for 127 tasks;
+- a filter the subject's query does not read is reported to the model instead of dropped (`query_builder.FILTERS_READ`); words given for a budget or a milestone are read as its name, and no match lists the known names;
+- the trace keeps the spec as the model wrote it (`spec_model`) and whether code dropped a "me" filter;
+- lookup by meaning (`semantic.py`): embeddings of each task's title and notes, cached per project, three nearest shown to the action step; `PLANZ_CHAT_SEMANTIC=0` turns it off.
+
+Measured and not adopted: sending specs with an `unsupported` note to text-to-SQL (2 to 4 messages per set, half already right).
+
 ## What's next
 
 Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
 
-1. **Fix the remaining Luna chat errors** (82% now, target about 85%):
-   - run-to-run noise is about 2-3 points, so one run cannot show a 1-2 point gain; average two runs or compare per message;
-   - text-to-SQL is right on only 60% (percentages, "created in" dates, date ranges up to a milestone);
-   - deleted tasks: the app answers "not available" ("how many tasks were deleted", "is the band task still there");
-   - questions the builder cannot express ("who has no done task", "tasks on the same day") get a wrong count;
-   - amounts asked through a task ("vest may het bao nhieu") look in tasks, not expenses.
-2. **Budget:** gpt-5.4-nano still leaves real costs at 0 (Tet party: its pricing round priced none of the 14 tasks at 0) and overestimates minimum budgets. Luna, the default, does neither; keep nano off the planner unless this is fixed.
-3. **Writing quality:** finish `tests/plan_quality` (judge vs hand scores) and commit it.
-4. **Eval upkeep:**
+1. **Chat on a new event** (dev 89%, unseen events 70%): give every leaf of the map above its own handler, and measure each stage offline before any paid end-to-end run.
+   - stage eval (`tests/realistic/stage_eval.py`): the action step against the leaf labels and gold specs, the search against the reference task, the builder against the reference rows; answers of the model are cached so an unchanged stage costs nothing;
+   - find then read, for one-item questions (38% of messages): search by words and by meaning, give the ten nearest items with their notes to the answer step, and require the answer to name its source item;
+   - whose rows: a required field of the spec with the words of the message that say so, checked by code, in place of the word list; filters by role or group;
+   - unclear messages: the model lists up to two readings, code runs them and answers when they agree or are small, asks otherwise;
+   - outside reading data: a table of what the app stores and can do, replies chosen by code; a short overview and advice from the data (product decision 2026-12-07: advice is wanted); about 30 test messages for the untested leaves;
+   - two end-to-end runs only (after the third and the last item), spend cap 1.5 USD; a change is kept when unseen events gain 5 points or more and no leaf of 10+ messages loses over 10;
+   - target: about 85% right and under 6% wrong-but-stated-as-fact on unseen events; 95% as "right or safe" (right, asks back, or says it did not find it).
+2. **Backend, in parallel with the chat work** (no API cost):
+   - roles are read from every project (`query_builder.project_values`, `grounding.build_index`): filter by project;
+   - chat history is keyed by `conversation_id` alone: store and filter by project and user;
+   - no auth: `project_id` and `user_id` are taken from the client as sent; plan and share endpoints are open;
+   - about 15 database round trips per chat message with no cache; seven embedding batches at start-up;
+   - no limit on request size, time or rate; traces hold no token counts or cost; `/chat` takes no user feedback.
+3. **Budget:** gpt-5.4-nano still leaves real costs at 0 (Tet party: its pricing round priced none of the 14 tasks at 0) and overestimates minimum budgets. Luna, the default, does neither; keep nano off the planner unless this is fixed.
+4. **Writing quality:** finish `tests/plan_quality` (judge vs hand scores) and commit it.
+5. **Eval upkeep:**
    - audit the 17 doubtful references in the realistic set;
    - measure Luna prompt caching;
    - extend the chat database cases.
-5. **Housekeeping:**
+6. **Housekeeping:**
    - fix the venv mismatch (langchain-community 0.0.38 with langchain-core 0.3.0; CI works around it with `--no-deps`);
    - replace the deprecated `LLMChain` / `Chain.run` in `event_planner.py`;
    - possibly add GitLab CI.
