@@ -244,3 +244,32 @@ def test_task_titles_can_be_left_out_of_the_prompt(values):
     assert "Book venue" in qb.prompt_text(values, today)
     short = qb.prompt_text(values, today, titles=0)
     assert "Book venue" not in short and "not listed" in short and "Lan Anh Nguyen" in short
+
+
+def test_a_second_person_and_a_title_to_leave_out(db, values):
+    assert titles(run(db, values, subject="tasks", person="Lan", also_person="me")) == ["Book venue", "Plan music"]
+    assert titles(run(db, values, subject="tasks", person="Lan", also_person="James")) == ["Plan music"]
+    assert titles(run(db, values, subject="tasks", text="venue", not_text="deposit")) == ["Book venue"]
+    assert "Book venue" in titles(run(db, values, subject="tasks", text="deposit", not_text="Deposit"))
+    # words no title has are said, not skipped: the list would pass for a shortened one
+    assert run(db, values, subject="tasks", not_text="zeppelin hangar")["note"]
+    assert qb.ignored_filters(qb.QuerySpec(subject="budgets", also_person="Lan")) == {"also_person": "Lan"}
+
+
+def test_two_results_are_set_against_each_other_by_code(db, values):
+    def fig(**spec):
+        return qb.figure(qb.QuerySpec(**spec), run(db, values, **spec))
+    spent, budget = fig(subject="expenses", measure="total"), fig(subject="budgets", measure="total")
+    assert spent == {"what": "amount spent", "value": 57000000} and budget["value"] > 0
+    both = qb.combine(spent, budget)
+    assert both["first_minus_second"] == 57000000 - budget["value"]
+    assert both["first_as_percent_of_second"] == round(100 * 57000000 / budget["value"], 1)
+    assert "first_plus_second" not in both      # money spent plus money planned is not a figure
+    # a small count comes back as its rows; the figure is still the number
+    late, all_tasks = fig(subject="tasks", measure="count", status="overdue"), fig(subject="tasks", measure="count")
+    assert late == {"what": "tasks", "value": 2} and qb.combine(late, all_tasks)["first_plus_second"] == 2 + all_tasks["value"]
+    one, other = fig(subject="tasks", text="Book venue"), fig(subject="tasks", text="Plan music")
+    days = qb.combine(one, other)
+    assert days["days_from_first_to_second"] == (dt.date.fromisoformat(days["second"]["date"])
+                                                 - dt.date.fromisoformat(days["first"]["date"])).days
+    assert qb.combine(late, one) is None and fig(subject="tasks", measure="count", group_by="person") is None

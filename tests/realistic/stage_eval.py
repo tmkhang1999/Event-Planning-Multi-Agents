@@ -349,6 +349,7 @@ def route(out_path: str) -> None:
             row["label"] = a.action
             if ca.needs_sql(a):
                 a.action = "sql"
+            row["spec2"] = a.spec2.model_dump(exclude_defaults=True) if a.spec2 is not None else None
             row.update(action=a.action, spec=spec, me=me, find=a.find or "", question=a.question or "",
                        self_how=how, me_kept=how in ("own", "continued", "unchecked", "added"),
                        whose=asked.get("scope"), part=(done.spec.person_part if done.spec is not None else None))

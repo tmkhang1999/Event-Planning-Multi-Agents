@@ -172,6 +172,7 @@ FIELD_CUES = [
 ]
 NO_CUE = {"subject", "measure", "group_by", "milestone", "category", "role", "text", "date_from", "date_to",
           "date_field", "over_budget", "unused", "min_amount", "max_amount", "limit",
+          "also_person", "not_text",
           "person_words"}   # the model's own note behind person 'me'; chat_action.WHOSE_PROMPT decides, not this
 
 

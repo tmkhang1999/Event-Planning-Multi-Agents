@@ -871,6 +871,38 @@ def test_a_spec_marked_unsupported_goes_to_text_to_sql_with_its_context(monkeypa
     assert out["trace"]["path"] == "builder" and "routed" not in out["trace"]
 
 
+def test_two_specs_are_run_and_compared_by_code(monkeypatch, tmp_path, planz):
+    """ "done out of all": two specs through the builder, the arithmetic under computed_by_code, no SQL writer."""
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Share of open tasks",
+                                          spec=_spec(subject="tasks", measure="count", status="open"),
+                                          spec2=_spec(subject="tasks", measure="count"))]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "what share of tasks is open", 7, 5, "")
+    two = out["trace"]["two"]
+    assert out["trace"]["path"] == "builder" and two["second"]["value"] >= two["first"]["value"] > 0
+    assert two["first_as_percent_of_second"] == round(100 * two["first"]["value"] / two["second"]["value"], 1)
+    assert two["first"]["filters"]["status"] == "open" and not any(k == "QueryResponse" for k, _ in llm.calls)
+    assert two["second_as_percent_of_first"] >= 100
+    # the same spec twice is one spec
+    same = _spec(subject="tasks", measure="count")
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="All tasks", spec=same, spec2=same)]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c3", "how many tasks", 7, 5, "")
+    assert out["trace"]["path"] == "builder" and "two" not in out["trace"]
+    # "X and I": the asker's filter stays even when the small question says the rows are not only theirs
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Tasks of An and me", spec=_spec(
+                       subject="tasks", person="me", also_person="me"))],
+                   "WhoseRows": [_whose("not_own")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c4", "tasks An and I are both on", 7, 5, "")
+    assert out["trace"]["spec"]["person"] == "me" and out["trace"]["self"] == "own"
+    # a second spec with no single figure: text-to-SQL answers, told about both sets of filters
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Open tasks against tasks per person",
+                                          spec=_spec(subject="tasks", measure="count", status="open"),
+                                          spec2=_spec(subject="tasks", measure="count", group_by="person"))],
+                   "QueryResponse": [_query(GOOD)]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c2", "open against per person", 7, 5, "")
+    assert out["trace"]["path"] == "sql" and out["trace"]["two"] == "sql"
+    assert "also needs a second figure or set" in next(p for k, p in llm.calls if k == "QueryResponse")
+
+
 def test_sql_context_carries_the_previous_turn():
     ca = import_graph_module("modules.services.graphs.event_database.chat_action")
     text = ca.sql_context("and mine too?", {"question": "Overdue tasks of the venue milestone",

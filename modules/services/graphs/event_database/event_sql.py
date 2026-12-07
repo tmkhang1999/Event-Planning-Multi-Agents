@@ -503,7 +503,11 @@ class EventChatbot:
             # The builder's row cap cut the list: sums over the listed rows would pass for the whole, so only
             # the totals counted over every matching row are given.
             facts = {"rows": state["tool_total"], "rows_listed": len(rows), **(state.get("tool_sums") or {})}
-        if facts.get("rows", 0) > 1:
+        if state.get("tool_facts"):
+            # two specs: sums over the mixed rows would mean nothing, the figures of each side do
+            facts = state["tool_facts"]
+            details["computed_by_code"] = facts
+        elif facts.get("rows", 0) > 1:
             details["computed_by_code"] = facts  # copy these numbers; do not add rows up again
         if state.get("tool_matched"):
             details["matched"] = state["tool_matched"]  # e.g. 'Lan' was read as 'Lan Anh Nguyen'
@@ -688,6 +692,10 @@ class EventChatbot:
                 return action, "added"
             return action, ""
         how = chat_action.keeps_self(self._whose_rows(question, conversation_id, asker, asked), previous_asked_self)
+        if how == "dropped" and action.spec.also_person.strip():
+            # "Khoa and I": the asker is one of two people the message names. Without them the list would be
+            # the other person's alone and still be presented as the tasks of both.
+            how = "own"
         if how == "dropped":
             self.logger.info(f"Dropped a 'me' filter the message does not ask for: {question!r}")
             action.spec = chat_action.without_self(action.spec)
@@ -877,6 +885,29 @@ class EventChatbot:
             trace["final_action"] = action.action
             trace["assumed"] = assumed or None
             trace["spec"] = action.spec.model_dump(exclude_defaults=True) if action.spec is not None else None
+            two = None
+            if action.spec2 is not None and action.spec is not None and action.spec2.model_dump(
+                    exclude_defaults=True) == action.spec.model_dump(exclude_defaults=True):
+                action.spec2 = None   # the same spec twice compares nothing; the single result answers
+            if action.action == "query" and action.spec2 is not None and result is not None and result["note"] is None:
+                # Two figures set against each other: code runs the second spec and does the arithmetic.
+                # When either side has no single figure, text-to-SQL answers with both specs as context.
+                second = action.spec2
+                if trace.get("self") == "dropped" and chat_action.is_self(second.person, values["people"].get(uid)):
+                    second = chat_action.without_self(second)
+                other = self._run_spec(second, values, project, uid, workspace_link)
+                a, b = query_builder.figure(action.spec, result), query_builder.figure(second, other)
+                facts = query_builder.combine(a, b) if a and b else None
+                trace["spec2"] = second.model_dump(exclude_defaults=True)
+                if facts is None:
+                    self.logger.warning(f"Two specs gave no pair of figures ({other.get('note')}; {a}; {b}); "
+                                        f"using text-to-SQL: {question!r}")
+                    trace["two"], result = "sql", None
+                else:
+                    trace["two"] = facts
+                    two = {"facts": facts, "spec": second, "result": other}
+            elif action.action != "query" or result is None:
+                action.spec2 = None
 
             if action.action == "reply" and action.reply_kind in ("not_stored", "decline_write"):
                 # The model only decides the kind; the sentence is fixed text (capabilities.py), the same on
@@ -909,7 +940,22 @@ class EventChatbot:
             elif action.action == "query" and result is not None and (
                     result["note"] is None or "could be" in result["note"]):
                 spec = action.spec
+                rows = result["rows"]
+                if two:
+                    # Both row sets, each row tagged with its side; the figures go in computed_by_code.
+                    for side, part_spec, part in (("first", spec, result), ("second", two["spec"], two["result"])):
+                        two["facts"][side]["filters"] = {
+                            **{k: v for k, v in part_spec.model_dump(exclude_defaults=True).items()
+                               if k not in ("person_words", "unsupported")}, **(part.get("matched") or {})}
+                    rows = ([{"part": "first", **r} for r in result["rows"][:15]]
+                            + [{"part": "second", **r} for r in two["result"]["rows"][:15]])
+                    result = {**result, "rows": rows, "total": None, "total_amount": None,
+                              "note": "The answer needs both parts. Their figures and the arithmetic between "
+                                      "them are under computed_by_code: copy them, do not compute again.",
+                              "matched": {**(result.get("matched") or {}),
+                                          **{f"second {k}": v for k, v in (two["result"].get("matched") or {}).items()}}}
                 state.update(current_question=action.question or question, question_type=SUBJECT_TYPE[spec.subject],
+                             tool_facts=two["facts"] if two else None,
                              tool=f"builder:{spec.subject}", tool_note=result["note"] or self._cap_note(result),
                              tool_matched=result["matched"], tool_total=result.get("total"),
                              tool_sums=({"amount_of_all_rows": float(result["total_amount"])}
@@ -931,7 +977,7 @@ class EventChatbot:
                              question_type=qtype or QuestionType.GENERAL_REQUEST)
                 state["sql_context"] = chat_action.sql_context(
                     question, last, spec, values["people"], uid,
-                    own=whose.get("part") or "any" if saved["asked_self"] else None)
+                    own=whose.get("part") or "any" if saved["asked_self"] else None, second=action.spec2)
                 response = self.sql_only_workflow.invoke(state)
                 query = response.get("current_query")
                 asker = values["people"].get(uid)

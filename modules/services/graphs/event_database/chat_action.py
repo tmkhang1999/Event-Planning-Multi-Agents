@@ -76,10 +76,15 @@ For each message choose one action:
   no spec.
 - query: the message asks for the rows that fit filters (a person, a status, dates, a category, a milestone,
   an amount), for a count, a sum or a ranking, or for facts of the event itself. Fill spec.
-- sql: it asks for this event's data but the spec cannot express it (a comparison of two periods, a
-  percentage, arithmetic across categories, a what-if). Another system writes SQL. When only a PART of the
-  request is beyond the spec (a second person, rows to leave out), still fill spec with what applies and
-  write the missing part in spec.unsupported: code sends it to SQL with those filters.
+  When the answer needs TWO figures set against each other (this month against last month, what was spent
+  against the budget, done out of all as a percentage, two counts side by side, one set added to another,
+  the days between two deadlines), it is still query: fill spec with the first and spec2 with the second,
+  each a full spec of its own (a period, a status or a category differs between them). Code runs both and
+  computes the difference, the percentage, the sum and the days between; you compute nothing.
+- sql: it asks for this event's data but neither one spec nor two can express it (three or more figures,
+  arithmetic across several categories, a what-if, a condition between two columns). Another system writes
+  SQL. When only a PART of the request is beyond the spec, still fill spec with what applies and write the
+  missing part in spec.unsupported: code sends it to SQL with those filters.
 - clarify: you cannot tell what the user means even with the conversation (e.g. a first name two people
   share, "it" with nothing earlier to refer to). Put a short question in reply. Also clarify when the message
   names no item and nothing earlier does ("has it been paid?", "why are some not done?" as a first message),
@@ -149,6 +154,9 @@ class ChatAction(BaseModel):
     find: str | None = Field("", description=(
         "For lookup: the one thing asked about, in a few words, named as earlier turns name it."))
     spec: QuerySpec | None = Field(None, description="Filled when action is query; null otherwise.")
+    spec2: QuerySpec | None = Field(None, description=(
+        "For query, only when the answer needs a second figure or set to compare with, add to or divide by "
+        "the first: its full spec. Null for every other message."))
     reply_kind: Literal["chat", "not_stored", "decline_write"] | None = Field("chat", description=(
         "For reply: not_stored (the app does not hold it), decline_write (a request to change data or to act), "
         "chat (anything else)."))
@@ -215,10 +223,13 @@ def needs_sql(action) -> bool:
     """A query or overview whose spec says what it cannot express: code routes it to text-to-SQL."""
     if action.action not in ("query", "overview") or action.spec is None:
         return False
-    return re.sub(r"[^a-z]", "", (action.spec.unsupported or "").lower()) not in ("", "none", "null", "na", "no")
+    specs = [action.spec] + ([action.spec2] if action.action == "query" and action.spec2 is not None else [])
+    return any(re.sub(r"[^a-z]", "", (s.unsupported or "").lower()) not in ("", "none", "null", "na", "no")
+               for s in specs)
 
 
-def sql_context(message: str, last: dict, spec: QuerySpec | None, people: dict, uid, own: str | None = None) -> str:
+def sql_context(message: str, last: dict, spec: QuerySpec | None, people: dict, uid, own: str | None = None,
+                second: QuerySpec | None = None) -> str:
     """What the SQL writer needs beyond the stand-alone question: the user's own words, the previous question
     and its filters, the filters read from this message, who is asking and the ids of the people named.
     The stand-alone rewording alone lost "my late tasks too" and the scope of the turn before."""
@@ -237,6 +248,11 @@ def sql_context(message: str, last: dict, spec: QuerySpec | None, people: dict, 
             lines.append("- Filters read from this message: " + json.dumps(fields, ensure_ascii=False))
         if missing:
             lines.append(f"- What those filters cannot express and the SQL must do: {missing}")
+    if second is not None:
+        fields = second.model_dump(exclude_defaults=True)
+        fields.pop("person_words", None)
+        lines.append("- The answer also needs a second figure or set, with these filters: "
+                     + json.dumps(fields, ensure_ascii=False))
     if uid is not None:
         lines.append(f"- The person asking is {people.get(uid) or 'a team member'} (user id {uid}); 'me' in a filter is them.")
         if own:

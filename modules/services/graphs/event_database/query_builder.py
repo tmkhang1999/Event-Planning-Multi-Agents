@@ -96,6 +96,8 @@ Fields (leave the rest null):
   else empty.
 - person_part: assignee (phu trach, responsible), collaborator (helping, lam cung, phu), not_assignee (tasks
   where that person is not the one responsible, "ko phai toi phu trach chinh"), or any (default).
+- also_person (tasks): a second person who must be on the same task as person, as assignee or helper
+  ("tasks Khoa and I are both on" -> person me, also_person Khoa).
 - status: todo, in_progress, done, open (not done), overdue (not done and past deadline), late (overdue or
   done after the deadline), done_late, done_on_time, deleted (tasks removed from the event; only this status
   shows them).
@@ -107,13 +109,16 @@ Fields (leave the rest null):
   ("viec cua ben decor", "what is the photo team working on").
 - text: the few words of a task or expense title the user means ("vu thiep" -> a title with 'thiep'). When no
   title has them, code searches task descriptions for the same words.
+- not_text (tasks, expenses): the few words of a title to LEAVE OUT ("all rehearsal tasks except the full
+  run-through" -> not_text "full run-through").
 - date_from, date_to: YYYY-MM-DD, inclusive, from the dates above. For tasks they filter date_field.
 - date_field (tasks): deadline (default), completed, created.
 - missing (tasks): assignee, deadline, category, milestone, collaborators (nobody helping).
 - min_amount, max_amount (expenses): amounts above / below this, in plain units ("20tr" = 20000000).
 - order: soonest/latest (by date), largest/smallest (by amount or count), newest/oldest. limit: top N.
-- unsupported: anything the question needs that these fields cannot do (a comparison of two periods, a
-  percentage, an arithmetic what-if). Then still fill what you can.
+- unsupported: anything the question needs that these fields cannot do even with a second spec (three or
+  more figures, an arithmetic what-if, a condition between two columns). Then still fill what you can.
+  Two figures to compare, add up or divide are NOT unsupported: they are two specs (see spec2).
 
 Examples (spec fields not shown are null):
 - "what is the biggest payment so far" -> subject expenses, order largest, limit 1
@@ -166,6 +171,7 @@ class QuerySpec(BaseModel):
         "tasks or rows, copied as written. Empty for any other person and when no words say so."))
     person: str | None = ""
     person_part: Literal["any", "assignee", "collaborator", "not_assignee"] | None = "any"
+    also_person: str | None = ""
     status: Literal["any", "todo", "in_progress", "done", "open", "overdue", "late", "done_late", "done_on_time",
                     "deleted"] | None = "any"
     milestone: str | None = ""
@@ -173,6 +179,7 @@ class QuerySpec(BaseModel):
     priority: Literal["any", "low", "medium", "high"] | None = "any"
     role: str | None = ""
     text: str | None = ""
+    not_text: str | None = ""
     date_from: str | None = ""
     date_to: str | None = ""
     date_field: Literal["deadline", "completed", "created"] | None = "deadline"
@@ -190,6 +197,9 @@ class QuerySpec(BaseModel):
         for name, field in type(self).model_fields.items():
             if getattr(self, name) is None:
                 object.__setattr__(self, name, field.default)
+        if self.text.strip() and self.text.strip().lower() == self.not_text.strip().lower():
+            # the title to leave out copied into both fields would return nothing: it is only left out
+            object.__setattr__(self, "text", "")
         return self
 
 
@@ -394,6 +404,17 @@ def _description_search(text: str, p: dict, note: str | None) -> str:
     return "(" + " AND ".join(parts) + ")"
 
 
+def _left_out(text: str, options: dict, column: str, prefix: str, p: dict, matched: dict) -> str:
+    """The condition that leaves out the rows whose title has the words of not_text. Words no title has are
+    an Unresolved, not a silent no-op: the user would read a list they asked to shorten as already shortened."""
+    ids, labels, note = match_titles(text, options)
+    if not ids:
+        raise Unresolved(note or f"Nothing titled '{text}' to leave out.")
+    matched["left_out"] = labels
+    p.update({f"{prefix}{i}": v for i, v in enumerate(ids)})
+    return f"{column} NOT IN (" + ", ".join(f":{prefix}{i}" for i in range(len(ids))) + ")"
+
+
 class Unresolved(ValueError):
     """A name or title the project does not have, or one that matches several; the message says which."""
 
@@ -442,6 +463,17 @@ def build(spec: QuerySpec, values: dict, *, project_id: int, user_id, workspace_
                           "collaborator": "(FIND_IN_SET(:uid_text, t.collaborators) > 0 AND t.assigned_to <> :uid)",
                           "not_assignee": "t.assigned_to <> :uid"}
                          .get(spec.person_part, "(t.assigned_to = :uid OR FIND_IN_SET(:uid_text, t.collaborators) > 0)"))
+        if spec.also_person.strip():
+            # "tasks Khoa and I are both on": the second person is on the task too, in either part
+            other = spec.also_person.strip()
+            if other.lower() in SELF_VALUES:
+                if user_id is None:
+                    raise Unresolved("The user asking is not known, so 'my' cannot be answered.")
+                uid2 = user_id
+            else:
+                uid2 = resolve("also_person", other, values["people"], match_person)
+            p["uid2"], p["uid2_text"] = uid2, str(uid2)
+            conds.append("(t.assigned_to = :uid2 OR FIND_IN_SET(:uid2_text, t.collaborators) > 0)")
         if spec.role.strip():
             # A team's tasks: the assignee has that role. Only people on this event's tasks hold a role here.
             p["rid"] = resolve("role", spec.role, values["roles"])
@@ -474,6 +506,8 @@ def build(spec: QuerySpec, values: dict, *, project_id: int, user_id, workspace_
             else:
                 conds.append(_description_search(spec.text, p, note))
                 matched["description"] = spec.text
+        if spec.not_text.strip():
+            conds.append(_left_out(spec.not_text, titles, "t.id", "x", p, matched))
         column = {"deadline": "t.deadline", "completed": "t.status_changed_at", "created": "t.created_date"}[spec.date_field]
         if spec.date_field == "completed":
             conds.append("t.status_id = 3")
@@ -548,6 +582,8 @@ def build(spec: QuerySpec, values: dict, *, project_id: int, user_id, workspace_
             matched["expenses"] = labels
             p.update({f"e{i}": eid for i, eid in enumerate(ids)})
             conds.append("e.id IN (" + ", ".join(f":e{i}" for i in range(len(ids))) + ")")
+        if spec.not_text.strip():
+            conds.append(_left_out(spec.not_text, values["expenses"], "e.id", "x", p, matched))
         if (d := _date(spec.date_from)):
             p["dfrom"] = d
             conds.append("DATE(e.expense_date) >= :dfrom")
@@ -810,18 +846,100 @@ def _total_behind_cap(db, built: dict, spec: QuerySpec, shown: int) -> dict:
     return row if int(row.get("n") or 0) > shown else {}
 
 
+def _number(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def figure(spec: QuerySpec, result: dict) -> dict | None:
+    """The one number or date a result stands for, as {what, value} or {what, date}; None when it is a
+    table (a grouping) or a subject with no single figure. Used when an answer needs two results set against
+    each other: code does the arithmetic, the answer writer copies it."""
+    rows = result.get("rows") or []
+    if spec.group_by or result.get("note"):
+        return None
+    first = rows[0] if rows else {}
+    if spec.subject == "tasks":
+        if len(rows) == 1 and "tasks" in first:
+            return {"what": "tasks", "value": int(_number(first["tasks"]) or 0)}
+        if spec.measure == "list" and len(rows) == 1 and first.get("deadline"):
+            return {"what": f"deadline of '{first.get('title')}'", "date": first["deadline"]}
+        # a list, or a small count that run() turned into its rows
+        return {"what": "tasks", "value": int(result.get("total") or len(rows))}
+    if spec.subject == "expenses":
+        if len(rows) == 1 and "total" in first and "title" not in first:
+            key = "expenses" if spec.measure == "count" else "total"
+            return {"what": "expenses" if key == "expenses" else "amount spent", "value": _number(first[key]) or 0}
+        if spec.measure == "count":
+            return {"what": "expenses", "value": int(result.get("total") or len(rows))}
+        amount = result.get("total_amount")
+        return {"what": "amount spent",
+                "value": _number(amount) if amount is not None else sum(_number(r.get("amount")) or 0 for r in rows)}
+    if spec.subject == "budgets":
+        if len(rows) == 1 and "total_budget" in first:
+            return {"what": "planned budget of the whole event", "value": _number(first["total_budget"]) or 0}
+        if rows:
+            return {"what": "planned budget", "value": sum(_number(r.get("budget")) or 0 for r in rows)}
+        return None
+    if spec.subject == "milestones" and len(rows) == 1 and first.get("due_date"):
+        return {"what": f"date of milestone '{first.get('title')}'", "date": first["due_date"]}
+    return None
+
+
+def _as_date(value) -> dt.date | None:
+    if isinstance(value, dt.datetime):
+        return value.date()
+    if isinstance(value, dt.date):
+        return value
+    try:
+        return dt.date.fromisoformat(str(value)[:10])
+    except ValueError:
+        return None
+
+
+def combine(first: dict, second: dict) -> dict | None:
+    """The arithmetic between two figures: difference, share and sum for two numbers, days for two dates.
+    None when one is a number and the other a date (nothing to compute; text-to-SQL answers instead)."""
+    out = {"first": first, "second": second}
+    if "value" in first and "value" in second:
+        a, b = first["value"], second["value"]
+
+        def tidy(x):
+            return int(x) if float(x) == int(x) else round(x, 2)
+        out["first"], out["second"] = {**first, "value": tidy(a)}, {**second, "value": tidy(b)}
+        out["first_minus_second"] = tidy(a - b)
+        if first["what"] == second["what"]:
+            out["first_plus_second"] = tidy(a + b)
+        if b:
+            out["first_as_percent_of_second"] = round(100 * a / b, 1)
+        if a:
+            # both directions: which figure the model put first is not fixed ("spent out of budget")
+            out["second_as_percent_of_first"] = round(100 * b / a, 1)
+        return out
+    if "date" in first and "date" in second:
+        da, db_ = _as_date(first["date"]), _as_date(second["date"])
+        if da is None or db_ is None:
+            return None
+        out["first"], out["second"] = {**first, "date": da.isoformat()}, {**second, "date": db_.isoformat()}
+        out["days_from_first_to_second"] = (db_ - da).days
+        return out
+    return None
+
+
 # Filters each subject's query reads. One set on a subject that does not read it used to vanish without a word:
 # "speaker budget" with subject budgets and text "speaker" returned the whole event's totals. The event subject
 # is left out: it is one row whatever the filters say.
 FILTERS_READ = {
-    "tasks": {"person", "role", "status", "milestone", "category", "priority", "missing", "text", "date_from",
-              "date_to"},
-    "expenses": {"category", "missing", "text", "date_from", "date_to", "min_amount", "max_amount"},
+    "tasks": {"person", "also_person", "role", "status", "milestone", "category", "priority", "missing", "text",
+              "not_text", "date_from", "date_to"},
+    "expenses": {"category", "missing", "text", "not_text", "date_from", "date_to", "min_amount", "max_amount"},
     "budgets": {"category", "text", "over_budget", "unused"},
     "people": {"role", "text"},
     "milestones": {"milestone", "text", "date_from", "date_to"},
 }
-_FILTER_FIELDS = ("person", "status", "milestone", "category", "priority", "role", "text", "date_from", "date_to",
+_FILTER_FIELDS = ("person", "also_person", "not_text", "status", "milestone", "category", "priority", "role", "text", "date_from", "date_to",
                   "missing", "over_budget", "unused", "min_amount", "max_amount")
 
 

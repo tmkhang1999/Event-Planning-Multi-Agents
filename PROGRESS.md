@@ -373,6 +373,37 @@ End to end on dev2, two runs per version, settled grades (two graders, third on 
 - Cost: 0.40 USD (two action-stage runs 0.154, two end-to-end runs 0.126 and 0.125). `e2e_real.py` can now split a run by session (`E2E_SHARD=k/n` and `join`), not yet used.
 - Follow-up specs against the gold specs of dev + dev2 (no API): 56 follow-up specs, 22 with a field off, 50 return the reference rows (first turns: 39, 10, 34). Of about 33 fields off, 3 are filters of the previous turn that were lost and about 17 are filters nobody asked for (status 4, person 3, milestone 2, dates 5). The planned "model gives only the change, code merges" does not fit this; a check on invented filters does.
 
+#### B: the spec says more, so fewer messages need text-to-SQL (2026-12-07)
+
+What changed:
+- **A second person** (`QuerySpec.also_person`): "tasks Khoa and I are both on" is one spec.
+- **A title to leave out** (`QuerySpec.not_text`, tasks and expenses): words no title has are reported, not skipped.
+- **Two specs, arithmetic by code** (`ChatAction.spec2`, `query_builder.figure` and `combine`): this month against last month, spending against a budget, done out of all, two counts, one set added to another, the days between two deadlines. Code runs both specs, takes the one figure each stands for and computes the difference, both percentages, the sum (same kind only) and the days between; the answer writer copies them (`computed_by_code`). When a side has no single figure, text-to-SQL answers with both sets of filters as context.
+
+Action step alone on dev2 (119 messages, 0.082 USD): 1 message still goes to text-to-SQL (13 to 14 before); right kind of action 111 of 119 (112, 113 before); specs that return the reference rows 27 of 33 (28 before).
+
+End to end on dev2, two runs per version, settled grades (two graders, third on a tie):
+
+| | A2, run 1 / run 2 | B, run 1 / run 2 |
+|---|---|---|
+| right of 119 | 109 / 107 (92%, 90%) | 108 / 108 (91%, 91%) |
+| wrong stated as fact | 6 / 6 (5%) | 5 / 5 (4%) |
+| right or safe | 111 / 108 | 110 / 110 |
+| messages on the text-to-SQL path | 13 / 14 (11%, 12%) | 3 / 2 (3%, 2%) |
+| text-to-SQL path, right of n | 13 of 13 / 13 of 14 | 2 of 3 / 1 of 2 |
+| builder path, right of n | 30 of 34 / 28 of 32 | 40 of 45 / 41 of 45 |
+| median / p90 seconds | 5.4 / 11.1 and 5.2 / 11.4 | 5.7 / 11.0 and 5.5 / 10.2 |
+| tokens per message, in / out | 7,895 / 534 and 7,822 / 527 | 8,216 / 538 and 8,025 / 537 |
+| run cost, USD | 0.126 / 0.124 | 0.130 / 0.127 |
+
+- **Accuracy did not move** (108, 108 against 109, 107; two runs of one version differ by 6 to 9 messages). What moved is where the answers come from: 12 of the 14 messages that needed the SQL writer now run through the builder, and on those 14 the median time fell from 10.1 s to 7.6 s. The SQL writer was already right on them on this event after A2; the gain to expect is on events where it is not, which only the held-out run can show.
+- Still on text-to-SQL: c11-t4 ("only expenses that have a category": no field for "has one"), and in one run each c12-t1, c74-t2 (no second spec written) and c64-t2 (the model filled `not_text` and `unsupported` together).
+- Lost against A2 in one run each, among the moved messages: c74-t2 (SQL run counted 6, reference 5; the two-spec run gave 5) and c64-t2. The other differences (c22-t1, c22-t2, c42-t1, c45-t3, c13-t3, c35-t2) took the same path as before or flipped between asking back and answering.
+- **Three fixes made after these runs, covered by unit tests only, not by an end-to-end run:** the asker's filter is kept when the spec names a second person (the small "whose rows" question dropped "me" from "Khoa and I"; the rows were right by chance); a second spec equal to the first is ignored; the percentage is given in both directions because the model does not put the figures in a fixed order.
+- `E2E_SHARD` was used for the first time (each run in two processes, 119 of 119 joined).
+- Cost: 0.34 USD (action stage 0.082, two runs 0.130 and 0.127). The plan A to E has now spent about 1.08 USD against the 0.8 USD it was given.
+- Limits: dev2 is a tuned-on set, one event, 119 messages; held-out not scored.
+
 ### Backend hardening (branch `claude/backend-hardening-fbf9e0`)
 
 Everything outside the chat graph; no model was called to build or test it. Offline suite: 958 -> 1061 passed.
@@ -415,6 +446,7 @@ Graders changed (gpt-5.4 for the first two rows, then Claude with one rubric, th
 | Final gate: reasoning low + capability table + overview | - | 84% (100; 98 before) | 80% (96; 91 before); the same answers graded again later: 102 |
 | Steps 1 to 3 (two runs on dev2) | - | 86%, 87% (102, 104) | 82% (99; 102 before) |
 | A2 + SQL writer (two runs) | - | 92%, 90% (109, 107) | not scored yet |
+| B: second person, left-out title, two specs (two runs) | - | 91%, 91% (108, 108) | not scored yet |
 
 Other sets: 30 reworded dev messages 70% (21) against 83% (25) for their originals (harness); 40 extra messages (write requests, not stored, overview, advice) 32 then 33 right, advice 1 then 3 of 6.
 
@@ -429,6 +461,7 @@ Targets on unseen events: about 85% right, under 6% wrong stated as fact, questi
 | Final gate | 8 (7%) | 12 (10%); both sets 8%; right or safe 85% |
 | Steps 1 to 3 | 9, 10 (8%); right or safe 89% | 11 (9%); right or safe 85% |
 | A2 + SQL writer | 6, 6 (5%); right or safe 93%, 91% | not scored yet |
+| B | 5, 5 (4%); right or safe 92%, 92% | not scored yet |
 
 Questions back on clear messages: 16 of 216 before reasoning, 2 of 216 with reasoning low (final gate).
 
@@ -441,7 +474,8 @@ Questions back on clear messages: 16 of 216 before reasoning, 2 of 216 with reas
 | Gate A (find then read) | 4.2 / 4.0 | 9.9 / 9.2 |
 | Final gate (reasoning low) | 5.6 / 5.6 | 13.3 / 12.3 |
 | Steps 1 to 3 | 5.6, 5.5 / 5.3 | 11.1 / 10.8 |
-| A2 + SQL writer (dev2) | 5.4 | 11.1 |
+| A2 + SQL writer (dev2) | 5.4, 5.2 | 11.1, 11.4 |
+| B (dev2) | 5.7, 5.5 | 11.0, 10.2 |
 
 By path (dev2, steps 1 to 3): reply 2.6 s, question back 2.9 s, lookup 5.3 s, overview 7.6 s, text-to-SQL 8.4 s (10.0 s after A2), builder 9.3 s. v1 on gpt-4o-mini: median 5.3 s, p90 14.7 s. Reasoning low on the action step costs about 1.5 s at the median and 3 s at p90; `PLANZ_CHAT_ACT_EFFORT=none` turns it off.
 
@@ -462,6 +496,7 @@ By path (dev2, steps 1 to 3): reply 2.6 s, question back 2.9 s, lookup 5.3 s, ov
 | Steps 1 to 3 and their gate | about 0.52 |
 | Part A (second run, action stability) | 0.33 |
 | A2 + SQL writer (stability, two runs) | 0.40 |
+| B (action stage, two runs) | 0.34 |
 
 Typical run costs on gpt-6-luna: 250 dev messages 0.18; 120 held-out 0.11 to 0.125; 119 dev2 0.12 to 0.126; action step alone on dev2 0.03 (reasoning off) to 0.077 (reasoning low).
 
@@ -479,6 +514,8 @@ Columns: grades as stored in the file at the time, or from the grade store; cost
 | action-gpt6luna.json | 250 | 198 (79%) | 0 (0%) | file | 2.7 | 5.8 | 4766 | 284 | 0.155 | 0.62 | - 250 |
 | askrule-gpt6luna-dev-run1.json | 250 | 218 (87%) | 19 (8%) | file | 3.1 | 5.9 | 5890 | 249 | 0.178 | 0.71 | builder 188, reply 30, sql 18, clarify 14 |
 | askrule-gpt6luna-dev-run2.json | 250 | 221 (88%) | 18 (7%) | file | 3.1 | 6.2 | 5803 | 240 | 0.175 | 0.70 | builder 186, reply 29, clarify 18, sql 16, legacy 1 |
+| b-dev2-run1-gpt6luna.json | 119 | 108 (91%) | 5 (4%) | store | 5.7 | 11.0 | 8216 | 539 | 0.130 | 1.09 | lookup 46, builder 45, reply 20, clarify 4, sql 3, overview 1 |
+| b-dev2-run2-gpt6luna.json | 119 | 108 (91%) | 5 (4%) | store | 5.5 | 10.2 | 8026 | 537 | 0.127 | 1.07 | lookup 48, builder 45, reply 21, clarify 3, sql 2 |
 | dev2-gpt6luna-base-a.json | 119 | 86 (72%) | 20 (17%) | file | 3.3 | 7.5 | 7492 | 418 | 0.114 | 0.96 | builder 86, reply 17, sql 8, clarify 8 |
 | dev2-gpt6luna-base-b.json | 119 | 85 (71%) | 20 (17%) | file | 3.4 | 9.5 | 7677 | 418 | 0.116 | 0.98 | builder 83, reply 18, sql 10, clarify 8 |
 | dev2-gpt6luna-lookup.json | 119 | 50 (42%) | 2 (2%) | file | 4.2 | 7.5 | 7877 | 302 | 0.112 | 0.94 | lookup 46, builder 39, reply 16, clarify 12, sql 6 |
@@ -529,7 +566,7 @@ Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
    - **Plan, in order (cap 0.8 USD):**
      - **A. Done** (see "Part A"): grade store, two graders, two runs, action stability. Still to do before the next step: a second run of the baseline it will be compared with.
      - **A2. Done** (see "A2 and the SQL writer"): no builder / text-to-SQL swaps left; dev2 102, 104 -> 109, 107; text-to-SQL 8 of 12 -> 13 of 13 and 13 of 14. Left of it: 5 messages that are asked back in one run and answered in the next.
-     - **B. Fewer messages reach text-to-SQL.** List what the action step sends there on dev + dev2 (two people at once, "not counting X", a difference or a share of two sums) and give the spec those fields: a second person, an excluded title, and a second spec with an operation computed by code. Target: text-to-SQL under 5% of messages, and no `sql` action for a message the builder answered before.
+     - **B. Done** (see "B: the spec says more"): text-to-SQL went from 11 to 12% of dev2 messages to 2 to 3%; accuracy unchanged (108, 108 against 109, 107); three late fixes are unit-tested only.
      - **C. Filters nobody asked for** (about 17 of 33 wrong fields in follow-up specs): keep a filter only when its value is in the message, in the previous spec or in what grounding found; otherwise drop it or send it back once.
      - **Then the held-out event, once**, with everything above, two runs.
      - **E. Later:** unclear messages on the query path (dev2 5 of 12): run the earlier scope and the whole event and answer both when they differ. "Not stored" against a question back for money coming in.
