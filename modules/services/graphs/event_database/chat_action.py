@@ -88,7 +88,11 @@ For each message choose one action:
   needs attention, what is at risk, or what to do next ("tinh hinh chung sao roi", "co gi can lo khong",
   "nen uu tien gi truoc", "give me a status update"). Code computes the event's figures and the points that
   need attention, and the answer or advice is written from them: you need no spec. A question about one
-  number ("how many tasks are overdue", "% done") is query, not overview.
+  number ("how many tasks are overdue", "% done") is query, not overview. The same question about a PART of
+  the event ("what should I do first this week", "anything at risk before the rehearsal", "who should I
+  chase in the catering team", "anything there to pull forward") is overview too: also fill spec with
+  subject tasks and the filters of that part (person, me, milestone, category, dates; continue the
+  previous spec when it is about the items shown before). Leave spec null for the whole event.
 - reply: greetings, thanks, complaints, or anything that is not a question about this event's data. Set
   reply_kind: not_stored when it asks for something the app does not store (see "Not stored" below),
   decline_write when it asks you to change data or to act (see "It cannot" below), chat for the rest
@@ -203,6 +207,18 @@ def without_self(spec: QuerySpec) -> QuerySpec:
 # Words a user may call themselves by. They decide nothing: a task spec without a person and a message with
 # one of them only makes code ask the small question (WHOSE_PROMPT), and the model's answer decides.
 _FIRST_PERSON = frozenset("i me my mine myself im toi tui minh em anh chi tao".split())
+
+
+def overview_scope(spec: QuerySpec | None) -> QuerySpec | None:
+    """The spec of an overview about a part of the event, as a list of that part's open tasks; None when the
+    spec names no part (the whole event's overview answers)."""
+    if spec is None or spec.subject != "tasks":
+        return None
+    if not any(str(getattr(spec, f) or "").strip() for f in ("person", "role", "milestone", "category", "text",
+                                                               "date_from", "date_to")):
+        return None
+    return spec.model_copy(update={"measure": "list", "group_by": "", "limit": 0, "order": "",
+                                   "status": "open" if spec.status in ("any", "done", "deleted") else spec.status})
 
 
 def says_self(message: str) -> bool:

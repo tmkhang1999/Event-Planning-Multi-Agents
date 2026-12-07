@@ -209,6 +209,46 @@ def event_overview(db, project_id: int) -> dict:
     return out
 
 
+def scoped_overview(rows: list, today: dt.date, scope: dict) -> dict:
+    """The same figures for a PART of the event: the open tasks of one person, a milestone, a category or a
+    period, as the query builder listed them (rows with title, deadline, assignee, ...).
+
+    Keys as in event_overview where they apply (today, tasks, overdue, due_soon, no_assignee, no_deadline,
+    people), plus scope (what the part is, as the builder matched it) and open_tasks (every row, soonest
+    first). attention_points() reads it unchanged. Nothing about budget or milestones: the part has none."""
+    until = today + dt.timedelta(days=SOON_DAYS)
+    tasks = []
+    for r in rows or []:
+        day = _day(r.get("deadline"))
+        row = {k: r.get(k) for k in ("title", "status", "priority", "assignee", "collaborators", "milestone", "category")
+               if r.get(k) not in (None, "")}
+        row["deadline"] = day
+        days = _days_between(day, today)
+        if days is not None:
+            row["days_left"] = days
+        tasks.append(row)
+    tasks.sort(key=lambda r: (r["deadline"] is None, r["deadline"] or "", str(r.get("title") or "")))
+    late = [r for r in tasks if r.get("days_left") is not None and r["days_left"] < 0]
+    soon = [r for r in tasks if r.get("days_left") is not None and 0 <= r["days_left"] <= SOON_DAYS]
+    people = {}
+    for r in tasks:
+        who = people.setdefault(r.get("assignee") or "Unassigned", {"open": 0, "overdue": 0, "due_soon": 0})
+        who["open"] += 1
+        who["overdue"] += r in late
+        who["due_soon"] += r in soon
+
+    def part(found, shown=ROWS_SHOWN):
+        return {"count": len(found), "rows": found[:shown]}
+
+    return {"today": today.isoformat(), "scope": scope, "tasks": {"open": len(tasks), "overdue": len(late)},
+            "overdue": part(late), "due_soon": {"days": SOON_DAYS, "until": until.isoformat(), **part(soon)},
+            "no_assignee": part([r for r in tasks if not r.get("assignee")]),
+            "no_deadline": part([r for r in tasks if r["deadline"] is None]),
+            "people": sorted(({"person": k, "tasks": v["open"], **v} for k, v in people.items() if k != "Unassigned"),
+                             key=lambda r: (-r["overdue"], -r["open"], r["person"])),
+            "open_tasks": tasks[:30]}
+
+
 # ---------- facts that need attention ----------
 
 def _count(n: int, noun: str, plural: str = "") -> str:

@@ -767,7 +767,27 @@ class EventChatbot:
             summary = None
             if action.action == "overview":
                 user = values["people"].get(uid) or "a team member not on any task"
-                summary = self._overview_answer(action, question, project, user, lang, conversation_id)
+                part = None
+                scope = chat_action.overview_scope(action.spec)
+                if scope is not None:
+                    # Advice about a part of the event: the builder lists that part's open tasks, the same
+                    # figures are computed from them. A part it cannot place falls back to the whole event.
+                    action.spec = scope
+                    action, mine = self._settle_self(action, question, bool(last.get("asked_self")),
+                                                     values["people"].get(uid), conversation_id, whose)
+                    trace["self"] = mine or None
+                    listed = self._run_spec(action.spec, values, project, uid, workspace_link)
+                    if listed.get("note") is None and listed.get("sql"):
+                        part = {"rows": listed["rows"], "total": listed.get("total"),
+                                "scope": {**(listed.get("matched") or {}),
+                                          **{k: v for k, v in action.spec.model_dump(exclude_defaults=True).items()
+                                             if k in ("date_from", "date_to", "status", "person_part", "text")}}}
+                    else:
+                        self.logger.warning(f"Overview scope could not be listed ({listed.get('note')}); "
+                                            f"the whole event is used: {question!r}")
+                summary = self._overview_answer(action, question, project, user, lang, conversation_id, part)
+                if part is not None:
+                    trace["overview_scope"] = part["scope"]
                 trace["overview"] = {k: summary[k] for k in ("points", "errors", "problem") if k in summary}
                 if summary.get("answer") is None:
                     # No figures at all: text-to-SQL answers the stand-alone question instead.
@@ -866,7 +886,11 @@ class EventChatbot:
             elif summary is not None:
                 out.update(answer=self._with_reading(assumed, summary["answer"]), rows=summary["rows"],
                            question_type=QuestionType.GENERAL_REQUEST.value, tool="overview")
-                saved.update(action="overview", spec=None, shown=summary["shown"] or last.get("shown"))
+                # A part of the event keeps its spec, so "and next week?" continues from it.
+                saved.update(action="overview", shown=summary["shown"] or last.get("shown"),
+                             spec=(action.spec.model_dump(exclude_defaults=True)
+                                   if trace.get("overview_scope") is not None and action.spec is not None else None))
+                saved["asked_self"] = trace.get("self") in ("own", "continued", "unchecked", "added")
                 trace["path"] = "overview"
             elif looked is not None:
                 out.update(answer=self._with_reading(assumed, looked["answer"]), rows=looked["rows"],
@@ -1001,14 +1025,21 @@ class EventChatbot:
         return {**out, "used": [str(r.get("title") or "") for r in used], "found": bool(read.found),
                 "others": others[:3] if more else [], "rows": used, "answer": answer}
 
-    def _overview_answer(self, action, message: str, project: int, user: str, lang, conversation_id: str) -> dict:
+    def _overview_answer(self, action, message: str, project: int, user: str, lang, conversation_id: str,
+                         part: dict | None = None) -> dict:
         """"How is the event going / what needs attention / what next": code computes the figures and the
         attention points (overview.py), one call writes the answer from them. Returns {answer, rows, shown,
         points, errors}; answer is None with a `problem` when no figure could be read. If the writing call
         fails, the points are sent as a plain list, so the user still gets the facts."""
         out = {"answer": None, "rows": [], "shown": [], "points": []}
         try:
-            figures = overview.event_overview(self.database, project)
+            if part is not None:
+                # part: {rows, scope, total} - the open tasks of one part of the event (see scoped_overview)
+                figures = overview.scoped_overview(part["rows"], query_builder.today_of(self.database), part["scope"])
+                if part.get("total"):
+                    figures["tasks"]["open"] = int(part["total"])   # the list stopped at the row cap
+            else:
+                figures = overview.event_overview(self.database, project)
             points = overview.attention_points(figures)
         except Exception as e:
             out["problem"] = f"overview: {type(e).__name__}: {e}"[:200]
@@ -1021,6 +1052,8 @@ class EventChatbot:
         out["points"] = [p["kind"] for p in points]
         out["rows"] = [[p["kind"], p["fact"]] for p in points]
         out["shown"] = [str(r["title"]) for p in points for r in p.get("rows") or [] if r.get("title")][:15]
+        if part is not None:
+            out["shown"] = [str(r["title"]) for r in figures["open_tasks"] if r.get("title")][:15]
         facts = "\n".join(f"- {p['fact']}" for p in points) or "(none)"
         prompt = PromptTemplate(template=OVERVIEW_ANSWER_PROMPT,
                                 input_variables=["question", "message", "points", "figures", "language", "user", "today"])

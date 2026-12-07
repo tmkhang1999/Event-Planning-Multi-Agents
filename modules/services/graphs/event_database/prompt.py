@@ -153,6 +153,10 @@ OVERVIEW_ANSWER_PROMPT = """You answer a question about how ONE event is going, 
 member of its team. Code computed the figures below from the event's data as of {today}. Every number, name
 and date in your answer must come from them; add no cause, no guess and nothing the figures do not show.
 
+If the figures have a "scope", they cover only that part of the event (one person's open tasks, a milestone,
+a period): answer for that part, say which part it is, and choose from open_tasks, soonest deadline and
+highest priority first. With no open task in the part, say so plainly.
+
 How to answer:
 - Answer what was asked. A status question: where the event stands (days left, tasks done of total), then
   the points that need attention, most urgent first. "What should I do / prioritise": concrete next steps,

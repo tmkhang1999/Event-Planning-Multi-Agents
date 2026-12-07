@@ -940,6 +940,26 @@ def test_overview_sends_the_points_as_a_list_when_the_writing_call_fails(monkeyp
     assert bot.memory.last_state("c1")["shown"] == ["Book venue"]
 
 
+def test_overview_of_a_part_of_the_event_is_computed_from_that_part(monkeypatch, tmp_path, planz):
+    part = _spec(subject="tasks", person="me", person_part="assignee")
+    llm = FakeLLM({"ChatAction": [_action(action="overview", question="What should I do first?", spec=part)],
+                   "WhoseRows": [_whose("own")]}, text="<p>Start with the venue.</p>")
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "what should I handle first", 7, 5, "")
+    assert out["trace"]["path"] == "overview" and out["trace"]["self"] == "own"
+    assert out["trace"]["overview_scope"]["person"] == "the user asking"
+    asked = llm.calls[-1][1]
+    assert '"scope"' in asked and '"open_tasks"' in asked and '"budget"' not in asked   # the part's figures only
+    state = bot.memory.last_state("c1")
+    assert state["action"] == "overview" and state["spec"]["person"] == "me" and state["asked_self"] is True
+    assert state["spec"]["status"] == "open"
+    # A part the builder cannot place: the whole event's overview answers.
+    llm = FakeLLM({"ChatAction": [_action(action="overview", question="How is Zed doing?",
+                                          spec=_spec(subject="tasks", person="Zed Nobody"))]}, text="<p>Fine.</p>")
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c2", "how is Zed doing", 7, 5, "")
+    assert out["trace"]["path"] == "overview" and "overview_scope" not in out["trace"]
+
+
 def bot_overview():
     return import_graph_module("modules.services.graphs.event_database.overview")
 
