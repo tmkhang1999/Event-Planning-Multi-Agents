@@ -338,13 +338,19 @@ Not verified: the image was not built (no Docker daemon on the dev machine), and
 
 Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
 
-1. **Chat on a new event: 84.5% right on dev2 + held-out (82% on held-out alone), 8% wrong stated as fact; targets 85% and under 6%** (state after the gate of steps 1 to 3, 2026-12-07; see that section for what was built and what was dropped).
-   - **Measure before building more:** run the same code twice on dev2 + held-out and grade both, to know the run-to-run noise per leaf. Without it a 3-message move on 120 cannot be read, and the next step cannot be judged.
-   - **Text-to-SQL is the weakest path (dev2 8 of 12, held-out 4 of 11):** arithmetic by code (two specs, code subtracts or divides), and "both X and I" as a spec with two people, so fewer messages reach it.
-   - **Unclear messages on the query path (dev2 ambiguous 5 of 12):** the action step does not see the second reading, so asking it for one does nothing. Candidates: run the previous scope and the whole event when a follow-up names no scope and answer both when they differ; a task and an expense with the same title answered together.
-   - **Check whether the scoped-overview paragraph moved action choices** (count questions sent to text-to-SQL or lookup): compare the action stage on dev2 with and without it (about 0.06 USD each).
-   - **Not stored vs ask** ("how much money does the sponsor side have left"): the capability table says income is not stored, the reference wants a question back.
-   - **Known costs:** the median reply is about 5.6 s with reasoning; one more small call when a message has a first-person word and the spec has no person.
+1. **Chat on a new event: 84.5% right on dev2 + held-out, 8% wrong stated as fact; targets 85% and under 6%.** Analysis of the gate of steps 1 to 3 (saved runs only, 2026-12-07):
+   - **The gate cannot see a 3-point move.** The same held-out baseline answers were graded twice: 96 right in the earlier round, 102 in this one (8 of 120 grades differ; dev2 4 of 119). Only 57 of 239 answers have the same text in two runs, so almost everything is regraded each time. "Held-out 85% -> 82%" and "dev2 82% -> 87%" are both inside grader plus run noise.
+   - **The new mechanisms are neutral to good; the losses come from the action step choosing another path.** Same path in both runs: 9 won, 4 lost. Path changed (21 of 239 messages): 5 won, 8 lost. Five messages moved from the builder to text-to-SQL, four of them chosen as `sql` outright.
+   - **The mechanisms fire rarely:** "me" filter added 2 times, small count named 1, other items named 8 (right 6 before, 5 after), scoped overview 4. Low leverage on these sets.
+   - **The unseen event fails elsewhere than dev2.** Held-out: 19 of its 21 not-right answers are clear messages; follow-ups 22 of 31; not right by path: builder 6 (5 lists), text-to-SQL 7 of 11; ambiguous messages are 8 of 10 right. dev2: 7 of 16 not right are ambiguous. Step 2 was aimed at a dev2 problem.
+   - **Text-to-SQL:** 23 messages in both sets, 12 right, and 9 of the 20 wrong-stated-as-fact answers.
+   - **Plan, in order (cap 0.8 USD):**
+     - **A. Make the measure trustworthy (no product change).** Keep grades by (message id, answer text) so an unchanged answer is never graded again and the baseline keeps its grade; grade each new answer by two graders and send disagreements to a third; run every version twice and report the spread. Add an action-stage stability number: the action step three times on dev + dev2, share of messages whose action changes. A step passes only if its gain is larger than the spread. Score the held-out event once more at the very end, not per step (it has been scored six times).
+     - **B. Fewer messages reach text-to-SQL.** List what the action step sends there on dev + dev2 (two people at once, "not counting X", a difference or a share of two sums) and give the spec those fields: a second person, an excluded title, and a second spec with an operation computed by code. Target: text-to-SQL under 5% of messages, and no `sql` action for a message the builder answered before.
+     - **C. Follow-up lists through the builder.** Check on the gold specs of dev + dev2 which fields a follow-up spec loses or invents; if the cause is rewriting the whole spec each turn, let the model give only the change and let code merge it into the previous spec.
+     - **D. Hold the action prompt still.** Compare the action stage on dev2 with and without the scoped-overview paragraph (about 0.06 USD each); shorten or move it if it changes the action of count and list messages. Any later edit of ACTION_PROMPT goes through the same check before an end-to-end run.
+     - **E. Later:** unclear messages on the query path (dev2 5 of 12): run the earlier scope and the whole event and answer both when they differ. "Not stored" against a question back for money coming in.
+   - **Known costs:** median reply 5.3 to 5.6 s (builder path 8 to 9 s, lookup 5.4 s, reply 2.6 s).
 2. **Backend, in parallel with the chat work** (no API cost):
    - roles are read from every project (`query_builder.project_values`, `grounding.build_index`): filter by project;
    - chat history is keyed by `conversation_id` alone: store and filter by project and user;
