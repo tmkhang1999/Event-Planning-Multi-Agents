@@ -78,12 +78,10 @@ class MeaningIndex:
         with self._lock:
             return np.stack([known[(r.kind, r.id)][1] for r in rows])
 
-    def nearest(self, project_id, rows: list, message: str, skip: set | None = None) -> list:
-        """[(row, similarity)] of the rows closest in meaning to the message, best first; [] when no row
-        stands out, when the lookup is off, or when the embedder fails. skip: (kind, id) already found."""
-        rows = [r for r in rows if r.title]
-        if not enabled() or len(rows) < 4 or not (message or "").strip() or time.time() < self._down_until:
-            return []
+    def _sims(self, project_id, rows: list, message: str):
+        """Similarity of the message to each row, or None when the lookup is off or the embedder fails."""
+        if not enabled() or not rows or not (message or "").strip() or time.time() < self._down_until:
+            return None
         try:
             if self._embedder is None:
                 self._embedder = self._make()
@@ -93,8 +91,27 @@ class MeaningIndex:
             self._down_until = time.time() + RETRY_AFTER_S
             logger.error("Lookup by meaning failed, word match only for the next %ss: %s: %s",
                          RETRY_AFTER_S, type(e).__name__, e)
+            return None
+        return matrix @ query
+
+    def rank(self, project_id, rows: list, message: str, k: int = 10) -> list:
+        """[(row, similarity)] of the k rows closest in meaning, best first, with no test that one stands
+        out: for the search behind a question about one item, where the answer step reads the candidates."""
+        rows = [r for r in rows if r.title]
+        sims = self._sims(project_id, rows, message)
+        if sims is None:
             return []
-        sims = matrix @ query
+        return [(rows[i], round(float(sims[i]), 3)) for i in np.argsort(-sims)[:k]]
+
+    def nearest(self, project_id, rows: list, message: str, skip: set | None = None) -> list:
+        """[(row, similarity)] of the rows closest in meaning to the message, best first; [] when no row
+        stands out, when the lookup is off, or when the embedder fails. skip: (kind, id) already found."""
+        rows = [r for r in rows if r.title]
+        if len(rows) < 4:
+            return []
+        sims = self._sims(project_id, rows, message)
+        if sims is None:
+            return []
         order = np.argsort(-sims)
         best = float(sims[order[0]])
         z = (best - float(sims.mean())) / (float(sims.std()) + 1e-9)

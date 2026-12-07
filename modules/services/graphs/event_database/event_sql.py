@@ -52,6 +52,8 @@ SUBJECT_TYPE = {"tasks": QuestionType.TASK_REQUEST, "people": QuestionType.TASK_
                 "milestones": QuestionType.MILESTONE_REQUEST, "event": QuestionType.GENERAL_REQUEST,
                 "budgets": QuestionType.BUDGET_REQUEST, "expenses": QuestionType.BUDGET_REQUEST}
 TOPIC_TYPE = {"tasks": QuestionType.TASK_REQUEST, "budget": QuestionType.BUDGET_REQUEST}
+KIND_TYPE = {"task": QuestionType.TASK_REQUEST, "expense": QuestionType.BUDGET_REQUEST,
+             "category": QuestionType.BUDGET_REQUEST, "milestone": QuestionType.MILESTONE_REQUEST}
 
 
 def chat_flow() -> str:
@@ -102,6 +104,8 @@ class EventChatbot:
         self.query_llm = chat_model(MODEL_NAME, temperature=0.7, role="sql", verbose=True)
         self.schema_llm = chat_model(MODEL_NAME, temperature=0.5, role="fast", verbose=True)
         self.answer_llm = chat_model(MODEL_NAME, temperature=0.5, verbose=True)
+        # Reads a few candidate items and answers from one (lookup): no variety wanted, so temperature 0.
+        self.read_llm = chat_model(MODEL_NAME, temperature=0, verbose=True)
 
     def _create_workflow(self) -> CompiledStateGraph:
         workflow = StateGraph(SQLState)
@@ -581,6 +585,83 @@ class EventChatbot:
             span.output = action.model_dump()
         return action
 
+    def _turn_inputs(self, conversation_id: str, question: str, project: int, uid, lang, last: dict) -> dict:
+        """What the action step reads for one turn: the event's values, the prompt, the history and what
+        grounding found. Shared by the chat flow and first_action(), so a stage eval reads the same inputs."""
+        values = query_builder.project_values(self.database, project)
+        system = (chat_action.ACTION_PROMPT.format(language=answer_language(lang))
+                  + query_builder.prompt_text(values, query_builder.today_of(self.database), one_item=False,
+                                              titles=0))
+        history = self.memory.get_formatted_history(conversation_id, limit=3, max_answer_chars=200)
+        # This label was once read as the question ("???" got "which member has no task?" back). Rewording
+        # it moved the first action on 4 of 78 first messages, two of them for the worse, so the wording
+        # stays and checks.decision_findings() handles small talk in code instead.
+        user = values["people"].get(uid, "a team member not on any task") if uid is not None else "unknown"
+        context = " ".join([str(last.get("question") or "")] + [str(x) for x in (last.get("shown") or [])])
+        grounded = self._ground(question, project, uid, context)
+        text = grounded.to_prompt() if grounded else ""
+        return {"values": values, "system": system, "history": history, "grounded": grounded,
+                "grounding_text": text, "human": chat_action.state_text(history, last, user, question, text)}
+
+    def first_action(self, conversation_id: str, question: str, project_id, user_id) -> dict:
+        """The action step alone: what the model decides first, before any check, query or answer.
+
+        For tests/realistic/stage_eval.py, which scores this stage against labelled messages. Nothing is
+        saved to the conversation. Returns {action: ChatAction, grounding: str, asker: str | None}."""
+        project = parse_project_id(project_id)
+        last = self.memory.last_state(conversation_id)
+        lang = detect_language(question) or last.get("lang")
+        uid = int(user_id) if str(user_id or "").strip().isdigit() else None
+        turn = self._turn_inputs(conversation_id, question, project, uid, lang, last)
+        action = self._act(turn["system"], turn["human"], conversation_id)
+        return {"action": action, "grounding": turn["grounding_text"], "asker": turn["values"]["people"].get(uid),
+                "system": turn["system"], "human": turn["human"],
+                "previous_asked_self": bool(last.get("asked_self"))}
+
+    def _whose_rows(self, question: str, conversation_id: str, asker, asked: dict) -> str | None:
+        """The small question behind a "me" filter (chat_action.WHOSE_PROMPT): "own", "continues_previous" or
+        "not_own"; None when the call failed. It reads the user's previous message as typed, not the
+        stand-alone rewording, which often names the asker where the user asked a favour.
+        asked: the turn's memo, so a revised spec or the SQL guard does not ask a second time."""
+        if "scope" in asked:
+            return asked["scope"]
+        asked["scope"] = None
+        try:
+            turns = self.memory.get_conversation_history(conversation_id, 1)
+            previous = (turns[-1].get("user_message") if turns else "") or "(none)"
+            text = chat_action.WHOSE_PROMPT.format(user=asker or "a team member", previous=previous,
+                                                   message=question)
+            with traced("chat", "whose_rows", {"message": question[-500:], "previous": previous[-200:]},
+                        subject_id=conversation_id, model=model_name(self.tool_llm),
+                        prompt=chat_action.WHOSE_PROMPT) as span:
+                from langchain_core.messages import HumanMessage
+                from langchain_core.prompt_values import ChatPromptValue
+                # A JSON-schema answer, as the question was measured (a local server keeps its own method).
+                whose = self.tool_llm.with_structured_output(chat_action.WhoseRows, method="json_schema").invoke(
+                    ChatPromptValue(messages=[HumanMessage(content=text)]))
+                span.output = whose.model_dump()
+            asked["scope"] = whose.scope
+        except Exception as e:
+            self.logger.error(f"'Whose rows' question failed for {conversation_id}, the model's filter stands: "
+                              f"{type(e).__name__}: {e}")
+        return asked["scope"]
+
+    def _settle_self(self, action, question: str, previous_asked_self: bool, asker, conversation_id: str,
+                     asked: dict | None = None):
+        """A "me" filter in the spec is settled by one small question of its own (_whose_rows), asked only
+        when the spec has such a filter. Kept when the message asks for the asker's own rows or continues a
+        turn that did; removed otherwise. A failed call keeps the model's filter and says so in the log.
+
+        Returns (action, how): how is "" (no such filter), "own", "continued", "unchecked" or "dropped"."""
+        if action.spec is None or not chat_action.is_self(action.spec.person, asker):
+            return action, ""
+        how = chat_action.keeps_self(self._whose_rows(question, conversation_id, asker, {} if asked is None else asked),
+                                     previous_asked_self)
+        if how == "dropped":
+            self.logger.info(f"Dropped a 'me' filter the message does not ask for: {question!r}")
+            action.spec = chat_action.without_self(action.spec)
+        return action, how
+
     def _answer_action(self, conversation_id: str, question: str, project: int, user_id, workspace_link: str) -> dict:
         """One decision step, at most one revision after looking at the result, then the answer.
 
@@ -599,21 +680,16 @@ class EventChatbot:
                  "error_message": None, "values_checked": False, "tool": None, "tool_note": None,
                  "tool_matched": None, "requires_clarification": False, "suggested_clarification": "",
                  "language": lang, "context_window": self.CONTEXT_WINDOW, "history_context": ""}
-        saved = {"lang": lang, "asked_self": chat_action.asks_about_self(question)}
+        # asked_self: this turn is about the asker's own rows (the small "whose rows" question said so, or the
+        # turn continues one that was). The next turn may inherit it.
+        saved = {"lang": lang, "asked_self": False}
+        whose = {}   # the small question's answer, asked once per turn at most
         try:
-            values = query_builder.project_values(self.database, project)
+            turn = self._turn_inputs(conversation_id, question, project, uid, lang, last)
+            values, system, human = turn["values"], turn["system"], turn["human"]
+            history, grounded = turn["history"], turn["grounded"]
             state["milestone_dates"] = values.get("milestone_dates") or {}
-            system = (chat_action.ACTION_PROMPT.format(language=answer_language(lang))
-                      + query_builder.prompt_text(values, query_builder.today_of(self.database)))
-            history = self.memory.get_formatted_history(conversation_id, limit=3, max_answer_chars=200)
-            # This label was once read as the question ("???" got "which member has no task?" back). Rewording
-            # it moved the first action on 4 of 78 first messages, two of them for the worse, so the wording
-            # stays and checks.decision_findings() handles small talk in code instead.
-            user = values["people"].get(uid, "a team member not on any task") if uid is not None else "unknown"
-            context = " ".join([str(last.get("question") or "")] + [str(x) for x in (last.get("shown") or [])])
-            grounded = self._ground(question, project, uid, context)
-            trace["grounding"] = grounded.to_prompt() if grounded else ""
-            human = chat_action.state_text(history, last, user, question, trace["grounding"])
+            trace["grounding"] = turn["grounding_text"]
             try:
                 action = self._act(system, human, conversation_id)
                 trace["action"] = action.action
@@ -634,7 +710,7 @@ class EventChatbot:
                 try:
                     action = self._act(system, human, conversation_id, f"Observation: {doubt}")
                     self.logger.info(f"Action decided again ({trace['action']} -> {action.action}): {doubt[:80]}")
-                    if trace["action"] == "clarify" and action.action in ("query", "sql"):
+                    if trace["action"] == "clarify" and action.action in ("query", "sql", "lookup"):
                         # A question back turned into an answer for one reading: the user is shown that reading.
                         assumed = checks.assumption_line(lang, action.question)
                 except Exception as e:
@@ -645,15 +721,26 @@ class EventChatbot:
                     self.logger.warning(f"Small talk still not a reply after the finding; fixed line used: {question!r}")
                     action.action, action.spec, action.reply = "reply", None, checks.small_talk_reply(lang)
                     trace["decision_forced"] = True
-            result = None
+            result = looked = None
+            if action.action == "lookup":
+                user = values["people"].get(uid) or "a team member not on any task"
+                looked = self._read_item(action, question, grounded, values, project, user, last,
+                                         workspace_link, lang, conversation_id)
+                trace["lookup"] = {k: looked[k] for k in ("find", "candidates", "used", "found", "problem")
+                                   if k in looked}
+                if looked.get("answer") is None:
+                    # Nothing found to read, or the reading step failed: text-to-SQL answers the stand-alone
+                    # question, as for any request the other paths cannot place.
+                    self.logger.warning(f"Lookup gave no answer ({looked.get('problem')}); using text-to-SQL: "
+                                        f"{question!r}")
+                    looked = None
             if action.action == "query" and action.spec is not None:
                 # The spec as the model wrote it, before code edits it: tells a model slip from a code slip.
                 trace["spec_model"] = action.spec.model_dump(exclude_defaults=True)
-                team = chat_action.drop_unasked_self(action.spec, question, bool(last.get("asked_self")),
-                                                     values["people"].get(uid))
-                if team is not None:
-                    self.logger.info(f"Dropped a 'me' filter the message did not ask for: {question!r}")
-                    action.spec = team
+                action, mine = self._settle_self(action, question, bool(last.get("asked_self")),
+                                                 values["people"].get(uid), conversation_id, whose)
+                trace["self"] = mine or None
+                if mine == "dropped":
                     trace["self_dropped"] = True
                 short = chat_action.narrow_to_said_name(action.spec, question, values["people"],
                                                         (last.get("spec") or {}).get("person"),
@@ -694,6 +781,10 @@ class EventChatbot:
                         break
                     self.logger.info(f"Action revised after observation ({problem}): {revised.action}")
                     action = revised
+                    if action.action == "query":
+                        # A revision often writes the "me" filter back; the turn's memo answers, no new call.
+                        action, _ = self._settle_self(action, question, bool(last.get("asked_self")),
+                                                      values["people"].get(uid), conversation_id, whose)
                     result = (self._run_spec(action.spec, values, project, uid, workspace_link)
                               if action.action == "query" and action.spec is not None else None)
                     if result is None or action.spec.model_dump(exclude_defaults=True) == before:
@@ -707,6 +798,13 @@ class EventChatbot:
                     assumed = said or assumed
                     trace["namesakes"] = "one" if said else ("each" if result["rows"] else "ask")
             saved["question"] = action.question
+            # The spec that is saved for the next turn is settled too: a spec written for the sql action has
+            # not been through the check yet (a query spec has, and the turn's memo answers without a call).
+            if action.action in ("query", "sql"):
+                action, mine = self._settle_self(action, question, bool(last.get("asked_self")),
+                                                 values["people"].get(uid), conversation_id, whose)
+                trace["self"] = mine or trace.get("self")
+                saved["asked_self"] = mine in ("own", "continued", "unchecked")
             trace["final_action"] = action.action
             trace["assumed"] = assumed or None
             trace["spec"] = action.spec.model_dump(exclude_defaults=True) if action.spec is not None else None
@@ -717,6 +815,12 @@ class EventChatbot:
                 out.update(answer=f"<p>{html.escape(text)}</p>", question_type=QuestionType.NON_PROJECT.value)
                 saved.update(action=action.action, spec=last.get("spec"), shown=last.get("shown"))
                 trace["path"] = action.action
+            elif looked is not None:
+                out.update(answer=self._with_reading(assumed, looked["answer"]), rows=looked["rows"],
+                           question_type=looked["question_type"].value, tool="lookup")
+                # No spec to continue from: a follow-up starts from the item this answer was read from.
+                saved.update(action="lookup", spec=None, shown=looked["used"] or last.get("shown"))
+                trace["path"] = "lookup"
             elif action.action == "query" and result is not None and (
                     result["note"] is None or "could be" in result["note"]):
                 spec = action.spec
@@ -743,17 +847,24 @@ class EventChatbot:
                 response = self.sql_only_workflow.invoke(state)
                 query = response.get("current_query")
                 asker = values["people"].get(uid)
-                if (query and not saved["asked_self"] and not last.get("asked_self")
+                if (query and not saved["asked_self"]
                         and chat_action.sql_filters_to_asker(query.statement, asker, uid)):
                     # The "me" guard for text-to-SQL: the stand-alone question often names the asker ("Dem giup c"
-                    # = "count for me", not "my tasks"). One more try from the raw message, told not to.
-                    self.logger.info(f"SQL kept only the asker's rows unasked; retrying: {question!r}")
-                    retry = self.sql_only_workflow.invoke({
-                        **state, "current_query": None, "attempts": 0, "error_message": None,
-                        "current_question": f"{question}\n(Answer for the whole event. The person asking is "
-                                            f"{asker or 'a team member'}; do not filter to them.)"})
-                    if retry.get("current_query") and retry["current_query"].is_valid:
-                        response, query = retry, retry["current_query"]
+                    # = "count for me", not "my tasks"). The same small question decides; when the message does
+                    # not ask for the asker's rows, one more try from the raw message, told not to filter.
+                    how = chat_action.keeps_self(self._whose_rows(question, conversation_id, asker, whose),
+                                                 bool(last.get("asked_self")))
+                    trace["self"] = how
+                    if how != "dropped":
+                        saved["asked_self"] = True
+                    else:
+                        self.logger.info(f"SQL kept only the asker's rows unasked; retrying: {question!r}")
+                        retry = self.sql_only_workflow.invoke({
+                            **state, "current_query": None, "attempts": 0, "error_message": None,
+                            "current_question": f"{question}\n(Answer for the whole event. The person asking is "
+                                                f"{asker or 'a team member'}; do not filter to them.)"})
+                        if retry.get("current_query") and retry["current_query"].is_valid:
+                            response, query = retry, retry["current_query"]
                 rows = query.result if query and query.is_valid and isinstance(query.result, list) else []
                 out.update(answer=self._with_reading(assumed, response.get("answer") or ""),
                            question_type=state["question_type"].value,
@@ -770,6 +881,59 @@ class EventChatbot:
         except Exception as e:  # losing one turn of history must not lose the answer
             self.logger.error(f"Could not save chat turn for {conversation_id}: {e}")
         return out
+
+    def _read_item(self, action, message: str, grounded, values: dict, project: int, user: str, last: dict,
+                   workspace_link: str, lang, conversation_id: str) -> dict:
+        """A question about one item: search for candidates, read their full rows, answer from the one that
+        holds the answer.
+
+        Returns {find, candidates: [titles], used: [titles], found, rows, answer, question_type}; answer is
+        None with a problem when nothing was found or a step failed, and the caller falls back to text-to-SQL."""
+        find = (action.find or "").strip()
+        out = {"find": find, "candidates": [], "used": [], "found": False, "rows": [], "answer": None,
+               "question_type": QuestionType.TASK_REQUEST}
+        index = getattr(grounded, "index", None)
+        if index is None:
+            return {**out, "problem": "no index (grounding failed)"}
+        try:
+            rank = None
+            if semantic.enabled() and getattr(self, "_meaning", None) is not None:
+                rank = lambda rows, text, k: self._meaning.rank(project, rows, text, k)  # noqa: E731
+            # The user's words and the action step's naming of the thing: each finds what the other misses
+            # ("that one" names nothing; the stand-alone naming drops a detail the notes hold).
+            items = grounding.search_items([message, find, action.question or ""], index, rank,
+                                           shown=last.get("shown"), people_hits=grounded.people)
+            rows = query_builder.item_details(self.database, items, values, project_id=project,
+                                              workspace_link=workspace_link)
+        except Exception as e:
+            self.logger.error(f"Lookup search failed for {message[:80]!r}: {type(e).__name__}: {e}")
+            return {**out, "problem": f"search: {type(e).__name__}: {e}"[:200]}
+        out["candidates"] = [str(r.get("title") or "") for r in rows]
+        if not rows:
+            return {**out, "problem": "no candidate"}
+        rows, _ = cut_rows(rows, max_chars=20_000)
+        numbered = [{"n": i + 1, **r} for i, r in enumerate(rows)]
+        prompt = PromptTemplate(template=LOOKUP_ANSWER_PROMPT,
+                                input_variables=["question", "message", "candidates", "language", "user", "today"])
+        try:
+            with traced("chat", "lookup_answer", {"question": action.question, "candidates": out["candidates"]},
+                        subject_id=conversation_id, model=model_name(self.read_llm),
+                        prompt=LOOKUP_ANSWER_PROMPT) as span:
+                read = self.read_llm.with_structured_output(chat_action.LookupAnswer).invoke(prompt.format_prompt(
+                    question=action.question or message, message=message, candidates=numbered, user=user,
+                    language=answer_language(lang), today=query_builder.today_of(self.database).isoformat()))
+                span.output = read.model_dump()
+        except Exception as e:
+            self.logger.error(f"Lookup answer failed for {message[:80]!r}: {type(e).__name__}: {e}")
+            return {**out, "problem": f"answer: {type(e).__name__}: {e}"[:200]}
+        text = (read.answer or "").strip()
+        if not text:
+            return {**out, "problem": "empty answer"}
+        used = [rows[n - 1] for n in dict.fromkeys(read.used or []) if isinstance(n, int) and 1 <= n <= len(rows)]
+        if used:
+            out["question_type"] = KIND_TYPE.get(used[0]["kind"], QuestionType.TASK_REQUEST)
+        return {**out, "used": [str(r.get("title") or "") for r in used], "found": bool(read.found),
+                "rows": used, "answer": text if text.startswith("<") else f"<p>{html.escape(text)}</p>"}
 
     @staticmethod
     def _with_reading(assumed: str, answer: str) -> str:
@@ -827,7 +991,9 @@ class EventChatbot:
                 if getattr(self, "_meaning", None) is None:
                     self._meaning = semantic.MeaningIndex(embeddings)
                 nearest = lambda rows, message, skip: self._meaning.nearest(project, rows, message, skip)  # noqa: E731
-            return grounding.ground(question, index, query_builder.today_of(self.database), uid, context, nearest)
+            found = grounding.ground(question, index, query_builder.today_of(self.database), uid, context, nearest)
+            found.index = index   # lookup searches the same rows again, with the action step's wording
+            return found
         except Exception as e:
             self.logger.error(f"Grounding failed for {question[:80]!r}: {type(e).__name__}: {e}")
             return None

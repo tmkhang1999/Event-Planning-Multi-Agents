@@ -50,6 +50,13 @@ def decision_findings(action: str, message: str, grounded, last: dict) -> str | 
         names = "; ".join(f"'{e.title}'" for e in a.expenses)
         return (f"'{a.said}' fits only these expenses: {names}. Listing them answers faster than asking: use"
                 f" query, subject expenses, min_amount = max_amount = {a.value:.0f}.")
+    if last.get("action") == "lookup" and last.get("shown") and not grounded.names_something():
+        # The previous answer was read from one item (no spec to continue): the follow-up is about that item.
+        names = "; ".join(f"'{n}'" for n in list(last["shown"])[:3])
+        return ("The message names no new person, item, date or amount, and the previous answer was about"
+                f" {names}: read it as a follow-up about that. Use lookup with find = that item, and write in"
+                " question the full request as you read it (the user is shown that reading). Ask back only if"
+                " the message cannot be about it at all.")
     if last.get("spec") and last.get("action") != "clarify" and not grounded.names_something():
         return ("The message names no new person, item, date or amount, and the conversation has a previous"
                 " question: read it as a follow-up to that. Start from the previous spec, change only what the"
@@ -140,7 +147,8 @@ FIELD_CUES = [
      " and say in question exactly what is left out."),
 ]
 NO_CUE = {"subject", "measure", "group_by", "milestone", "category", "role", "text", "date_from", "date_to",
-          "date_field", "over_budget", "unused", "min_amount", "max_amount", "limit"}
+          "date_field", "over_budget", "unused", "min_amount", "max_amount", "limit",
+          "person_words"}   # the model's own note behind person 'me'; chat_action.WHOSE_PROMPT decides, not this
 
 
 def cue_findings(spec, message: str) -> list:

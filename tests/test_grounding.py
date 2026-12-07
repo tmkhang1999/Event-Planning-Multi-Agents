@@ -244,3 +244,52 @@ def test_threshold_is_a_filter_not_a_payment(index):
 
 def test_nothing_found_gives_an_empty_prompt(index):
     assert g(index, "ok cam on nhe").to_prompt() == ""
+
+
+# ---------- search for one item (lookup)
+
+def _rank_by(order):
+    """A stand-in for semantic.MeaningIndex.rank: titles in the given order per text, best first."""
+    def rank(rows, text, k):
+        by = {r.title: r for r in rows}
+        return [(by[t], 1.0 - i / 10) for i, t in enumerate(order.get(text, [])) if t in by][:k]
+    return rank
+
+
+def test_search_puts_the_named_item_first_and_adds_rows_close_in_meaning(index):
+    hotel, bus = "\u0110\u1eb7t kh\u00e1ch s\u1ea1n", "Thu\u00ea xe \u0111\u01b0a \u0111\u00f3n"
+    rank = _rank_by({"khach san giu may phong": [bus, hotel]})
+    found = [r.title for r in gr.search_items("khach san giu may phong", index, rank)]
+    assert found[0] == hotel and bus in found   # the word match leads; the row found by meaning follows
+
+
+def test_search_without_meaning_still_finds_by_words(index):
+    found = gr.search_items("khach san giu may phong", index, None)
+    assert found and found[0].title == "\u0110\u1eb7t kh\u00e1ch s\u1ea1n"
+
+
+def test_search_adds_the_item_the_previous_answer_showed(index):
+    """A follow-up names nothing ("who does that?"): the item shown before is a candidate."""
+    bus = "Thu\u00ea xe \u0111\u01b0a \u0111\u00f3n"
+    assert [r.title for r in gr.search_items("ai lam cai nay", index, None, shown=[bus])] == [bus]
+    assert gr.search_items("ai lam cai nay", index, None) == []
+
+
+def test_search_reads_every_wording_and_the_closest_one_decides(index):
+    """The raw message names nothing; the action step's naming of the thing finds it."""
+    dress, hotel = "Th\u1eed v\u00e1y \u0111\u1ed3ng ph\u1ee5c", "\u0110\u1eb7t kh\u00e1ch s\u1ea1n"
+    rank = _rank_by({"cai do xong chua": [hotel], "uniform fitting": [dress]})
+    found = [r.title for r in gr.search_items(["cai do xong chua", "uniform fitting", ""], index, rank)]
+    assert set(found) == {dress, hotel}
+
+
+def test_search_survives_a_failing_meaning_lookup(index):
+    def broken(rows, text, k):
+        raise RuntimeError("embedder down")
+    found = gr.search_items("khach san giu may phong", index, broken)
+    assert found and found[0].title == "\u0110\u1eb7t kh\u00e1ch s\u1ea1n"
+
+
+def test_search_finds_other_kinds_than_tasks(index):
+    found = gr.search_items("coc xe 45 cho bao nhieu", index, None)
+    assert ("expense", "C\u1ecdc xe 45 ch\u1ed7") in {(r.kind, r.title) for r in found}

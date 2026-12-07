@@ -20,23 +20,53 @@ from utils.vn_parsing import normalize_text
 
 from .query_builder import SELF_VALUES, QuerySpec
 
-# Words showing the asker means their own tasks ("viec cua em", "minh co phai...", "my tasks"). Without one, a
-# "me" filter is dropped: on 250 realistic messages gpt-6-luna added it to whole-team questions ("co ai...",
-# "cho a so task..." = "show me", "toan bo task") and kept it from an earlier turn. "cho em" counts only at the
-# end of a message ("list task decor cho minh"); before a verb it means "show me".
-_ME = r"(?:em|minh|toi|tui|anh|a|chi|c|tao|to)"
-_SELF_CUE = re.compile(
-    rf"\b(?:cua|giao cho|danh cho|phan cho|cung|voi) {_ME}\b"
-    rf"|\bcho {_ME}\s*(?:nhe|nha|nhi|voi|a|ak|di|ko|k|khong)?\s*\??$"
-    rf"|\b{_ME} (?:con |da |dang |co viec|co task|co phai|co nam|co trong|co duoc|con viec|phai|can lam|phu trach"
-    r"|dung ten|lam cung|phoi hop|ho tro|duoc giao|tham gia)"
-    r"|\b(?:my|mine|i'm|i am|i have|i need|am i|do i|with me|involving me|assigned to me)\b")
+# Whose rows. The action step sets person 'me' too often ("check ho c" = a favour asked) and, asked for its
+# evidence inside the same 27-field answer, leaves the evidence empty; asked again to "quote or remove", it
+# removes filters the user did ask for. So a "me" filter is settled by ONE small question of its own
+# (WHOSE_PROMPT), neutral and with nothing else to decide. On two events that kept 34 of 35 filters the user
+# asked for and none they did not; cue patterns kept 27 and added 6, the quote check kept 25 and added 2.
+WHOSE_PROMPT = """A user of an event-planning app sent a message. Decide whose tasks or rows the message asks about.
+
+- own: the message itself says the user asks about their OWN tasks or rows (what they must do, what is assigned to them, what they help with, tasks they are or are not responsible for).
+- continues_previous: the message names no owner and only narrows or continues the previous question ("only the overdue ones", "and next week?").
+- not_own: it asks about the whole event, a team, another person or one item; or the pronoun only addresses the assistant or asks a favour ("check for me", "show me", "giup em", "ho c", "cho a xem", a final "e"/"a" particle).
+
+Vietnamese users call themselves em, minh, toi, tui, anh (a), chi (c), and address the assistant the same way.
+
+The user asking: {user}
+Previous message of the user: {previous}
+Message: {message}"""
+
+
+class WhoseRows(BaseModel):
+    words: str = Field(description="The words of the message that decide it, copied as written; empty if none.")
+    scope: Literal["own", "continues_previous", "not_own"]
+
+
+def keeps_self(scope: str | None, previous_asked_self: bool) -> str:
+    """What becomes of a "me" filter after the small question: "own" (the message asks for the asker's rows),
+    "continued" (it continues a turn that did), "unchecked" (the question could not be asked: the model's
+    filter stands) or "dropped"."""
+    if scope is None:
+        return "unchecked"
+    if scope == "own":
+        return "own"
+    return "continued" if scope == "continues_previous" and previous_asked_self else "dropped"
+
 
 ACTION_PROMPT = """You are the assistant inside an event-planning app. The user chats about ONE event and you can
 read its tasks, people, budgets, expenses and milestones (read only: you cannot change anything).
 
 For each message choose one action:
-- query: the message asks for this event's data and the spec below can express it. Fill spec.
+- lookup: the message is about ONE thing in this event (a task, a payment, a milestone, a budget category):
+  one of its fields (deadline, status, who does it or helps, whether it still exists), a fact written in its
+  notes (a time, a quantity, a place, a name, who provides what, what was changed), or a yes/no about it
+  ("has the cake been ordered?"). Put in find the thing asked about in a few words, with what earlier turns
+  say it is ("it", "that one", "cai nay" = the item the previous answer showed). Code searches titles and
+  notes by words and by meaning, and the answer is read from the items found: you need no exact title and
+  no spec.
+- query: the message asks for the rows that fit filters (a person, a status, dates, a category, a milestone,
+  an amount), for a count, a sum or a ranking, or for facts of the event itself. Fill spec.
 - sql: it asks for this event's data but the spec cannot express it (a comparison of two periods, a
   percentage, arithmetic across categories, a what-if). Another system writes SQL.
 - clarify: you cannot tell what the user means even with the conversation (e.g. a first name two people
@@ -50,18 +80,22 @@ For each message choose one action:
   vendor phone numbers, whether a payment was reconciled or invoiced). Put a short, polite answer in reply.
   Never invent data.
 
-Facts about one task (a time, a quantity, a note, who provides what, what was changed) are written in that
-task's description: use query with subject tasks and text = words of that task's title; the answer shows its
-description. Facts about the event itself (venue, guest count, dates) come from subject event.
+One thing or many: "when is the cake tasting due", "who helps with the seating plan", "is the fireworks task
+still there", "dat in bao nhieu thiep" (a quantity written in a task, even right after a money question) are
+lookup. A fact asked without naming its task ("what time does the band arrive") is lookup too: find = "band
+arrival time". "which tasks are overdue", "my tasks this week", "how many tasks are done" are query. Facts
+about the event itself (venue, guest count, dates) are query with subject event.
 
 Money: "how much did X cost", "how much extra", "paid how much" about a thing bought or a change is a
 question about expenses (subject expenses, text = words of X), not about the task with that name.
 
-"ho c", "giup em", "dum a" (do it for me) is a favour asked, not "my tasks": no person filter for it.
+Whose rows: set person 'me' only when words of this message say the user asks about their OWN tasks or rows
+("viec cua em", "minh con viec gi", "my tasks", "am I on"), and copy those words into person_words; or when
+the previous spec has person 'me' and this message continues that question. A pronoun that addresses you or
+asks a favour ("ho c", "giup em", "dum a", "cho a xem" = show me, "check for me") is not such words, and
+neither is "em/minh" in a question about one item's facts.
 
-Set only the filters the message or the previous spec states. Do not add person, status or dates on your
-own: "em/minh" alone in a question about a task's facts does not mean "tasks assigned to me", and a question
-about one task never needs status open.
+Set only the filters the message or the previous spec states. Do not add person, status or dates on your own.
 
 Dates: a day without a month ("hom 18 voi 19", "deadline ngay 10") is the next such day from today. A
 milestone used as a date ("ngay cuoi", "hom an hoi", "sau dam cuoi") is that milestone's date listed under
@@ -69,7 +103,7 @@ Milestones. Do not ask back for a month or a date you can read this way.
 
 Follow-ups: a short message ("con cua Minh?", "ai lam?", "liet ke ra", "the con thang truoc?") continues the
 previous turn. Start from the previous spec, change only what the new message changes, and keep its filters
-(milestone, category, dates, status). "ai lam?" after one task = people on that task.
+(milestone, category, dates, status). "ai lam?" after one task = lookup of that task.
 
 Always fill question: the user's request as one stand-alone sentence in the user's own language, with names,
 dates and filters from earlier turns written out.
@@ -88,14 +122,24 @@ Message: {message}{grounding}"""
 
 
 class ChatAction(BaseModel):
-    action: Literal["query", "sql", "clarify", "reply"]
+    action: Literal["lookup", "query", "sql", "clarify", "reply"]
     question: str = Field(description="The request as one stand-alone sentence in the user's language.")
+    find: str | None = Field("", description=(
+        "For lookup: the one thing asked about, in a few words, named as earlier turns name it."))
     spec: QuerySpec | None = Field(None, description="Filled when action is query; null otherwise.")
     topic: Literal["tasks", "budget", "other"] | None = Field("other", description="For sql: what it is about.")
     reply: str | None = Field("", description="For clarify and reply: the message to the user.")
     person_because: str | None = Field("", description=(
         "When spec.person is one of several people sharing the name the user wrote: the exact words of the "
         "message or the conversation that tell which one (e.g. 'ben chup anh'). Empty if nothing does."))
+
+
+class LookupAnswer(BaseModel):
+    """The answer to a question about one item, read from the candidates the search found."""
+    used: list[int] = Field(default_factory=list, description=(
+        "Numbers of the candidates the answer is taken from; empty when none holds the answer."))
+    found: bool = Field(True, description="False when the event's data does not record what was asked.")
+    answer: str = Field(description="The answer as HTML in <p> tags, in the user's language.")
 
 
 def state_text(history: str, last_state: dict, user: str, message: str, grounding: str = "") -> str:
@@ -121,29 +165,15 @@ def observation(spec: QuerySpec, result: dict) -> str | None:
     return None
 
 
-# "ho c", "giup em", "dum a" = "for me": a favour asked, not a question about the asker's own tasks. Removed before
-# the cues are read, so "check ho c co task nao..." is not read as "c co task" (do I have tasks).
-_FOR_ME = re.compile(rf"\b(?:ho|giup|dum|gium|giup do) {_ME}\b")
+def is_self(person: str | None, asker: str | None = None) -> bool:
+    """The spec's person is the user asking: 'me', or their own full name (told not to add "me", the model
+    wrote the name instead)."""
+    person = (person or "").strip()
+    return person.lower() in SELF_VALUES or (bool(asker) and normalize_text(person) == normalize_text(asker))
 
 
-def asks_about_self(message: str) -> bool:
-    """True when the message says the asker means their own tasks (see _SELF_CUE)."""
-    return bool(_SELF_CUE.search(_FOR_ME.sub(" ", normalize_text(message or ""))))
-
-
-def drop_unasked_self(spec: QuerySpec, message: str, previous_asked_self: bool,
-                      asker: str | None = None) -> QuerySpec | None:
-    """The spec without a "me" filter that neither this message nor the previous one asked for; None if kept.
-
-    "me" includes the asker's own full name: told not to add "me", the model wrote the name instead.
-    """
-    person = (spec.person or "").strip()
-    is_asker = bool(asker) and normalize_text(person) == normalize_text(asker)
-    if person.lower() not in SELF_VALUES and not is_asker:
-        return None
-    if asks_about_self(message) or previous_asked_self:
-        return None
-    return spec.model_copy(update={"person": "", "person_part": "any"})
+def without_self(spec: QuerySpec) -> QuerySpec:
+    return spec.model_copy(update={"person": "", "person_words": "", "person_part": "any"})
 
 
 def _words(text: str) -> list:

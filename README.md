@@ -266,6 +266,20 @@ venv/bin/python tests/realistic/e2e_real.py robust out.json para.json   # same g
 
 `heldout/paraphrases.jsonl` rewords 30 dev messages (same meaning, other words). An answer that is right only for the original wording is fitted to the words.
 
+#### One stage at a time
+
+`tests/realistic/stage_eval.py` scores a stage alone, so a change is measured where it acts and not through a full paid run. It needs `behaviour_labels.json` (what each message asks for) and `gold_specs.json` (for 129 list, count and ranking questions of dev and dev2: the query spec that returns the reference rows, or the reason no spec can).
+
+```bash
+REAL_DATA=dev2 venv/bin/python tests/realistic/stage_eval.py build              # gold spec in, reference rows out (no API)
+REAL_DATA=dev2 venv/bin/python tests/realistic/stage_eval.py find               # is the task behind the answer found? (embeddings cached)
+REAL_DATA=dev2 venv/bin/python tests/realistic/stage_eval.py find out.json      # the same with the action step's wording from a route run
+REAL_DATA=dev2 venv/bin/python tests/realistic/stage_eval.py route out.json     # the action step alone (about 0.07 USD; cached by prompt)
+venv/bin/python tests/realistic/stage_eval.py compare before.json after.json    # two route runs, message by message
+```
+
+`route` replays the earlier turns of each session from a logged full run, so two versions are scored on the same conversations, and it caches the model's answers by prompt: a rerun with the same prompt costs nothing. `compare` prints what was gained and lost with a sign test, so a difference of a few messages is not read as a gain. `tests/test_gold_specs.py` runs the `build` stage in the offline suite.
+
 #### Held-out set
 
 `tests/realistic/heldout/` is a second event the chat code and prompts were never tuned on: a company year-end party (`data/dataset2.json`: 250 tasks, 18 people with two shared first names, deleted tasks, descriptions that hold facts) and 120 messages in 38 sessions by 7 personas (`heldout_messages.jsonl`). Tune on the dev set only; run the held-out set to measure, not to find things to fix.
@@ -299,6 +313,14 @@ REAL_DATA=dev2 venv/bin/python tests/realistic/e2e_real.py run tests/realistic/d
 #### Lookup by meaning
 
 Word match misses a task whose words differ from the question's (another language, a synonym, a fact kept in the notes under an unrelated title). `semantic.py` keeps one embedding per task (title and notes), cached in memory per project and refreshed only for rows whose text changed, and adds the three nearest tasks to what the action step sees. It uses the embedding model of `modules/services/llm.py`. A failure is logged and the chat goes on with word match alone; `PLANZ_CHAT_SEMANTIC=0` turns the lookup off (the tests do).
+
+#### Find then read
+
+A question about one item (one of its fields, a fact in its notes, a yes/no about it) is the `lookup` action: the model names the thing in a few words (`find`) and writes no spec. Code then searches (`grounding.search_items`): clear word matches first, then the items the previous answer showed, then the rows nearest in meaning, for tasks, expenses, milestones and budget categories, under the user's words and the model's naming of the thing. `query_builder.item_details` reads the full rows of up to 12 candidates and a short answer step (`LOOKUP_ANSWER_PROMPT`) answers from the one that holds the answer, names it, and says "not recorded" when none does. The items it used are returned as `rows` and kept for the next turn; the trace has `path: lookup` with the candidates, the items used and `found`. When the search finds nothing or the answer step fails, text-to-SQL takes the question and the reason is logged. Lists, counts and rankings stay with the query spec.
+
+#### Whose rows
+
+"Check ho c" asks a favour; "viec cua c" asks for the user's own tasks. The action step sets a "me" filter for both, so every "me" filter in a spec is settled by one small question of its own (`chat_action.WHOSE_PROMPT`: own / continues the previous question / not own), asked with the user's previous message and nothing else to decide. The filter stays for "own", and for a follow-up of a turn that was about the user's rows; otherwise code removes it. It is asked at most once per turn, only when a spec or the SQL keeps the asker's rows, and a failed call keeps the model's filter and logs why. The trace says what happened (`self`: own, continued, dropped or unchecked). Asking the action step for its evidence inside the same answer, or asking it a second time to "quote the words or remove the filter", lost filters the user had asked for (numbers in `PROGRESS.md`).
 
 ## Project structure
 

@@ -123,7 +123,7 @@ Results on gpt-6-luna (graded by Claude with the same rubric as before; held-out
 - The ask-or-answer column is within run-to-run noise of the one before it. Where the rule acted, the trace shows no loss: on dev 3 questions back became answers with their reading shown and 1 shared name was answered for each person, all graded right; on the held-out set 1 shared name went from wrong to right and 1 follow-up was answered but still wrong. The runs in that column also had the reworded asker line (now put back), which accounts for 2 of the 3 ambiguous dev messages lost; the same answer was also graded right in one round and partial in the next once, so single-message differences between grading rounds are not evidence.
 - Final code (asker line put back, language fix): one dev run and one held-out run, in the last column. Both are within run-to-run noise of the columns before, so the two late changes cost nothing. Held-out by path: builder 55/75, question back 8/21, reply 14/16, text-to-SQL 4/8. A network drop failed 72 dev messages of that run; the 74 messages of their sessions were run again and merged.
 - Held-out hygiene: to decide on the follow-up rule, counts of held-out questions back were read by category (first turn or follow-up, what grounding found, grade), not the messages. The set is slightly less clean for it.
-- API cost of all runs for this branch: about 2.2 USD (a 250-message run costs 0.18 USD, a 120-message run 0.11 USD).
+- API cost of all runs for this branch: about 3.8 USD up to Gate A (a 250-message run costs 0.18 USD, a 120-message run 0.11 USD).
 
 #### Second dev event and the map of what users ask (2026-12-07)
 
@@ -167,13 +167,100 @@ Code changed the same day, covered by the offline tests but not measured end to 
 
 Measured and not adopted: sending specs with an `unsupported` note to text-to-SQL (2 to 4 messages per set, half already right).
 
+#### Stage baselines (2026-12-07)
+
+`tests/realistic/stage_eval.py` scores one stage at a time against `behaviour_labels.json` and `gold_specs.json` (129 list, count and ranking questions of dev and dev2 with the spec that returns the reference rows). Baseline of the committed code, lookup by meaning off; the action step cost 0.18 USD once and is cached.
+
+| Stage | Dev | Dev2 |
+|---|---|---|
+| Search: the task behind the answer is found by words, or is among the 10 nearest by meaning | 49 of 55 (by words alone 41) | 34 of 35 (by words alone 24) |
+| Builder: gold spec in, reference rows out | 71 of 81 | 33 of 33 |
+| Action step: right kind of action | 238 of 250 | 103 of 119 |
+| Action step: first spec returns the reference rows | 63 of 81 | 24 of 33 |
+| "My rows" as the model wrote it: kept / lost / added unasked | 18 / 2 / 14 | 16 / 0 / 5 |
+| "My rows" after the word-list guard | 18 / 2 / 5 | 9 / 7 / 1 |
+
+- The model itself almost never misses "my rows" (34 of 36). The word-list guard removes 13 of 19 unasked ones but also 7 of 16 asked ones on dev2: it is the guard that loses them, so it is the part to replace.
+- 15 of the 129 questions (12%) cannot be written as a spec: a percentage (6), two people on one task (3), two missing fields at once, leaving one item out, two counts in one message. They belong to text-to-SQL, or the spec needs those fields.
+- The 10 builder misses on dev are reference shape (a numeric status column, first and last name in two cells, one row kept on a tie), two references that look wrong (s054-t1, s069-t2) and one builder limit: `order` and `limit` are ignored for grouped expenses.
+- Found while writing the gold specs: "overdue" counts a task due today (`deadline <= NOW()`), "my tasks" means assignee or collaborator while most references mean assignee, and a ranking by person adds an "Unassigned" row unless a limit is set.
+
+#### Find then read (2026-12-07)
+
+Questions about one item were answered through a query spec with `text` = words of the title, so a fact kept in the notes of a task titled otherwise was missed (the `lookup_note` leaf: 58% on unseen events). They now have their own action, `lookup`: the model names the thing, code searches by words, by the items shown before and by meaning over every kind of row, and a short answer step reads up to 12 full rows and answers from one, naming it.
+
+| Measure | Dev | Dev2 |
+|---|---|---|
+| Search finds the task behind the answer, user's words alone | 49 of 55 | 32 of 35 |
+| Search with the model's naming of the thing and the items shown before | 53 of 55 | 35 of 35 |
+| Action step: right kind of action, before -> after | 238 -> 238 of 250 | 103 -> 100 of 119 |
+| Action step: first spec returns the reference rows, before -> after | 63 -> 64 of 81 | 24 -> 23 of 33 |
+
+One end-to-end run on dev2 (`results/dev2-gpt6luna-lookup.json`), 59 of 119 answers graded: the one-item leaves, the not-stored leaf and every answer made by lookup. The two baseline runs are in the first two columns.
+
+| Leaf (dev2) | Messages | Base a | Base b | Lookup |
+|---|---|---|---|---|
+| lookup_note | 27 | 16 | 15 | 25 |
+| lookup_field | 19 | 14 | 13 | 16 |
+| check_yesno | 5 | 3 | 4 | 2 |
+| not_stored | 6 | 4 | 4 | 5 |
+| all graded | 59 | 39 | 38 | 50 |
+
+- 46 of 119 messages went through lookup, 42 of them right (33 in each baseline run); none fell back to text-to-SQL. 13 answers are right that were wrong in both baseline runs, 1 the other way. Wrong answers stated as fact in the graded set: 11 -> 2.
+- Lookup took 2 of 29 list questions and no count or ranking question.
+- Not measured here: the other 60 messages were not graded. By the code check their rows match the reference on 21 of 42 (23 in baseline a), and questions back rose from 8 to 12, three of them among the five wrong answers above. Both go to the full run after "whose rows" and to the unclear-messages item.
+- The grades are by another grader run than the baseline's, so read the table as "clearly better on the notes leaf", not to the point.
+- Cost: 0.19 USD for the action step on both sets, 0.11 USD for the dev2 run.
+
+#### Whose rows: what was tried, why it failed, and the fix (2026-12-07)
+
+Goal: replace the list of cue patterns that decides whether "me" in a spec was asked for. Scored on the sessions of dev and dev2 where the user asks about their own rows or the model sets a "me" filter (139 messages, 35 asked after two label fixes). Kept / lost / added unasked, dev + dev2:
+
+| Check | Kept | Lost | Added |
+|---|---|---|---|
+| Cue patterns (committed code) | 27 | 9 | 6 |
+| Model quotes the user's words in a field of the action; code checks the quote | 12 | 21 | 2 |
+| Quote next to `person` in the spec, one second look when missing ("quote the words or remove the filter") | 25 | 8 | 2 |
+| One small separate question per "me" filter (own / continues the previous question / not own), reasoning off | 34 | 1 | 0 |
+| The same question in the chat flow (`_settle_self`), asked as a function tool | 33 | 2 | 1 |
+| The same question in the chat flow, asked as a JSON-schema answer (the code now) | 34 | 1 | 0 |
+
+- Cause, read from the traces: the model writes the asker's full name for "em / toi / c" and leaves the quote empty; asked "quote or remove", it removes, also for "tasks involving me". The same model with reasoning off answers the small separate question right 34 times of 35 (0.002 USD for 43 calls). The limit was the flow: evidence asked as one field of a 27-field decision, and a second look worded so that giving in is the easy answer.
+- The small question was written after reading these cases, so its score is to be confirmed on the held-out event.
+- In the code: `chat_action.WHOSE_PROMPT` and `WhoseRows`, called by `EventChatbot._whose_rows` only when a spec has a "me" filter (43 of 139 messages here, about 0.00004 USD each), once per turn (a revised spec and the text-to-SQL guard reuse the answer). `keeps_self` keeps the filter for "own", and for "continues the previous question" when that turn was about the asker's rows. A failed call keeps the model's filter and logs it. The second look and the quote check are gone; `person_words` stays in the spec as the model's own note.
+- As a function tool the same question answered "continues the previous question" on 8 messages where the JSON-schema form said own or not own; the JSON-schema form is the one in the code. The one filter still lost is a message where the action step set no "me" at all.
+- The first three rows are counted on the labels as they were (33 asked); two messages labelled otherwise do ask for the user's own rows and count as lost there too.
+- Every structured answer is sent as a function tool, which gpt-6-luna on chat completions takes only with reasoning off (`llm._model_params`). A JSON-schema answer takes reasoning low (checked). The action step with reasoning low on 55 dev2 messages: right kind of action 48 -> 52, second looks 10 -> 2, same cost (0.032 USD), about the same run time; 5 gained and 1 lost is not evidence yet.
+- Kept from this item whatever the check: a "me" filter carried along a chain of follow-ups, `role` as a filter on tasks, and the action prompt without the list of task titles.
+- Not done: roles filtered by project (the test schema has no project column on `planz_roles_in_project`; the real table has to be read first).
+
+#### Gate A: find then read + whose rows, end to end (2026-12-07)
+
+One run of the new code on the two events it was not written for, against the baseline run of each (dev2 run a, held-out final code). Both answers of a message were graded side by side under random labels by the same grader, so the grader cannot tell the versions apart and the baseline is graded again by the same standard. Rows that match the reference count as right without a grader only on the query and SQL paths; a lookup's rows are the whole item, so every lookup answer was graded.
+
+| | dev2 (119) | Held-out (120) | Both (239) |
+|---|---|---|---|
+| Right, baseline | 87 (73%) | 82 (68%) | 169 (71%) |
+| Right, new | 97 (82%) | 89 (74%) | 186 (78%) |
+| Became right / became not right | 19 / 9 | 16 / 9 | 35 / 18 (sign test p = 0.03) |
+| Wrong and stated as fact, baseline | 19 (16%) | 17 (14%) | 36 (15%) |
+| Wrong and stated as fact, new | 7 (6%) | 14 (12%) | 21 (9%) |
+
+- The gain holds on the event that was never read (held-out +7 messages, dev2 +10), and on its own neither set is beyond chance (p = 0.09 and 0.23); together they are.
+- By leaf, baseline -> new: a fact in notes 16 -> 25 of 27 (dev2) and 15 -> 18 of 25 (held-out); a stored field 15 -> 17 of 19 on both; lists 23 -> 26 of 29 and 13 -> 15 of 26; one number 8 -> 5 of 13 and 8 -> 7 of 10 (worse).
+- By path of the new run: lookup 45 of 49 and 43 of 48 right; query builder 31 of 38 and 21 of 33; text-to-SQL 5 of 6 and 4 of 7; replies 13 of 15 and 15 of 16; questions back 3 of 11 and 6 of 16.
+- The asker's own rows: 11 -> 14 of 16 (dev2), 7 -> 8 of 11 (held-out).
+- Not reached: the targets are about 85% right and under 6% wrong stated as fact. What is left, by size: questions back on clear messages (8 of 119 on dev2, 5 of them right before: three percent-done questions, "ok de toi xu ly", one request to change data), lists and numbers on the held-out event (builder 21 of 33), follow-ups on the held-out event (16 of 31).
+- Held-out hygiene: only the counts above were read.
+- Cost: 0.21 USD for the two runs, 0.04 USD for two runs stopped early, 0.006 USD for the stage measurements of "whose rows". Result files: `results/gateA-dev2-gpt6luna.json`, `results/gateA-heldout-gpt6luna.json` (with `grade` and `base_grade`).
+
 ## What's next
 
 Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
 
 1. **Chat on a new event** (dev 89%, unseen events 70%): give every leaf of the map above its own handler, and measure each stage offline before any paid end-to-end run.
    - stage eval (`tests/realistic/stage_eval.py`): the action step against the leaf labels and gold specs, the search against the reference task, the builder against the reference rows; answers of the model are cached so an unchanged stage costs nothing;
-   - find then read, for one-item questions (38% of messages): search by words and by meaning, give the ten nearest items with their notes to the answer step, and require the answer to name its source item;
+   - done 2026-12-07: find then read, for one-item questions (38% of messages), see "Find then read" above;
    - whose rows: a required field of the spec with the words of the message that say so, checked by code, in place of the word list; filters by role or group;
    - unclear messages: the model lists up to two readings, code runs them and answers when they agree or are small, asks otherwise;
    - outside reading data: a table of what the app stores and can do, replies chosen by code; a short overview and advice from the data (product decision 2026-12-07: advice is wanted); about 30 test messages for the untested leaves;

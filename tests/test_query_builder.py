@@ -129,33 +129,32 @@ def test_milestone_dates_are_in_the_prompt(values):
 ca = import_graph_module("modules.services.graphs.event_database.chat_action")
 
 
-@pytest.mark.parametrize("message,mine", [
-    ("T\u1eeb gi\u1edd \u0111\u1ebfn h\u00f4m \u0103n h\u1ecfi em c\u00f2n ph\u1ea3i l\u00e0m nh\u1eefng g\u00ec nh\u1ec9", True),
-    ("viec cua c tu mai den het cn", True),
-    ("list task decor ch\u01b0a done cho m\u00ecnh", True),
-    ("M\u00ecnh c\u00f3 ph\u1ea3i tham gia vi\u1ec7c n\u00e0o b\u00ean trang tr\u00ed ko", True),
-    ("anything I'm helping with that week", True),
-    ("who else is working on the MC script with me", True),
-    ("C\u00f3 ai ch\u01b0a ho\u00e0n th\u00e0nh \u0111\u01b0\u1ee3c vi\u1ec7c n\u00e0o t\u1eeb \u0111\u1ea7u d\u1ef1 \u00e1n kh\u00f4ng", False),
-    ("cho a s\u1ed1 task done \u0111\u00fang h\u1ea1n t\u1eeb \u0111\u1ea7u d\u1ef1 \u00e1n", False),
-    ("Cho ch\u1ecb xem t\u1ea5t c\u1ea3 vi\u1ec7c \u0103n h\u1ecfi \u0111ang l\u00e0m d\u1edf v\u1edbi", False),
-    ("deadline cu\u1ed1i c\u00f9ng c\u1ee7a to\u00e0n b\u1ed9 task l\u00e0 ng\u00e0y n\u00e0o", False),
-    ("task n\u00e0o \u0111ang in progress m\u00e0 ch\u01b0a set h\u1ea1n", False),
+@pytest.mark.parametrize("scope,previous,how", [
+    ("own", False, "own"),
+    ("own", True, "own"),
+    ("continues_previous", True, "continued"),     # "only the overdue ones" after "my tasks"
+    ("continues_previous", False, "dropped"),      # nothing about the asker to continue
+    ("not_own", True, "dropped"),                  # the whole team now, whatever the turn before asked
+    ("not_own", False, "dropped"),
+    (None, False, "unchecked"),                    # the small question could not be asked: the filter stands
 ])
-def test_asks_about_self(message, mine):
-    assert ca.asks_about_self(message) is mine
+def test_a_me_filter_is_kept_by_what_the_small_question_says(scope, previous, how):
+    assert ca.keeps_self(scope, previous) == how
 
 
-def test_unasked_me_filter_is_dropped_but_a_follow_up_keeps_it():
-    spec = qb.QuerySpec(subject="tasks", person="me", person_part="assignee", status="open")
-    team = ca.drop_unasked_self(spec, "tu\u1ea7n sau c\u00f2n task n\u00e0o ch\u01b0a assign ko", previous_asked_self=False)
-    assert team.person == "" and team.person_part == "any" and team.status == "open"
-    assert ca.drop_unasked_self(spec, "L\u1ecdc c\u00e1c vi\u1ec7c ph\u1ea3i xong tr\u01b0\u1edbc 12/12 th\u00f4i nh\u00e9", previous_asked_self=True) is None
-    assert ca.drop_unasked_self(qb.QuerySpec(subject="tasks", person="Lan"), "Lan lam gi", False) is None
-    # The asker's own name is the same filter as "me".
-    named = qb.QuerySpec(subject="tasks", person="Linh Pham Ngoc", status="open")
-    assert ca.drop_unasked_self(named, "hom nay co viec gi den han k", False, asker="Linh Ph\u1ea1m Ng\u1ecdc").person == ""
-    assert ca.drop_unasked_self(named, "viec cua c hom nay", False, asker="Linh Pham Ngoc") is None
+def test_the_small_question_is_plain_ascii_and_names_its_three_answers():
+    text = ca.WHOSE_PROMPT.format(user="Lan Nguyen", previous="(none)", message="viec cua em")
+    assert text.isascii() and "Lan Nguyen" in text and "viec cua em" in text
+    assert set(ca.WhoseRows.model_fields["scope"].annotation.__args__) == {"own", "continues_previous", "not_own"}
+
+
+def test_the_askers_own_name_is_the_same_filter_as_me():
+    spec = qb.QuerySpec(subject="tasks", person="me", person_part="assignee", status="open", person_words="x")
+    assert ca.is_self(spec.person) and not ca.is_self("Lan")
+    team = ca.without_self(spec)
+    assert team.person == "" and team.person_words == "" and team.person_part == "any" and team.status == "open"
+    assert ca.is_self("Linh Pham Ngoc", asker="Linh Ph\u1ea1m Ng\u1ecdc")
+    assert not ca.is_self("Linh Pham Ngoc", asker="Someone Else")
 
 
 _TWO_MINHS = {1: "H\u00e0 Nguy\u1ec5n Thu", 2: "Minh Nguy\u1ec5n \u0110\u1ee9c", 3: "Minh Tr\u1ea7n V\u0103n",
@@ -193,4 +192,55 @@ def test_sql_that_keeps_only_the_asker_is_caught():
     assert ca.sql_filters_to_asker("OR FIND_IN_SET('4', collaborators)", None, 4)
     assert not ca.sql_filters_to_asker("WHERE t.assigned_to = 41", asker, 4)
     assert not ca.sql_filters_to_asker("WHERE t.project_id = 7 AND t.status_id <> 3", asker, 4)
-    assert not ca.asks_about_self("\u0110\u1ebfm gi\u00fap c s\u1ed1 vi\u1ec7c ch\u01b0a xong c\u00f3 h\u1ea1n t\u1eeb gi\u1edd")
+
+
+# ---------- full rows of items found by search (lookup)
+
+class _Item:
+    def __init__(self, kind, id):
+        self.kind, self.id = kind, id
+
+
+def test_item_details_keep_the_order_and_read_each_kind(db, values):
+    items = [_Item("expense", 3), _Item("task", 6), _Item("deleted_task", 5), _Item("category", 3), _Item("milestone", 1)]
+    rows = qb.item_details(db, items, values, project_id=PROJECT, workspace_link="L/")
+    assert [(r["kind"], r["title"]) for r in rows] == [
+        ("expense", "Flowers"), ("task", "Plan music"), ("task", "Old deleted task"), ("category", "Decoration"),
+        ("milestone", "Engagement")]
+    music, deleted, decor, engagement = rows[1], rows[2], rows[3], rows[4]
+    assert music["collaborators"] == "Lan Anh Nguyen, Khang Pham" and music["task_link"] == "L/6"
+    assert deleted["status"] == "deleted"
+    assert decor["budget"] == 20000000 and decor["spent"] == 25000000 and decor["remaining"] == -5000000
+    assert engagement["tasks"] == 2 and "id" not in engagement
+
+
+def test_item_details_show_a_task_with_its_notes_and_matching_expense(db, values):
+    venue = qb.item_details(db, [_Item("task", 7), _Item("task", 1)], values, project_id=PROJECT, workspace_link="")
+    assert "Venue deposit" in venue[0]["related_expenses"]
+    assert venue[1]["description"] == "Call three restaurants"
+
+
+def test_item_details_never_read_another_project(db, values):
+    assert qb.item_details(db, [_Item("task", 9), _Item("expense", 4)], values, project_id=PROJECT,
+                           workspace_link="") == []
+
+
+def test_one_item_examples_are_left_out_for_the_action_step(values):
+    """The action step has lookup for questions about one item; the older flow keeps the spec examples."""
+    today = dt.date(2026, 12, 2)
+    assert "cake tasting" in qb.prompt_text(values, today)
+    assert "cake tasting" not in qb.prompt_text(values, today, one_item=False)
+
+
+# ---------- tasks of a role, and the prompt without the title list
+
+def test_tasks_of_the_people_with_a_role(db, values):
+    assert titles(run(db, values, subject="tasks", role="planners")) == ["Hire photographer", "Order flowers"]
+    assert qb.ignored_filters(qb.QuerySpec(subject="tasks", role="Planner")) == {}
+
+
+def test_task_titles_can_be_left_out_of_the_prompt(values):
+    today = dt.date(2026, 12, 2)
+    assert "Book venue" in qb.prompt_text(values, today)
+    short = qb.prompt_text(values, today, titles=0)
+    assert "Book venue" not in short and "not listed" in short and "Lan Anh Nguyen" in short

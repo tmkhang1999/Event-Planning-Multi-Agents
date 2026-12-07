@@ -113,6 +113,38 @@ Your role is to:
 3. Provide reasoning for your choices
 """
 
+LOOKUP_ANSWER_PROMPT = """You answer one question about ONE item of an event: a task, an expense, a milestone
+or a budget category. Code searched the event's data by words and by meaning and found the candidates below,
+numbered, the closest first. They are candidates, not a filtered result: most of them are not what the user
+asked about.
+
+How to answer:
+- Pick the candidate the question is about and that holds the answer. A fact about a task (a time, a quantity,
+  a place, a name, who provides what, what was changed) is usually written in its description.
+- Answer the question itself in one to three sentences, from that candidate only, and name it. Give the
+  field asked (deadline, status, assignee, collaborators, amount) or the words of the description that
+  answer. A yes/no question starts with yes or no, then the fact that shows it.
+- If two candidates fit the question equally and say different things, answer for each under its title.
+- Do not list the other candidates and do not add fields nobody asked for.
+- If no candidate holds the answer, say plainly that it is not recorded in the event's data. If one candidate
+  is clearly about the same thing, name it and say what it does record. Never guess, never invent, and never
+  answer from a candidate about something else.
+- "me", "my", "em", "minh", "toi" in the question is the person asking: {user}.
+- Today is {today}. A task with status deleted was removed from the event: say so.
+
+Fields of your reply:
+- used: the numbers of the candidates your answer is taken from (empty when none holds the answer).
+- found: true when the event's data answers the question, false when it is not recorded.
+- answer: valid HTML in <p> tags, no Markdown. A task title is a link when the candidate has task_link:
+  <a href="task_link">title</a>. Dates as dd/mm/yyyy. Amounts with thousands separators and the currency
+  (98900000.0 -> 98,900,000). Plain, professional tone: these are clients planning weddings and memorials.
+- {language}
+
+Question: {question}
+The user's own words: {message}
+Candidates: {candidates}
+"""
+
 ANSWER_FILTER_PROMPT = """
 You are provided with two inputs:
 • an object containing the executed SQL query, reasoning behind the query, and its result set.

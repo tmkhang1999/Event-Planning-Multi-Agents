@@ -188,3 +188,11 @@ def test_computed_facts_skip_mixed_or_tiny_results():
     assert ck.computed_facts([{"amount": 5}]) == {"rows": 1}
     assert "sum of amount" not in ck.computed_facts([{"amount": 5}, {"amount": "n/a"}])
     assert ck.computed_facts([("a", 1), ("b", 2)]) == {}
+
+
+def test_question_back_after_an_answer_about_one_item_is_read_as_a_follow_up(index):
+    """A lookup turn saves no spec; the item it answered from is what a nameless follow-up continues."""
+    last = {"action": "lookup", "spec": None, "shown": ["Thu\u00ea xe \u0111\u01b0a \u0111\u00f3n"]}
+    line = ck.decision_findings("clarify", "ai lam vay", g(index, "ai lam vay"), last)
+    assert "lookup" in line and "Thu\u00ea xe" in line
+    assert ck.decision_findings("lookup", "ai lam vay", g(index, "ai lam vay"), last) is None

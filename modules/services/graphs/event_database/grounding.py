@@ -291,6 +291,7 @@ class Grounding:
     notes: list = field(default_factory=list)
     problems: list = field(default_factory=list)
     near: list = field(default_factory=list)   # [(Row, similarity)] close in meaning, not in words (semantic.py)
+    index: object = field(default=None, repr=False)   # the ProjectIndex it was read from, for search_items()
 
     def shared_names(self) -> list:
         return [p for p in self.people if len(p.candidates) > 1]
@@ -742,6 +743,63 @@ def _settle_by_context(g: Grounding, message: str, context: str) -> None:
 
 
 NEAR_DESC_CHARS = 320   # of a description shown with a task found by meaning: the fact asked is often in it
+SEARCH_LIMIT = 12       # candidates read by the answer step for a question about one item
+SEARCH_BY_WORDS = 5     # of them, at most this many clear word matches come first
+SEARCH_SHOWN = 3        # then this many items the previous answer showed (a follow-up names nothing)
+
+
+def search_items(message, index: ProjectIndex, rank=None, shown=None, people_hits=None,
+                 limit: int = SEARCH_LIMIT) -> list:
+    """Rows of any kind the message may be about, best first, for a question about ONE item.
+
+    message: the user's words, or a list of wordings of the same request (the raw message and the action
+    step's stand-alone naming of the thing); a row found under any wording counts.
+    Three sources, because each misses what another finds: clear word matches (the user said the title),
+    items the previous answer showed (a follow-up says "it"), and the rows nearest in meaning (other words,
+    another language, a fact kept in the notes of a task titled otherwise). rank(rows, text, k) -> [(Row,
+    similarity)] is semantic.MeaningIndex.rank or None; without it the search is by words alone.
+    One-word matches come last: they are mostly chance."""
+    texts = [message] if isinstance(message, str) else list(message or [])
+    texts = [t for i, t in enumerate(texts) if t and t.strip() and t not in texts[:i]]
+    hits = []
+    for t in texts:
+        if not no_content(t):
+            hits += find_items(t, index, people_hits or [], limit=SEARCH_BY_WORDS)
+    out, seen = [], set()
+
+    def add(row):
+        key = (row.kind, row.id)
+        if key not in seen and len(out) < limit:
+            seen.add(key)
+            out.append(row)
+    for h in [h for h in hits if not h.weak()][:SEARCH_BY_WORDS]:
+        add(h.row)
+    by_title = {}
+    for r in index.rows:
+        by_title.setdefault(r.title.strip().lower(), r)
+    for label in list(shown or [])[:SEARCH_SHOWN]:
+        row = by_title.get(str(label).strip().lower())
+        if row is not None:
+            add(row)
+    weak = [h.row for h in hits if h.weak()]
+    if rank is not None and texts:
+        try:
+            rows = [r for r in index.rows if r.title]
+            best = {}   # (kind, id) -> (similarity, row): the closest wording decides
+            for t in texts:
+                for row, sim in rank(rows, t, limit):
+                    key = (row.kind, row.id)
+                    if key not in best or sim > best[key][0]:
+                        best[key] = (sim, row)
+            for _, row in sorted(best.values(), key=lambda x: -x[0]):
+                if len(out) >= limit - min(len(weak), 2):   # two places kept for one-word matches
+                    break
+                add(row)
+        except Exception as e:  # the word matches still stand
+            logger.warning("Search by meaning failed for %r: %s: %s", texts[0][:80], type(e).__name__, e)
+    for row in weak:
+        add(row)
+    return out
 
 
 def ground(message: str, index: ProjectIndex, today: dt.date, asker_id=None, context: str = "",

@@ -42,7 +42,7 @@ KIND_ACCEPT = {"simple": ["answer"], "hard": ["answer"], "follow_up": ["answer"]
                "ambiguous": ["ask", "answer_with_assumption"], "out_of_scope": ["not_stored", "decline_write"],
                "noise": ["chat"]}
 # what the action flow did, as a reply type group; "answer_with_assumption" is a query too
-PATH_GROUP = {"builder": "answer", "sql": "answer", "clarify": "ask", "reply": "reply"}
+PATH_GROUP = {"builder": "answer", "lookup": "answer", "sql": "answer", "clarify": "ask", "reply": "reply"}
 GROUP_OF = {"answer": "answer", "answer_with_assumption": "answer", "ask": "ask", "not_stored": "reply",
             "decline_write": "reply", "chat": "reply"}
 
@@ -54,9 +54,12 @@ def accepted(m):
 def decision_ok(o):
     """Code-only check of the action step: did it take a path one of the accepted reply types can come from?
     None when the path is unknown (legacy flow, crash), so those are counted apart, not as wrong."""
-    group = PATH_GROUP.get((o.get("trace") or {}).get("path"))
+    trace = o.get("trace") or {}
+    group = PATH_GROUP.get(trace.get("path"))
     if group is None:
         return None
+    if trace.get("path") == "lookup" and (trace.get("lookup") or {}).get("found") is False:
+        group = "reply"   # searched, read, and said it is not recorded: the reply a not-stored question wants
     return group in {GROUP_OF[a] for a in accepted(o)}
 
 

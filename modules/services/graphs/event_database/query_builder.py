@@ -71,7 +71,11 @@ Fields (leave the rest null):
 - group_by: person (assignee), collaborator (counts per helper), status, milestone, category or day (deadline
   date) for tasks; category or month for expenses. With count or total. Person groups show done, in progress
   and to do per person.
-- person: 'me' for the user asking (em, minh, toi, I, me), or a name from People as the user wrote it.
+- person: 'me' for the user asking (em, minh, toi, I, me): write 'me', never the asking user's own name. Or a
+  name from People as the user wrote it.
+- person_words: whenever person is the user asking, the exact words of the message that say the user means
+  their own tasks or rows ("viec cua em", "minh con viec gi", "my tasks", "am I on"), copied as written;
+  else empty.
 - person_part: assignee (phu trach, responsible), collaborator (helping, lam cung, phu), not_assignee (tasks
   where that person is not the one responsible, "ko phai toi phu trach chinh"), or any (default).
 - status: todo, in_progress, done, open (not done), overdue (not done and past deadline), late (overdue or
@@ -81,6 +85,8 @@ Fields (leave the rest null):
 - category: one value from the list, or several joined with ' | ' ("venue and decor together"). Also filters
   tasks and expenses.
 - priority: low, medium, high.
+- role: one value from Roles. For people: who has that role. For tasks: the tasks of the people with that role
+  ("viec cua ben decor", "what is the photo team working on").
 - text: the few words of a task or expense title the user means ("vu thiep" -> a title with 'thiep'). When no
   title has them, code searches task descriptions for the same words.
 - date_from, date_to: YYYY-MM-DD, inclusive, from the dates above. For tasks they filter date_field.
@@ -102,11 +108,9 @@ Examples (spec fields not shown are null):
 - "which tasks of the Reception milestone are overdue" -> subject tasks, milestone Reception, status overdue
 - "how many tasks are done out of all" -> subject tasks, measure count (no status: the count shows done/open)
 - "who is the photographer" -> subject people, role Photographer
-- "who helps with the seating plan" -> subject people, text "seating plan"
 - "how many tasks does each person have" -> subject tasks, measure count, group_by person
 - "who has the most overdue tasks" -> subject tasks, measure count, group_by person, status overdue,
   order largest, limit 1
-- "when is the cake tasting due" -> subject tasks, text "cake tasting"
 - "what is my next deadline" -> subject tasks, person me, status open, order soonest, limit 1
 - "which tasks are more than a week late" -> subject tasks, status overdue, date_to = a week ago
 - "how many tasks were finished on time" -> subject tasks, measure count, status done_on_time
@@ -115,17 +119,14 @@ Examples (spec fields not shown are null):
 - "do any deadlines fall on the same day" -> subject tasks, measure count, group_by day (days with 2+ tasks)
 - "which catering tasks are not mine" -> subject tasks, category <catering>, person me, person_part not_assignee
 - "tasks nobody is helping with" -> subject tasks, missing collaborators
-- "is the fireworks task still there / was it deleted" -> subject tasks, text "fireworks" (deleted tasks show
-  status deleted); "how many tasks were deleted" -> subject tasks, measure count, status deleted
+- "how many tasks were deleted" -> subject tasks, measure count, status deleted
 - "how much did the cake cost" / "how much extra did the change cost" -> subject expenses, text "cake" (money
   is in expenses; a task list also shows expenses whose titles match it)
 - "payments under 2 million" -> subject expenses, measure count, max_amount 2000000
 - "con duoc 100tr k" / "con 2 cu ko" (is that much money still left?) -> subject budgets, measure total
 - "muc thiep con bao nhieu" -> subject budgets, category <Thiep...>
 - "tong tien cuoi tru het khoan da chi" -> subject budgets, measure total
-- "dat in bao nhieu thiep" (a quantity written in a task, even right after a money question) -> subject tasks,
-  text "in thiep"; budgets only answer money
-
+{one_item}
 Vietnamese: viec = task, khoan chi = expense, hang muc = category, ngan sach = budget, cot moc = milestone,
 qua han / tre han (still open) = overdue, tre (incl. done after the deadline) = late, xong = done,
 chua xong / con (about tasks) = open, con / con lai / du / am (about money) = remaining budget (subject budgets),
@@ -140,6 +141,11 @@ class QuerySpec(BaseModel):
     subject: Literal["tasks", "expenses", "budgets", "people", "milestones", "event", "none"]
     measure: Literal["list", "count", "total"] | None = "list"
     group_by: Literal["", "person", "collaborator", "status", "milestone", "category", "month", "day"] | None = ""
+    # Written before person so the model looks for the words before it sets 'me'. A note only: it is left
+    # empty too often to be a check, so code settles the filter with a question of its own (WHOSE_PROMPT).
+    person_words: str | None = Field("", description=(
+        "When person is the user asking: the exact words of the message that say the user asks about their own "
+        "tasks or rows, copied as written. Empty for any other person and when no words say so."))
     person: str | None = ""
     person_part: Literal["any", "assignee", "collaborator", "not_assignee"] | None = "any"
     status: Literal["any", "todo", "in_progress", "done", "open", "overdue", "late", "done_late", "done_on_time",
@@ -234,16 +240,35 @@ def today_of(db) -> dt.date:
         return dt.date.today()
 
 
-def prompt_text(values: dict, today: dt.date) -> str:
+# Questions about one item, as spec examples. The chat's action step leaves them out: there such a question is
+# the lookup action (search by words and meaning, chat_action.py). The older flow has no lookup and keeps them.
+ONE_ITEM_EXAMPLES = """- "when is the cake tasting due" -> subject tasks, text "cake tasting"
+- "who helps with the seating plan" -> subject people, text "seating plan"
+- "is the fireworks task still there / was it deleted" -> subject tasks, text "fireworks" (deleted tasks show
+  status deleted)
+- "dat in bao nhieu thiep" (a quantity written in a task, even right after a money question) -> subject tasks,
+  text "in thiep"; budgets only answer money
+"""
+
+
+# Shown in place of the task titles when the caller leaves them out (the chat's action step does: what the
+# message points to is already found by grounding, and 200 titles were most of the prompt).
+NO_TITLES = ("(not listed: put the user's words for a task in text; code matches them against titles and notes,"
+             " and the lines under \"What the message may point to\" show the titles it found)")
+
+
+def prompt_text(values: dict, today: dt.date, one_item: bool = True, titles: int = MAX_TITLES_IN_PROMPT) -> str:
+    """titles: how many task titles to list (0 = none, see NO_TITLES)."""
     def join(items, cap=None):
         items = list(items)
         more = f" (+{len(items) - cap} more)" if cap and len(items) > cap else ""
         return "; ".join(items[:cap] if cap else items) + more if items else "(none)"
-    return PROMPT.format(**calendar(today), people=join(values["people"].values()), roles=join(values["roles"]),
+    return PROMPT.format(**calendar(today), one_item=ONE_ITEM_EXAMPLES if one_item else "",
+                         people=join(values["people"].values()), roles=join(values["roles"]),
                          milestones=join(f"{t} ({values.get('milestone_dates', {})[t]})"
                                                        if t in values.get("milestone_dates", {}) else t
                                                        for t in values["milestones"]), categories=join(values["categories"]),
-                         tasks=join(values["tasks"], MAX_TITLES_IN_PROMPT))
+                         tasks=join(values["tasks"], titles) if titles > 0 else NO_TITLES)
 
 
 # ---------- matching what the model wrote to this project's values ----------
@@ -399,6 +424,10 @@ def build(spec: QuerySpec, values: dict, *, project_id: int, user_id, workspace_
                           "collaborator": "(FIND_IN_SET(:uid_text, t.collaborators) > 0 AND t.assigned_to <> :uid)",
                           "not_assignee": "t.assigned_to <> :uid"}
                          .get(spec.person_part, "(t.assigned_to = :uid OR FIND_IN_SET(:uid_text, t.collaborators) > 0)"))
+        if spec.role.strip():
+            # A team's tasks: the assignee has that role. Only people on this event's tasks hold a role here.
+            p["rid"] = resolve("role", spec.role, values["roles"])
+            conds.append("t.assigned_to IN (SELECT rp.user_id FROM planz_roles_in_project rp WHERE rp.role_id = :rid)")
         if spec.status not in ("any", "deleted"):
             conds.append(STATUS_SQL[spec.status])
         if spec.milestone.strip():
@@ -638,6 +667,68 @@ def _add_related_expenses(rows: list, db, values: dict, project_id: int) -> None
             r["related_expenses"] = "; ".join(f"{x['title']}: {x['amount']}" for x in items)
 
 
+def item_details(db, items: list, values: dict, *, project_id: int, workspace_link: str) -> list:
+    """Full rows for a few items found by search (grounding.search_items), in the order given.
+
+    items: objects with kind (task, deleted_task, expense, milestone, category) and id. Each row gets a
+"kind"; tasks come with their description, link and related expenses, because the fact asked about one
+    task is usually written there. A kind whose query fails is left out and logged; the others still answer."""
+    ids = {}
+    for it in items:
+        ids.setdefault("task" if it.kind == "deleted_task" else it.kind, []).append(int(it.id))
+    spent = ("COALESCE((SELECT SUM(e.amount) FROM planz_expenses e WHERE e.budget_id = b.id"
+             " AND e.project_id = :project_id), 0)")
+    sql = {
+        "task": ("SELECT t.id, t.title, t.deadline, " + STATUS_NAME + " AS status, t.status_changed_at AS done_at,"
+                 " CONCAT(u.first_name, ' ', u.last_name) AS assignee, t.collaborators, m.title AS milestone,"
+                 " b.title AS category, CASE t.priority_id WHEN 1 THEN 'low' WHEN 2 THEN 'medium' WHEN 3 THEN 'high'"
+                 " END AS priority, t.description, CONCAT(:link, t.id) AS task_link FROM planz_tasks t"
+                 " LEFT JOIN planz_users u ON u.id = t.assigned_to"
+                 " LEFT JOIN planz_milestones m ON m.id = t.milestone_id"
+                 " LEFT JOIN planz_budgets b ON b.id = t.budget_id WHERE t.project_id = :project_id AND t.id IN ({ids})"),
+        "expense": (f"SELECT e.id, e.title, e.amount, e.expense_date, COALESCE(b.title, 'No category') AS category,"
+                    f" {CURRENCY} AS currency FROM planz_expenses e LEFT JOIN planz_budgets b ON b.id = e.budget_id"
+                    " WHERE e.project_id = :project_id AND e.id IN ({ids})"),
+        "milestone": ("SELECT m.id, m.title, m.due_date, COUNT(t.id) AS tasks, COALESCE(SUM(t.status_id = 3), 0)"
+                      f" AS done, COALESCE(SUM({LATE}), 0) AS late FROM planz_milestones m"
+                      " LEFT JOIN planz_tasks t ON t.milestone_id = m.id AND t.deleted = 0"
+                      " WHERE m.project_id = :project_id AND m.id IN ({ids}) GROUP BY m.id, m.title, m.due_date"),
+        "category": (f"SELECT b.id, b.title, b.budget, {spent} AS spent, b.budget - {spent} AS remaining,"
+                     f" {CURRENCY} AS currency FROM planz_budgets b"
+                     " WHERE b.project_id = :project_id AND b.id IN ({ids})"),
+    }
+    got = {}
+    for kind, wanted in ids.items():
+        if kind not in sql:
+            continue
+        marks = ", ".join(f":i{n}" for n in range(len(wanted)))
+        params = {"project_id": project_id, **{f"i{n}": v for n, v in enumerate(wanted)}}
+        if kind == "task":
+            params["link"] = workspace_link or ""
+        try:
+            for r in db._execute(sql[kind].replace("{ids}", marks), parameters=params):
+                got[(kind, int(r["id"]))] = dict(r)
+        except Exception as e:
+            logger.error("Details of %s rows failed: %s: %s", kind, type(e).__name__, e)
+    names = values.get("people") or {}
+    out = []
+    for it in items:
+        kind = "task" if it.kind == "deleted_task" else it.kind
+        r = got.get((kind, int(it.id)))
+        if r is None:
+            continue
+        r.pop("id", None)
+        if kind == "task":
+            who = [int(x) for x in str(r.get("collaborators") or "").split(",") if x.strip().isdigit()]
+            r["collaborators"] = ", ".join(names.get(i, f"user {i}") for i in who) or None
+        # title first, as in every other result: callers label a row by its first column
+        out.append({**{k: v for k, v in r.items() if v is not None and v != ""}, "kind": kind})
+    tasks = [r for r in out if r["kind"] == "task"]
+    if tasks:
+        _add_related_expenses(tasks, db, values, project_id)
+    return out
+
+
 def run(spec: QuerySpec, db, values: dict, *, project_id: int, user_id, workspace_link: str) -> dict:
     """Build and run. Returns {sql, params, rows, matched, note}; note is set (rows empty) for an unresolved name."""
     try:
@@ -681,7 +772,8 @@ def _total_behind_cap(db, built: dict, spec: QuerySpec, shown: int) -> dict:
 # "speaker budget" with subject budgets and text "speaker" returned the whole event's totals. The event subject
 # is left out: it is one row whatever the filters say.
 FILTERS_READ = {
-    "tasks": {"person", "status", "milestone", "category", "priority", "missing", "text", "date_from", "date_to"},
+    "tasks": {"person", "role", "status", "milestone", "category", "priority", "missing", "text", "date_from",
+              "date_to"},
     "expenses": {"category", "missing", "text", "date_from", "date_to", "min_amount", "max_amount"},
     "budgets": {"category", "text", "over_budget", "unused"},
     "people": {"role", "text"},
