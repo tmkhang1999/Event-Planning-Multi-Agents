@@ -56,8 +56,8 @@ def test_a_failed_build_means_no_examples_a_logged_reason_and_a_later_retry(monk
     selector = common.create_example_selector(EXAMPLES, embedder, FAISS, 2, ["input"])
     with caplog.at_level(logging.ERROR, logger="modules.services.common"):
         assert selector.select_examples({"input": "dam cuoi"}) == []
-    assert selector.state == "failed" and "RuntimeError" in selector.error
-    assert "sk-abc123secret" not in selector.error and "sk-abc123secret" not in caplog.text
+    assert selector.state == "failed" and selector.error == "RuntimeError"  # the health check shows the class only
+    assert "sk-abc123secret" not in caplog.text and "Incorrect API key provided: sk-***" in caplog.text
     assert "without examples" in caplog.text
 
     assert selector.select_examples({"input": "dam cuoi"}) == []

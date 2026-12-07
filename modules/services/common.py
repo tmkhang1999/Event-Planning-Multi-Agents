@@ -59,7 +59,7 @@ def create_few_shot_prompt_template(example_selector, example_prompt, prefix, su
 
 
 def _reason(error: Exception) -> str:
-    """One line for the log and the health check; a provider's message can quote part of the key."""
+    """One line for the log; a provider's message can quote part of the key."""
     first_line = str(error).splitlines()[0][:200] if str(error) else ""
     return f"{type(error).__name__}: {_SECRET.sub('sk-***', first_line)}".rstrip(": ")
 
@@ -97,10 +97,11 @@ class LazyExampleSelector(BaseExampleSelector):
                 self.error = None
                 logger.info("Example index for %s built in %.1f s", self.name, time.perf_counter() - started)
             except Exception as e:  # no key, no network, embedding model missing on a local server
-                self.error = _reason(e)
+                # /healthcheck is public and shows this: the error class only, the message stays in the log.
+                self.error = type(e).__name__
                 self._retry_at = time.monotonic() + RETRY_AFTER_S
                 logger.error("Example index for %s not built (%s); prompts go out without examples, next try "
-                             "in %s s", self.name, self.error, RETRY_AFTER_S)
+                             "in %s s", self.name, _reason(e), RETRY_AFTER_S)
             return self._built
 
     def select_examples(self, input_variables):
