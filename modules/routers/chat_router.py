@@ -1,8 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from modules.routers.models import ChatRequest, ReportRequest
-from modules.services import auth, llm
+from modules.services import auth, limits, llm
 from modules.services.chain.base_chain import StreamingConversationChain
 
 chat_router = APIRouter()
@@ -10,10 +10,11 @@ base_chain = StreamingConversationChain()
 
 
 @chat_router.post("/chat")
-def generate_chat_response(data: ChatRequest, claims=Depends(auth.token_claims)):
+def generate_chat_response(data: ChatRequest, request: Request, claims=Depends(auth.token_claims)):
     """Handles chat requests, generating responses based on the provided ChatRequest data.
     Plain def: a slow model call must not block other requests."""
     auth.check_scope(claims, project_id=data.project_id, user_id=data.user_id)
+    limits.check_rate(limits.caller_key(request, claims, data.user_id))
     print(f"Input: {data}")
     try:
         # Assign a unique conversation_id if it's not provided
@@ -38,10 +39,12 @@ def generate_chat_response(data: ChatRequest, claims=Depends(auth.token_claims))
         raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {str(e).splitlines()[0][:200] if str(e) else ''}")
 
 
-@chat_router.post("/report")
+@chat_router.post("/report", dependencies=[Depends(limits.rate_limited)])
 def generate_report_response(data: ReportRequest, claims=Depends(auth.token_claims)):
     """Handles report requests and provides a summary or report based on the ReportRequest data."""
     auth.check_scope(claims, project_id=data.project_id)
+    if data.project_id is None:
+        raise HTTPException(status_code=400, detail="project_id is required")
     try:
         content = {
             "data": base_chain.report(data.project_id)

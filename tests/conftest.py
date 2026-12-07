@@ -43,3 +43,5 @@ def _private_trace_db(tmp_path, monkeypatch):
     monkeypatch.setenv("PLANZ_TRACE_DB", str(tmp_path / "traces.sqlite"))
     # Lookup by meaning calls an embedding model: off in tests, which give it a fake embedder when they need it.
     monkeypatch.setenv("PLANZ_CHAT_SEMANTIC", "0")
+    # The rate limit counts per process, so one test's requests would count against the next test's.
+    monkeypatch.setenv("PLANZ_RATE_LIMIT_PER_MIN", "0")

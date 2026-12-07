@@ -1,13 +1,13 @@
 """Signed tokens: off by default, logged in warn mode, 401/403 in enforce mode."""
 import logging
 import sys
-import types
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from conftest import import_graph_module, import_skipping_init
+import api_fakes
+from conftest import import_skipping_init
 from modules.services import auth
 
 SECRET = "test-secret-0123456789abcdef"
@@ -234,54 +234,10 @@ def test_log_lines_never_hold_the_token(client, enforce, caplog):
 
 # ---------- /chat, /report and the planner endpoints (chains replaced: no MySQL, no model) ----------
 
-class FakeChain:
-    def generate_id(self):
-        return "conv-1"
-
-    def generate_response(self, conversation_id, project_id, user_id, workspace_link, message):
-        return f"answer for project {project_id} user {user_id}"
-
-    def report(self, project_id):
-        return {"project": project_id}
-
-    def suggest_event_with_intake(self, message, conversation_id):
-        return {"response": "hello", "intake": None}
-
-    def generate_description(self, task):
-        return f"steps for {task}"
-
-
 @pytest.fixture
 def api(monkeypatch, tmp_path):
-    """chat_router and trial_router with their chains replaced."""
-    import modules.services.common as common
-    from langchain_core.example_selectors import BaseExampleSelector
-
-    class NoExamples(BaseExampleSelector):
-        def add_example(self, example):
-            return None
-
-        def select_examples(self, input_variables):
-            return []
-
-    monkeypatch.setattr(common, "create_example_selector", lambda *a, **k: NoExamples())
-    monkeypatch.setenv("PLANZ_STATE_DB", str(tmp_path / "state.sqlite"))
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-not-used")
-    import_graph_module("modules.services.graphs.event_schedule.event_planner")
-    base = types.ModuleType("modules.services.chain.base_chain")
-    base.StreamingConversationChain = FakeChain
-    trial = types.ModuleType("modules.services.chain.trial_chain")
-    trial.TrialConversationChain = FakeChain
-    monkeypatch.setitem(sys.modules, "modules.services.chain.base_chain", base)
-    monkeypatch.setitem(sys.modules, "modules.services.chain.trial_chain", trial)
-    for name in ("modules.routers.chat_router", "modules.routers.trial_router"):
-        monkeypatch.delitem(sys.modules, name, raising=False)
-    app = FastAPI()
-    app.include_router(import_skipping_init("modules.routers.chat_router", "modules.routers").chat_router)
-    app.include_router(import_skipping_init("modules.routers.trial_router", "modules.routers").trial_router)
-    yield TestClient(app)
-    for name in ("modules.routers.chat_router", "modules.routers.trial_router"):
-        sys.modules.pop(name, None)
+    yield api_fakes.client(monkeypatch, tmp_path)
+    api_fakes.forget_routers()
 
 
 CHAT = {"conversation_id": None, "project_id": "7", "user_id": 3, "workspace_link": None, "message": "hi"}

@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from modules.services import auth, llm
+from modules.services import auth, limits, llm
 from utils.config import ConfigManager
 
 logger = logging.getLogger(__name__)
@@ -16,6 +16,9 @@ logger = logging.getLogger(__name__)
 config_manager = ConfigManager(os.path.join(os.path.dirname(__file__), "utils", "config.yml"))
 
 app = FastAPI()
+
+# Added first so it sits inside CORS: its 504 then carries the CORS headers too.
+app.add_middleware(limits.DeadlineMiddleware)
 
 # PLANZ_CORS_ORIGINS lists the origins a browser may call from; unset allows any origin, as before.
 app.add_middleware(

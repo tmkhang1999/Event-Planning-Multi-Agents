@@ -11,9 +11,9 @@ from datetime import date
 from typing import Any, Dict, List, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
-from modules.services import auth
+from modules.services import auth, limits
 from modules.services.budget_fit import check_budget_floor
 from modules.services.command_bar import interpret
 from modules.services.event_model import ActivityEntry, new_id
@@ -34,8 +34,14 @@ event_store = EventStore()
 proposal_store = ProposalStore()
 
 
+# Size limits on what a user can type (modules/services/limits.py); too long is a 422.
+_TEXT = dict(max_length=limits.MAX_MESSAGE_CHARS)
+_SHORT = dict(max_length=limits.MAX_TITLE_CHARS)
+_NAME = dict(max_length=limits.MAX_ID_CHARS)
+
+
 class DateParseRequest(BaseModel):
-    text: str
+    text: str = Field(..., **_TEXT)
     today: date | None = None  # for tests and for clients in another time zone
 
 
@@ -44,50 +50,50 @@ class BirthDateRequest(BaseModel):
 
 
 class CreateEventRequest(BaseModel):
-    template_id: str
+    template_id: str = Field(..., **_NAME)
     date: date  # a solar date the user confirmed, e.g. picked from /dates/parse
     date_read_as: Literal["solar", "lunar"] = "solar"
-    title: str | None = None
+    title: str | None = Field(None, **_SHORT)
     guests: int | None = None
-    budget: str | None = None  # kept as the user wrote it ("15-20tr"); parsed in code
-    workspace_id: str = "default"
+    budget: str | None = Field(None, **_SHORT)  # kept as the user wrote it ("15-20tr"); parsed in code
+    workspace_id: str = Field("default", **_NAME)
     sub_events: List[str] | None = None  # None = template defaults
     accept_low_budget: bool = False  # create anyway when the budget is below the template's floor
 
 
 class BudgetCheckRequest(BaseModel):
-    template_id: str
+    template_id: str = Field(..., **_NAME)
     guests: int | None = None
-    budget: str | None = None
+    budget: str | None = Field(None, **_SHORT)
     sub_events: List[str] | None = None
 
 
 class ShiftDateRequest(BaseModel):
     new_date: date
-    actor: str | None = None
+    actor: str | None = Field(None, **_NAME)
     preview: bool = False  # show what would move, save nothing
     expected_version: int | None = None  # refuse if the event changed since the user looked at it
 
 
 class CommandRequest(BaseModel):
-    text: str
-    actor: str | None = None
+    text: str = Field(..., **_TEXT)
+    actor: str | None = Field(None, **_NAME)
     today: date | None = None
 
 
 class AskRequest(BaseModel):
-    question: str
+    question: str = Field(..., **_TEXT)
     today: date | None = None
 
 
 class OpsRequest(BaseModel):
-    ops: List[Dict[str, Any]]
-    text: str | None = None  # what the user did, for the activity log
-    actor: str | None = None
+    ops: List[Dict[str, Any]] = Field(..., max_length=limits.MAX_OPS)
+    text: str | None = Field(None, **_TEXT)  # what the user did, for the activity log
+    actor: str | None = Field(None, **_NAME)
 
 
 class ConfirmRequest(BaseModel):
-    actor: str | None = None
+    actor: str | None = Field(None, **_NAME)
 
 
 def _event_response(event, **extra) -> dict:
@@ -226,12 +232,12 @@ def apply_event_ops(event_id: str, data: OpsRequest, claims=Depends(auth.token_c
     return _event_response(event, changes=changes)
 
 
-@plan_router.post("/events/{event_id}/ask")
+@plan_router.post("/events/{event_id}/ask", dependencies=[Depends(limits.rate_limited)])
 def ask_event(event_id: str, data: AskRequest, claims=Depends(auth.token_claims)):
     return {"data": ask(_load_or_404(event_id, claims), data.question, today=data.today)}
 
 
-@plan_router.post("/events/{event_id}/commands")
+@plan_router.post("/events/{event_id}/commands", dependencies=[Depends(limits.rate_limited)])
 def command(event_id: str, data: CommandRequest, claims=Depends(auth.token_claims)):
     """One box for updates and questions. Updates come back as proposals; nothing is saved until confirmed."""
     event = _load_or_404(event_id, claims)
