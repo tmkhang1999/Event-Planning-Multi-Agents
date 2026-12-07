@@ -1,6 +1,7 @@
 """Read and label traces for the weekly error analysis.
 
-Off unless PLANZ_TRACE_ADMIN=1: traces hold user text and event data, and this API has no login yet.
+Off unless PLANZ_TRACE_ADMIN=1: traces hold user text and event data of every project, so a project's token
+(PLANZ_AUTH_MODE) does not open them.
 Loop: GET /traces/sample -> read each trace -> POST /traces/{id}/review with a short failure_type
 ('ok' if nothing is wrong) -> GET /traces/failure-types -> add a failure-set case or a code check for the top types.
 """
@@ -9,7 +10,7 @@ import os
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel
 
-from modules.services.trace_store import default_store
+from modules.services.trace_store import RATINGS, default_feedback_store, default_store
 
 trace_router = APIRouter()
 
@@ -43,6 +44,24 @@ def sample_traces(n: int = Query(30, ge=1, le=200), workflow: str | None = None)
 @trace_router.get("/traces/failure-types")
 def failure_types(workflow: str | None = None):
     return {"data": _store().failure_counts(workflow)}
+
+
+@trace_router.get("/traces/usage")
+def usage(days: int = Query(7, ge=1, le=3650)):
+    """Model calls, tokens and estimated cost per workflow and model (prices: PLANZ_LLM_PRICES)."""
+    return {"data": _store().usage(days)}
+
+
+@trace_router.get("/traces/feedback")
+def list_feedback(rating: str | None = None, conversation_id: str | None = None,
+                  limit: int = Query(50, ge=1, le=500)):
+    """What users said about chat answers (POST /chat/feedback), newest first."""
+    if os.getenv("PLANZ_TRACE_ADMIN") != "1":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    if rating is not None and rating not in RATINGS:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"rating must be one of {RATINGS}")
+    store = default_feedback_store()
+    return {"data": store.list(rating=rating, conversation_id=conversation_id, limit=limit), "counts": store.counts()}
 
 
 @trace_router.get("/traces/{trace_id}")

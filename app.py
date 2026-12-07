@@ -50,6 +50,7 @@ except ImportError:  # the openai package comes with langchain-openai; without i
 app.add_exception_handler(llm.FallbackFailed, model_error_handler)
 
 # Each router is loaded on its own: chat needs MySQL and OpenAI, trial needs both too, plan needs neither.
+# Feedback is its own router so a rating can still be saved while the chat router is down.
 # A router that fails to load is skipped and its reason is shown by /healthcheck.
 ROUTERS = [
     ("modules.routers.trial_router", "trial_router", "trial"),
@@ -57,6 +58,7 @@ ROUTERS = [
     ("modules.routers.plan_router", "plan_router", "plan"),
     ("modules.routers.trace_router", "trace_router", "traces"),
     ("modules.routers.share_router", "share_router", "share"),
+    ("modules.routers.feedback_router", "feedback_router", "feedback"),
 ]
 router_status = {}
 for module_name, attr, tag in ROUTERS:
