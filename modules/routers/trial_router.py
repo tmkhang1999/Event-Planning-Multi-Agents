@@ -3,18 +3,20 @@ import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Dict, Any
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import JSONResponse
 
 from modules.routers.models import TrialRequest, OneTimeRequest, ScheduleRequest
+from modules.services import auth
 from modules.services.chain.trial_chain import TrialConversationChain
 from modules.services.graphs.event_schedule.event_planner import PlanNotFoundError
 
 # Constants
 MAX_ATTEMPTS = 3
 
-# Router and Chain initialization
-trial_router = APIRouter()
+# Router and Chain initialization. The planner endpoints carry no project or user id, so a valid token is
+# all that is asked of them (PLANZ_AUTH_MODE; off by default).
+trial_router = APIRouter(dependencies=[Depends(auth.token_claims)])
 trial_chain = TrialConversationChain()
 
 # Configure logging

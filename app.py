@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from modules.services import llm
+from modules.services import auth, llm
 from utils.config import ConfigManager
 
 logger = logging.getLogger(__name__)
@@ -17,10 +17,10 @@ config_manager = ConfigManager(os.path.join(os.path.dirname(__file__), "utils", 
 
 app = FastAPI()
 
-# Add CORS middleware
+# PLANZ_CORS_ORIGINS lists the origins a browser may call from; unset allows any origin, as before.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allows all origins
+    allow_origins=auth.cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],  # Allows all methods
     allow_headers=["*"],  # Allows all headers
@@ -77,7 +77,8 @@ async def healthcheck():
     except ValueError as e:  # a bad PLANZ_LLM_BASE_URL should show here, not only in the logs
         model = {"error": str(e)}
     return JSONResponse(status_code=200, content={"status": "OK" if healthy else "DEGRADED",
-                                                  "routers": router_status, "llm": model})
+                                                  "routers": router_status, "llm": model,
+                                                  "auth": auth.describe()})
 
 
 if __name__ == "__main__":
