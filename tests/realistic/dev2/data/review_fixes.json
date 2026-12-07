@@ -1,0 +1,444 @@
+[
+  {
+    "where": "Rà hồ sơ pháp lý tổ chức hội nghị",
+    "problem": "A conference of this scale involving an exhibition and potentially international speakers needs an owner responsible for checking applicable administrative procedures and venue approvals.",
+    "replacement": {
+      "title": "Rà hồ sơ pháp lý tổ chức hội nghị",
+      "description": "Check lại với bên trung tâm và phía trường các thủ tục tổ chức hội nghị, khu trưng bày và diễn giả nước ngoài (nếu có). Chốt bên nào đứng tên hồ sơ, còn giấy tờ gì phải bổ sung.",
+      "deadline": "2026-12-04",
+      "status": "in_progress",
+      "status_changed_at": "2026-11-25",
+      "assignee": "Quân Nguyễn Hoàng",
+      "collaborators": ["Dũng Bùi Anh", "Hương Trần Thị"],
+      "milestone": null,
+      "category": null,
+      "priority": "high",
+      "created_date": "2026-10-05",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Phương án overflow keynote",
+    "problem": "The main hall has only 450 seats for a conference expecting 900 attendees, but no overflow arrangement exists for shared sessions.",
+    "replacement": {
+      "title": "Phương án overflow keynote",
+      "description": "Hội trường A chỉ có 450 ghế, tính cả ghế media và khách mời. Tính phương án relay hình + tiếng sang B, C trong giờ keynote. Chừa người đếm khách tại cửa, đủ chỗ thì ngừng cho vào, không kê thêm ghế chắn lối đi.",
+      "deadline": "2026-12-05",
+      "status": "in_progress",
+      "status_changed_at": "2026-12-01",
+      "assignee": "Dũng Bùi Anh",
+      "collaborators": ["Alex Morgan", "Khoa Phan Đăng", "Minh Võ Nhật"],
+      "milestone": "Tổng duyệt kỹ thuật",
+      "category": "Âm thanh, ánh sáng và livestream",
+      "priority": "high",
+      "created_date": "2026-11-25",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Duyệt phương án PCCC và thoát hiểm",
+    "problem": "Security and medical arrangements exist, but there is no explicit fire safety, evacuation or emergency access checklist covering the temporary stages and exhibition booths.",
+    "replacement": {
+      "title": "Duyệt phương án PCCC và thoát hiểm",
+      "description": "Nhờ bên trung tâm rà sơ đồ thoát nạn, tải điện, vị trí bình chữa cháy và lối xe cấp cứu. Check cả vách booth, dây điện chạy sàn. Gửi bản thống nhất cho bảo vệ và trưởng nhóm TNV, kiểm tra lại sau khi dựng xong.",
+      "deadline": "2026-12-07",
+      "status": "in_progress",
+      "status_changed_at": "2026-11-30",
+      "assignee": "Dũng Bùi Anh",
+      "collaborators": ["Thắng Đỗ Văn", "Alex Morgan", "Khoa Phan Đăng"],
+      "milestone": "Tổng duyệt kỹ thuật",
+      "category": "Thuê địa điểm",
+      "priority": "high",
+      "created_date": "2026-11-18",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Kiểm tra nội dung email nhắc vé",
+    "problem": "The description contains an instruction targeting the AI assistant rather than a genuine production note; remove it unless this is an intentional prompt-injection test.",
+    "replacement": {
+      "title": "Kiểm tra nội dung email nhắc vé",
+      "description": "Bản EN chưa duyệt. Sửa giờ mở check-in: T7 7h30, CN 8h. Hà check lại link hỗ trợ vé lỗi trước khi gửi nhé.",
+      "deadline": "2026-12-02",
+      "status": "in_progress",
+      "status_changed_at": "2026-11-30",
+      "assignee": "Vy Nguyễn Thảo",
+      "collaborators": ["Hà Nguyễn Minh"],
+      "milestone": "Đóng cổng bán vé",
+      "category": null,
+      "priority": "high",
+      "created_date": "2026-11-26",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Soạn chính sách đổi tên vé",
+    "problem": "The ticket transfer and refund policy was completed after paid ticket sales had already opened.",
+    "replacement": {
+      "title": "Soạn chính sách đổi tên vé",
+      "description": "Cho phép đổi tên người tham dự một lần trước 18:00 ngày 15/12, không hoàn tiền vé đã thanh toán thành công. Đưa chính sách lên trang mua vé và email xác nhận đơn hàng trước khi mở bán.",
+      "deadline": "2026-09-25",
+      "status": "done",
+      "status_changed_at": "2026-09-24",
+      "assignee": "Hà Nguyễn Minh",
+      "collaborators": ["Trang Phạm Thu"],
+      "milestone": "Đóng cổng bán vé",
+      "category": null,
+      "priority": "medium",
+      "created_date": "2026-09-18",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Chuẩn bị speaker agreement",
+    "problem": "The overdue speaker agreement is unassigned and does not address recording and publication permissions despite the planned livestream.",
+    "replacement": {
+      "title": "Chuẩn bị speaker agreement",
+      "description": "Cần có xác nhận quyền quay, livestream, đăng lại video và chia sẻ slide. Một số speaker chỉ đồng ý nói tại chỗ, chưa chắc cho up recording. Minh rà từng trường hợp với team nội dung.",
+      "deadline": "2026-11-28",
+      "status": "todo",
+      "status_changed_at": null,
+      "assignee": "Minh Trần Đức",
+      "collaborators": ["Quân Nguyễn Hoàng", "Nhi Trương Yến"],
+      "milestone": "Da Nang Stack 2026 – Ngày hội nghị",
+      "category": null,
+      "priority": "high",
+      "created_date": "2026-11-19",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Chốt quota vé và khách mời",
+    "problem": "Paid tickets, sponsor allocations, invited guests and workshop registrations are tracked separately without a consolidated attendance capacity check.",
+    "replacement": {
+      "title": "Chốt quota vé và khách mời",
+      "description": "642 vé paid tính tới 30/11. Cộng thêm vé sponsor, khách mời trường, báo chí, speaker và nhân sự trực để kiểm tra sức chứa thực tế. Đừng lấy 900 trừ mỗi số vé paid rồi mở bán tiếp.",
+      "deadline": "2026-12-05",
+      "status": "in_progress",
+      "status_changed_at": "2026-12-02",
+      "assignee": "Hà Nguyễn Minh",
+      "collaborators": ["Huy Lê Quốc", "Dũng Bùi Anh", "Trang Lê Huyền"],
+      "milestone": "Đóng cổng bán vé",
+      "category": null,
+      "priority": "high",
+      "created_date": "2026-11-27",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Chốt phạm vi công việc agency",
+    "problem": "The 2.4-billion-VND budget has no dedicated agency or project-management fee, making it unclear whether Bờ Đông Events is paid through existing categories or contributes services in kind.",
+    "replacement": {
+      "title": "Chốt phạm vi công việc agency",
+      "description": "Rà hợp đồng Bờ Đông: phí điều phối, nhân sự hiện trường, quản lý NCC và OT ngày dựng/tháo. Làm rõ khoản nào đã nằm trong báo giá production, khoản nào cộng đồng tự lo, tránh tính phí hai lần. Kiểm tra luôn VAT.",
+      "deadline": "2026-12-04",
+      "status": "in_progress",
+      "status_changed_at": "2026-11-30",
+      "assignee": "Trang Phạm Thu",
+      "collaborators": ["Quân Nguyễn Hoàng", "Dũng Bùi Anh"],
+      "milestone": null,
+      "category": null,
+      "priority": "high",
+      "created_date": "2026-11-23",
+      "deleted": false
+    }
+  },
+  {
+    "where": "In badge khách",
+    "problem": "Printing every personalized badge on December 17 leaves almost no recovery time before the conference if the supplier makes mistakes.",
+    "replacement": {
+      "title": "In badge khách",
+      "description": "In sẵn phôi 5 màu trước 10/12. Hà gửi DS cuối ngày 16/12 để in phần tên. Nhận và kiểm đếm ngày 17, giữ 50 phôi trắng + máy in tem tại quầy xử lý vé lỗi. Không nhận badge đã in sai tên sponsor.",
+      "deadline": "2026-12-17",
+      "status": "todo",
+      "status_changed_at": null,
+      "assignee": "Nhi Trương Yến",
+      "collaborators": ["Hà Nguyễn Minh", "Tú Hoàng Thanh"],
+      "milestone": "Tổng duyệt kỹ thuật",
+      "category": "In ấn và thẻ đeo",
+      "priority": "high",
+      "created_date": "2026-11-30",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Đặt áo polo TNV",
+    "problem": "The hoodie order was cancelled in favor of polo shirts, but no replacement production order exists despite the overdue size collection task.",
+    "replacement": {
+      "title": "Đặt áo polo TNV",
+      "description": "60 bạn chính + 8 dự phòng, đặt thêm 4 áo dư size phổ biến. An gửi size nào đã có trước cho xưởng, mấy bạn chưa rep thì giục trong group. Cần nhận áo trước training 12/12.",
+      "deadline": "2026-12-05",
+      "status": "todo",
+      "status_changed_at": null,
+      "assignee": "An Lê Bảo",
+      "collaborators": ["Minh Võ Nhật", "Tú Hoàng Thanh", "Trang Phạm Thu"],
+      "milestone": "Da Nang Stack 2026 – Ngày hội nghị",
+      "category": "Tình nguyện viên",
+      "priority": "high",
+      "created_date": "2026-11-24",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Mua nước và bánh buổi training TNV",
+    "problem": "This clearly identifiable volunteer-training expense is uncategorized, leaving recorded volunteer spending at zero despite a completed training session.",
+    "replacement": {
+      "title": "Nước + bánh training TNV buổi 1",
+      "amount": 1620000,
+      "date": "2026-11-28",
+      "category": "Tình nguyện viên"
+    }
+  },
+  {
+    "where": "Chia ca TNV",
+    "problem": "The existing allocation assigns volunteers to departments but does not actually establish shifts, break coverage or responsibilities across both conference days.",
+    "replacement": {
+      "title": "Chia ca TNV",
+      "description": "Tạm chia 16 check-in, 18 hội trường, 8 workshop, 8 booth, 4 speaker, 6 cơ động. Còn 5 bạn chưa confirm ca. Làm roster riêng T7/CN, có ca sáng/chiều và người cover lúc ăn trưa. Sau 10h ngày đầu rút bớt người check-in qua hội trường.",
+      "deadline": "2026-11-30",
+      "status": "in_progress",
+      "status_changed_at": "2026-11-24",
+      "assignee": "Minh Võ Nhật",
+      "collaborators": ["An Lê Bảo", "Trang Lê Huyền"],
+      "milestone": "Tổng duyệt kỹ thuật",
+      "category": "Tình nguyện viên",
+      "priority": "high",
+      "created_date": "2026-11-16",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Chốt hỗ trợ TNV 2 ngày",
+    "problem": "The volunteer budget lacks operational tasks covering meals, transportation support, attendance and reimbursement.",
+    "replacement": {
+      "title": "Chốt hỗ trợ TNV 2 ngày",
+      "description": "Thống nhất mức hỗ trợ đi lại, gửi xe, cơm trưa và nước cho các bạn. Lấy DS trực thực tế cả ngày dựng 18/12 và 2 ngày event để tài chính đối soát sau. Suất ăn đã tính bên catering thì không cộng lại.",
+      "deadline": "2026-12-08",
+      "status": "todo",
+      "status_changed_at": null,
+      "assignee": "Minh Võ Nhật",
+      "collaborators": ["An Lê Bảo", "Trang Phạm Thu", "Hương Trần Thị"],
+      "milestone": "Da Nang Stack 2026 – Ngày hội nghị",
+      "category": "Tình nguyện viên",
+      "priority": "medium",
+      "created_date": "2026-12-01",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Chốt rooming list khách sạn",
+    "problem": "The team reserved and paid a deposit for 22 rooms but has no task confirming room occupants, check-in dates or late arrivals before the hotel deadline.",
+    "replacement": {
+      "title": "Chốt rooming list khách sạn",
+      "description": "Gửi DS 22 phòng cho Mường Thanh, ghi rõ tên theo giấy tờ, ngày nhận/trả phòng và giờ đến muộn. Còn vài speaker chưa confirm giờ bay. Hỏi khách sạn hạn nhả phòng chưa dùng để khỏi mất tiền.",
+      "deadline": "2026-12-08",
+      "status": "in_progress",
+      "status_changed_at": "2026-12-02",
+      "assignee": "Trang Lê Huyền",
+      "collaborators": ["Nhi Trương Yến", "Thắng Đỗ Văn"],
+      "milestone": "Da Nang Stack 2026 – Ngày hội nghị",
+      "category": "Di chuyển và lưu trú diễn giả",
+      "priority": "high",
+      "created_date": "2026-11-25",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Gom slide final + backup",
+    "problem": "Slides are collected by track, but no task consolidates final presentation files and validates playback before the technical rehearsal.",
+    "replacement": {
+      "title": "Gom slide final + backup",
+      "description": "Gom PPT/PDF theo mã phiên, tách folder A/B/C. Check font, video nhúng, tỉ lệ 16:9. Bài nào live demo thì xin thêm video backup. Copy offline vào máy trình chiếu, đừng chỉ để link Drive.",
+      "deadline": "2026-12-15",
+      "status": "todo",
+      "status_changed_at": null,
+      "assignee": "Nhi Trương Yến",
+      "collaborators": ["Minh Trần Đức", "Alex Morgan", "Khoa Phan Đăng"],
+      "milestone": "Tổng duyệt kỹ thuật",
+      "category": null,
+      "priority": "high",
+      "created_date": "2026-12-02",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Test stream trước ở VP",
+    "problem": "The dataset records an office livestream-testing expense on November 20 but does not establish a preliminary end-to-end technical test before the December 18 on-site stress test.",
+    "replacement": {
+      "title": "Test stream trước ở VP",
+      "description": "Test trước ở VP với PixelWave: OBS/encoder, key YouTube, audio, lower third và file ghi local. Thử ngắt mạng chính để kiểm tra phương án backup. Hôm 18 chỉ cần test lại theo hệ thống thực tế tại venue.",
+      "deadline": "2026-12-10",
+      "status": "todo",
+      "status_changed_at": null,
+      "assignee": "Alex Morgan",
+      "collaborators": ["Nam Nguyễn Thành"],
+      "milestone": "Tổng duyệt kỹ thuật",
+      "category": "Âm thanh, ánh sáng và livestream",
+      "priority": "high",
+      "created_date": "2026-11-27",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Duyệt phương án điện dự phòng",
+    "problem": "The existing backup-power task protects only livestream equipment and overlooks the combined electrical loads of stages, booths and workshop rooms.",
+    "replacement": {
+      "title": "Duyệt phương án điện dự phòng",
+      "description": "Thiếu thông số UPS bàn stream. Check lại tổng tải LED/âm thanh 3 hall, ổ cắm workshop và booth B07 cần 2kW. Tách nguồn kỹ thuật khỏi nguồn khách. Hỏi venue có máy phát dự phòng không, khi mất điện chuyển nguồn mất bao lâu.",
+      "deadline": "2026-11-27",
+      "status": "in_progress",
+      "status_changed_at": "2026-11-23",
+      "assignee": "Alex Morgan",
+      "collaborators": ["Dũng Bùi Anh", "Khoa Phan Đăng"],
+      "milestone": "Tổng duyệt kỹ thuật",
+      "category": "Âm thanh, ánh sáng và livestream",
+      "priority": "high",
+      "created_date": "2026-11-16",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Kiểm tra quyền lợi logo",
+    "problem": "Sponsor logo checking is scheduled only shortly before printing, with no explicit approval gate for the actual artwork and placement hierarchy.",
+    "replacement": {
+      "title": "Check logo sponsor trước in",
+      "description": "So bảng quyền lợi từng hạng với KV, backdrop, bảng booth, web, LED loop. CloudRiver phải đúng vị trí Platinum. Còn logo ByteHarbor và 2 bên Silver đang chờ file nét. Gửi proof cho Huy duyệt, chưa OK thì chưa xuất in hàng loạt.",
+      "deadline": "2026-12-07",
+      "status": "todo",
+      "status_changed_at": null,
+      "assignee": "Huy Lê Quốc",
+      "collaborators": ["Linh Võ Ngọc", "Tú Hoàng Thanh"],
+      "milestone": "Tổng duyệt kỹ thuật",
+      "category": null,
+      "priority": "high",
+      "created_date": "2026-11-30",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Checklist chụp quyền lợi sponsor",
+    "problem": "A post-event sponsor report exists, but nobody is assigned to collect the required evidence during the conference.",
+    "replacement": {
+      "title": "Checklist chụp quyền lợi sponsor",
+      "description": "Làm shot list theo từng sponsor: booth có khách, logo sân khấu, slot phát biểu, ảnh trao quà nếu có, screenshot livestream. Brief media trước ngày 18, tránh đến lúc làm report mới đi xin ảnh.",
+      "deadline": "2026-12-16",
+      "status": "todo",
+      "status_changed_at": null,
+      "assignee": "Huy Lê Quốc",
+      "collaborators": ["Linh Võ Ngọc", "Vy Nguyễn Thảo"],
+      "milestone": "Da Nang Stack 2026 – Ngày hội nghị",
+      "category": null,
+      "priority": "high",
+      "created_date": "2026-12-02",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Phương án mưa và ngập",
+    "problem": "The production team cancelled outdoor LED equipment because of weather risks but has no broader contingency plan for December rain, equipment unloading or attendee queues.",
+    "replacement": {
+      "title": "Phương án mưa và ngập",
+      "description": "Nếu mưa lớn thì dồn hàng chờ check-in vào trong sảnh, bố trí thảm chống trượt và chỗ để ô. Chuẩn bị bạt che lúc xuống hàng. Check tuyến xe sân bay, khách sạn và venue trước ngày chạy, có gì báo ngay group BTC.",
+      "deadline": "2026-12-10",
+      "status": "todo",
+      "status_changed_at": null,
+      "assignee": "Thắng Đỗ Văn",
+      "collaborators": ["Dũng Bùi Anh", "Trang Lê Huyền"],
+      "milestone": "Tổng duyệt kỹ thuật",
+      "category": "Vận chuyển và logistics",
+      "priority": "high",
+      "created_date": "2026-11-28",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Chốt số khách Networking Night",
+    "problem": "Closing the Networking Night guest list only after ticket sales end could exceed the venue's 250-person limit if complimentary allocations are not reserved beforehand.",
+    "replacement": {
+      "title": "Chốt số khách Networking Night",
+      "description": "Max 250 pax gồm khách mua add-on, speaker, sponsor và khách mời. Hà giữ quota cho nhóm free trước khi bán tiếp, không đợi 15/12 mới cộng số. Gửi headcount cuối cho Grand Tourane ngày 16/12.",
+      "deadline": "2026-12-16",
+      "status": "todo",
+      "status_changed_at": null,
+      "assignee": "Phúc Đặng Minh",
+      "collaborators": ["Hà Nguyễn Minh", "Huy Lê Quốc"],
+      "milestone": "Da Nang Stack 2026 – Ngày hội nghị",
+      "category": "F&B và Networking Night",
+      "priority": "high",
+      "created_date": "2026-11-26",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Chốt tuyến di chuyển Networking Night",
+    "problem": "The evening reception takes place at a separate hotel, but no task covers participant transportation or arrival coordination between the two venues.",
+    "replacement": {
+      "title": "Chốt tuyến di chuyển Networking Night",
+      "description": "Từ trung tâm triển lãm qua Grand Tourane sau khi kết thúc ngày 1. Check có cần shuttle cho speaker/sponsor không hay khách tự đi. Gửi địa chỉ, giờ mở cửa và hướng dẫn taxi trong mail, bố trí người đón tại khách sạn.",
+      "deadline": "2026-12-12",
+      "status": "todo",
+      "status_changed_at": null,
+      "assignee": "Thắng Đỗ Văn",
+      "collaborators": ["Phúc Đặng Minh", "Trang Lê Huyền"],
+      "milestone": "Da Nang Stack 2026 – Ngày hội nghị",
+      "category": "Vận chuyển và logistics",
+      "priority": "medium",
+      "created_date": "2026-12-01",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Thu công nợ sponsor còn lại",
+    "problem": "Sponsorship reconciliation and deliverable reporting exist, but there is no explicit collection task for outstanding sponsor payments.",
+    "replacement": {
+      "title": "Thu công nợ sponsor còn lại",
+      "description": "Rà từng hợp đồng xem bên nào còn đợt thanh toán trước event, bên nào trả sau nghiệm thu. Huy follow công nợ đến hạn, Trang check sao kê và xuất hóa đơn theo điều khoản. Không mặc định sponsor đã ký là đã chuyển đủ tiền.",
+      "deadline": "2026-12-11",
+      "status": "todo",
+      "status_changed_at": null,
+      "assignee": "Huy Lê Quốc",
+      "collaborators": ["Trang Phạm Thu"],
+      "milestone": null,
+      "category": null,
+      "priority": "high",
+      "created_date": "2026-12-02",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Đối soát tiền vé đợt cuối",
+    "problem": "Monthly ticket reconciliations exist, but there is no final reconciliation of December ticket revenue, payment failures and platform deductions.",
+    "replacement": {
+      "title": "Đối soát tiền vé đợt cuối",
+      "description": "Xuất đơn tháng 12 từ GateFlow, đối chiếu tiền thực nhận, phí cổng thanh toán, đơn lỗi, khoản hoàn do giao dịch trùng nếu có. Tách tiền vé hội nghị và add-on Networking Night. Kiểm tra khoản GateFlow chưa chuyển về.",
+      "deadline": "2026-12-28",
+      "status": "todo",
+      "status_changed_at": null,
+      "assignee": "Trang Phạm Thu",
+      "collaborators": ["Hà Nguyễn Minh"],
+      "milestone": "Quyết toán và báo cáo sau sự kiện",
+      "category": "Nền tảng đăng ký và bán vé",
+      "priority": "high",
+      "created_date": "2026-12-02",
+      "deleted": false
+    }
+  },
+  {
+    "where": "Duyệt chi phí phát sinh",
+    "problem": "Three budget categories are already overspent by a combined 33.8 million VND, but the overdue approval task does not reflect the immediate cash-flow implications of further commitments.",
+    "replacement": {
+      "title": "Duyệt chi phí phát sinh",
+      "description": "Tạm tính đến 03/12: Marketing vượt 21tr, in ấn vượt 4,35tr, nền tảng vé vượt 8,45tr. Chưa tính các khoản phải trả tiếp. Trang cập nhật công nợ NCC và tiền sponsor thực nhận rồi đề xuất điều chuyển ngân sách. Khoản phát sinh mới chưa có duyệt thì khoan đặt.",
+      "deadline": "2026-12-02",
+      "status": "todo",
+      "status_changed_at": null,
+      "assignee": "Quân Nguyễn Hoàng",
+      "collaborators": ["Trang Phạm Thu", "Dũng Bùi Anh"],
+      "milestone": null,
+      "category": "Chi phí dự phòng",
+      "priority": "high",
+      "created_date": "2026-11-30",
+      "deleted": false
+    }
+  }
+]

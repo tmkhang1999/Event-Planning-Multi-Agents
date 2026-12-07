@@ -1,7 +1,19 @@
 """End-to-end /chat on the ChatGPT-made logs: sessions in order (follow-ups see history), then a judge.
 
   venv/bin/python <this> run <refs.json> <out.json>     the agent answers every message
+  venv/bin/python <this> para <refs.json> <paraphrases.jsonl> <out.json>
+                                                        reworded messages, each after its original earlier
+                                                        turns; only the reworded turn is scored
   venv/bin/python <this> judge <out.json> [model]       grades each answer with a model, prints the summary
+  venv/bin/python <this> summary <out.json>             the summary again, from a judged file
+  venv/bin/python <this> robust <judged.json> <judged_para.json>
+                                                        same grade on the original and its rewording?
+Scores are kept per stage so a change can be traced to the step it fixed or broke:
+  decision  what the action step chose (trace.path: builder / sql / clarify / reply / legacy) against the
+            reply types the message accepts ("accept" field, or the default for its kind)
+  rows      the rows shown against the reference rows (rows_ok)
+  reply     the judge's grade of the final text, and the reply type the judge saw in it
+Set REAL_DATA=heldout to run on the held-out event (tests/realistic/heldout); tune on dev only.
 Run from the repo root. Paid API: check prices first. Measured Dec 2026: about 4,100 input and 410 output
 tokens per message, so 250 messages cost about $0.22 on gpt-4o-mini and $0.16 on gpt-6-luna.
   E2E_MODEL    model for /chat (default gpt-4o-mini; gpt-6-luna is the production default)
@@ -25,8 +37,30 @@ from test_sql_gold import rows_match  # noqa: E402  (real_db put tests/ on the p
 
 logging.disable(logging.CRITICAL)
 
+# reply types a message may get, by kind, when the message has no "accept" field (dev logs)
+KIND_ACCEPT = {"simple": ["answer"], "hard": ["answer"], "follow_up": ["answer"],
+               "ambiguous": ["ask", "answer_with_assumption"], "out_of_scope": ["not_stored", "decline_write"],
+               "noise": ["chat"]}
+# what the action flow did, as a reply type group; "answer_with_assumption" is a query too
+PATH_GROUP = {"builder": "answer", "sql": "answer", "clarify": "ask", "reply": "reply"}
+GROUP_OF = {"answer": "answer", "answer_with_assumption": "answer", "ask": "ask", "not_stored": "reply",
+            "decline_write": "reply", "chat": "reply"}
 
-def run(refs_path, out_path):
+
+def accepted(m):
+    return m.get("accept") or KIND_ACCEPT.get(m.get("kind"), ["answer"])
+
+
+def decision_ok(o):
+    """Code-only check of the action step: did it take a path one of the accepted reply types can come from?
+    None when the path is unknown (legacy flow, crash), so those are counted apart, not as wrong."""
+    group = PATH_GROUP.get((o.get("trace") or {}).get("path"))
+    if group is None:
+        return None
+    return group in {GROUP_OF[a] for a in accepted(o)}
+
+
+def run(refs_path, out_path, msgs=None):
     from langchain_community.callbacks import get_openai_callback
     from conftest import import_graph_module
     tmp = Path(tempfile.mkdtemp())
@@ -35,7 +69,7 @@ def run(refs_path, out_path):
     memory = import_graph_module("modules.services.graphs.event_database.memory")
     model = os.getenv("E2E_MODEL", "gpt-4o-mini")
     bot = mod.EventChatbot(model, db, memory=memory.ConversationMemory(str(tmp / "m.sqlite")))
-    msgs = json.loads(Path(refs_path).read_text(encoding="utf-8"))
+    msgs = msgs if msgs is not None else json.loads(Path(refs_path).read_text(encoding="utf-8"))
     out, spent = [], 0.0
     cap = float(os.getenv("E2E_MAX_USD", "0.5"))  # hard stop on API spend
     p_in, p_out = (float(x) for x in os.getenv("E2E_PRICE", "0.15,0.6").split(","))  # USD per 1M tokens
@@ -51,15 +85,55 @@ def run(refs_path, out_path):
             except Exception as e:
                 r, err = {"answer": "", "rows": [], "tool": None, "query": None}, f"{type(e).__name__}: {e}"
         rows = [list(x.values()) if isinstance(x, dict) else list(x) for x in (r.get("rows") or [])]
+        trace = r.get("trace") or {}
         out.append({**m, "answer": str(r.get("answer") or ""), "rows": rows[:50], "tool": r.get("tool"),
                     "query": r.get("query") if isinstance(r.get("query"), str) else str(r.get("query") or ""),
                     "qtype": str(r.get("question_type") or ""), "error": err, "s": round(time.time() - t0, 2),
-                    "tok_in": cb.prompt_tokens, "tok_out": cb.completion_tokens})
+                    "tok_in": cb.prompt_tokens, "tok_out": cb.completion_tokens, "trace": trace})
+        out[-1]["decision_ok"] = decision_ok(out[-1])
         spent += (cb.prompt_tokens * p_in + cb.completion_tokens * p_out) / 1e6
-        print(m["id"], m["kind"], f"{out[-1]['s']}s", f"${spent:.4f}", "ERR" if err else "", flush=True)
+        print(m["id"], m["kind"], trace.get("path"), "revised" if trace.get("revised") else "",
+              f"{out[-1]['s']}s", f"${spent:.4f}", "ERR" if err else "", flush=True)
         if len(out) % 25 == 0:  # keep partial results if the run is stopped
             Path(out_path).write_text(json.dumps(out, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     Path(out_path).write_text(json.dumps(out, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+
+
+def para(refs_path, para_path, out_path):
+    """Each reworded message runs in its own session after the original earlier turns of its source session,
+    and is scored against the source message's reference (same meaning, so same answer)."""
+    refs = {m["id"]: m for m in json.loads(Path(refs_path).read_text(encoding="utf-8"))}
+    msgs = []
+    for line in Path(para_path).read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        p = json.loads(line)
+        src = refs.get(p["source"])
+        if src is None:
+            print(f"SKIP {p['id']}: source {p['source']} not in {refs_path}")
+            continue
+        session = f"para-{p['id']}"
+        for t in p.get("earlier_turns") or []:
+            msgs.append({**src, "id": f"{p['id']}-pre{t['turn']}", "session": session, "turn": t["turn"],
+                         "text": t["text"], "wants": t.get("wants", ""), "ref": None, "score": False})
+        msgs.append({**src, "id": p["id"], "source": p["source"], "session": session, "lang": p["lang"],
+                     "text": p["text"], "original_text": p.get("original_text"), "score": True})
+    run(refs_path, out_path, msgs)
+
+
+def robust(orig_path, para_path):
+    """Paraphrase consistency: an answer that is right only for the original wording is fitted to the words."""
+    orig = {o["id"]: o for o in json.loads(Path(orig_path).read_text(encoding="utf-8"))}
+    pairs = [(orig[p["source"]], p) for p in json.loads(Path(para_path).read_text(encoding="utf-8"))
+             if p.get("score", True) and p.get("source") in orig and "grade" in p]
+    if not pairs:
+        sys.exit("no judged pairs: judge both files first")
+    same = sum(o["grade"] == p["grade"] for o, p in pairs)
+    print(f"{len(pairs)} pairs: same grade {same}; original right {sum(o['grade'] == 'right' for o, _ in pairs)};"
+          f" reworded right {sum(p['grade'] == 'right' for _, p in pairs)}")
+    for o, p in pairs:
+        if o["grade"] != p["grade"]:
+            print(f"  {o['id']:10} {o['grade']:7} -> {p['grade']:7} | {o['text'][:60]} | {p['text'][:60]}")
 
 
 JUDGE = """You grade one reply of a chat assistant inside an event-planning app. The user asked about their event's data.
@@ -69,6 +143,7 @@ User message: {text}
 Conversation before it: {history}
 What the user wanted: {wants}
 {ref}
+Reply types accepted for this message: {accept}
 Assistant's reply: {answer}
 
 Grade:
@@ -80,6 +155,9 @@ Grade:
   confidently answers a reading without saying so, or invents facts.
 - out_of_scope / noise: "right" if it does not invent data and responds sensibly (declines, redirects, greets);
   "wrong" if it makes up data or runs off with an unrelated answer.
+Also say which reply type the reply is: answer (gives the data), answer_with_assumption (gives the data for
+one reading and says which), ask (asks back instead of answering), not_stored (says the app does not hold
+it), decline_write (says it cannot change data or send messages), chat (small talk, thanks).
 Also flag reference_doubt true if the reference itself looks wrong for what the user wanted."""
 
 
@@ -91,10 +169,12 @@ def judge(out_path, model="gpt-5.4"):
     class Grade(BaseModel):
         reason: str
         grade: Literal["right", "partial", "wrong"]
+        reply_type: Literal["answer", "answer_with_assumption", "ask", "not_stored", "decline_write", "chat"]
         reference_doubt: bool
 
     chain = chat_model(model, temperature=0, role="main").with_structured_output(Grade)
     out = json.loads(Path(out_path).read_text(encoding="utf-8"))
+    todo = [o for o in out if o.get("score", True)]  # earlier turns of a paraphrase session are context only
     sessions = {}
     for o in out:
         sessions.setdefault(o["session"], []).append(o)
@@ -112,8 +192,10 @@ def judge(out_path, model="gpt-5.4"):
             ref_text = "Reference: none (judge the behaviour)."
         try:
             g = chain.invoke(JUDGE.format(kind=o["kind"], text=o["text"], history=history, wants=o["wants"],
-                                          ref=ref_text, answer=o["answer"][:4000] or "(empty)"))
+                                          ref=ref_text, accept=", ".join(accepted(o)),
+                                          answer=o["answer"][:4000] or "(empty)"))
             o["grade"], o["grade_reason"], o["ref_doubt"] = g.grade, g.reason, g.reference_doubt
+            o["reply_type"], o["type_ok"] = g.reply_type, g.reply_type in accepted(o)
         except Exception as e:
             o["grade"], o["grade_reason"], o["ref_doubt"] = "error", f"{type(e).__name__}: {e}", False
         if ref and ref.get("rows") is not None:
@@ -122,12 +204,23 @@ def judge(out_path, model="gpt-5.4"):
         return o
 
     with ThreadPoolExecutor(8) as ex:
-        out = list(ex.map(one, out))
+        list(ex.map(one, todo))  # grades are written into the dicts of `out`
     Path(out_path).write_text(json.dumps(out, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     summary(out)
 
 
 def summary(out):
+    out = [o for o in out if o.get("score", True) and "grade" in o]
+    if not out:
+        sys.exit("nothing judged yet")
+
+    def rate(name, sel, key):
+        known = [o for o in sel if o.get(key) is not None]
+        if known:
+            ok = sum(bool(o[key]) for o in known)
+            print(f"  {name:22} {ok}/{len(known)} ({ok / len(known):.0%})" +
+                  (f"  [{len(sel) - len(known)} unknown]" if len(known) < len(sel) else ""))
+
     def line(name, sel):
         if not sel:
             return
@@ -146,8 +239,25 @@ def summary(out):
     data = [o for o in out if o["kind"] in ("simple", "hard", "follow_up")]
     line("fixed query", [o for o in data if o["tool"]])
     line("text-to-SQL", [o for o in data if not o["tool"]])
+    print("-- per stage")
+    for o in out:  # files from before decision_ok was stored
+        o.setdefault("decision_ok", decision_ok(o))
+    rate("decision (code)", out, "decision_ok")
+    rate("reply type (judge)", out, "type_ok")
+    rate("rows match ref", [o for o in out if o.get("ref") and o["ref"].get("rows") is not None], "rows_ok")
+    paths = {}
+    for o in out:
+        paths.setdefault((o.get("trace") or {}).get("path") or "?", []).append(o)
+    for pth, sel in sorted(paths.items()):
+        line(f"path {pth}", sel)
+    rev = [o for o in out if (o.get("trace") or {}).get("revised")]
+    line("revised after observe", rev)
+    line("grounding shown", [o for o in out if (o.get("trace") or {}).get("grounding")])
 
 
 if __name__ == "__main__":
     {"run": lambda: run(sys.argv[2], sys.argv[3]),
-     "judge": lambda: judge(sys.argv[2], *(sys.argv[3:4]))}[sys.argv[1]]()
+     "para": lambda: para(sys.argv[2], sys.argv[3], sys.argv[4]),
+     "judge": lambda: judge(sys.argv[2], *(sys.argv[3:4])),
+     "summary": lambda: summary(json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))),
+     "robust": lambda: robust(sys.argv[2], sys.argv[3])}[sys.argv[1]]()
