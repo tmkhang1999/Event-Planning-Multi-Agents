@@ -3851,6 +3851,26 @@
 "wrong"
 ]
 ],
+"h11-t2|93b4da6a9b9c": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h11-t2|b5830eafdb0b": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
 "h11-t4|a6565dc3ca9f": [
 [
 "final-gate",
@@ -3875,17 +3895,69 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:1",
+"right"
+]
+],
+"h12-t1|dc6b41fd1b8a": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h12-t1|e9885a0e4e84": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
 ]
 ],
 "h12-t2|d832538067e9": [
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h12-t3|319cbfdc2687": [
+[
+"hgr:2",
+"wrong"
+],
+[
+"hgr:3",
+"wrong"
 ]
 ],
 "h12-t3|95f2d9563cc2": [
 [
 "steps123-gate",
+"wrong"
+],
+[
+"hgr:3",
+"wrong"
+]
+],
+"h12-t3|a094d79a8ad2": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:4",
 "wrong"
 ]
 ],
@@ -3909,9 +3981,23 @@
 "right"
 ]
 ],
+"h13-t1|cc3afbe2c0fb": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
 "h13-t1|d0d24002c4bf": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:4",
 "right"
 ]
 ],
@@ -3939,6 +4025,58 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:1",
+"partial"
+],
+[
+"hgr3:1",
+"partial"
+]
+],
+"h13-t2|a9510b4d2d7e": [
+[
+"hgr:3",
+"partial"
+],
+[
+"hgr:4",
+"right"
+],
+[
+"hgr3:1",
+"right"
+]
+],
+"h13-t2|b93727954727": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h13-t3|0b1becb2e1b5": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h13-t3|a3418dfdacf6": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
 ]
 ],
 "h13-t3|df0de8094be4": [
@@ -3965,6 +4103,20 @@
 [
 "steps123-gate",
 "wrong"
+],
+[
+"hgr:2",
+"wrong"
+]
+],
+"h14-t1|f159afff8fcd": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
 ]
 ],
 "h14-t2|91b91c0f72c4": [
@@ -3981,11 +4133,19 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:3",
+"right"
 ]
 ],
 "h15-t1|0d4c73d5a74a": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:4",
 "right"
 ]
 ],
@@ -3999,9 +4159,51 @@
 "right"
 ]
 ],
+"h15-t1|a2865cc2966d": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
 "h15-t2|569c200d0a7d": [
 [
 "steps123-gate",
+"partial"
+],
+[
+"hgr:1",
+"partial"
+]
+],
+"h15-t2|64a39d2cb103": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"partial"
+],
+[
+"hgr3:1",
+"partial"
+]
+],
+"h15-t2|66237a66e471": [
+[
+"hgr:1",
+"partial"
+],
+[
+"hgr:2",
+"right"
+],
+[
+"hgr3:1",
 "partial"
 ]
 ],
@@ -4029,6 +4231,20 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h15-t3|a0c1febbbb92": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
 ]
 ],
 "h21-t4|4356fd851d51": [
@@ -4051,9 +4267,33 @@
 "right"
 ]
 ],
+"h22-t1|b5ea66376557": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h22-t1|b83625d9953b": [
+[
+"hgr:2",
+"wrong"
+],
+[
+"hgr:3",
+"wrong"
+]
+],
 "h22-t2|0704bfe964c6": [
 [
 "steps123-gate",
+"partial"
+],
+[
+"hgr:3",
 "partial"
 ]
 ],
@@ -4065,6 +4305,26 @@
 [
 "steps123-gate",
 "partial"
+]
+],
+"h22-t2|2e5bd94c4145": [
+[
+"hgr:3",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h22-t3|0b28da48e520": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
 ]
 ],
 "h22-t3|6f08fe91d401": [
@@ -4081,11 +4341,29 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h23-t1|3d1f0f112777": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
 ]
 ],
 "h23-t1|95143d814418": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:1",
 "right"
 ]
 ],
@@ -4096,6 +4374,16 @@
 ],
 [
 "steps123-gate",
+"right"
+]
+],
+"h23-t1|f16c5e6cd2b1": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
 "right"
 ]
 ],
@@ -4113,6 +4401,20 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h23-t2|c6858993051a": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
 ]
 ],
 "h23-t3|6227c942f137": [
@@ -4125,9 +4427,23 @@
 "right"
 ]
 ],
+"h23-t3|9b204a1854cb": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
 "h23-t3|b604a9464130": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:3",
 "right"
 ]
 ],
@@ -4151,9 +4467,33 @@
 "partial"
 ]
 ],
+"h24-t1|8a5e085317a5": [
+[
+"hgr:1",
+"partial"
+],
+[
+"hgr:2",
+"partial"
+]
+],
 "h24-t1|bf720912f737": [
 [
 "steps123-gate",
+"partial"
+],
+[
+"hgr:4",
+"partial"
+]
+],
+"h24-t1|cdabee412444": [
+[
+"hgr:1",
+"partial"
+],
+[
+"hgr:2",
 "partial"
 ]
 ],
@@ -4165,11 +4505,33 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:2",
+"wrong"
 ]
 ],
 "h25-t2|ecc40db261c0": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr3:1",
+"wrong"
+]
+],
+"h25-t3|6b047c1a2813": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
 "right"
 ]
 ],
@@ -4197,6 +4559,30 @@
 [
 "steps123-gate",
 "partial"
+],
+[
+"hgr:2",
+"partial"
+]
+],
+"h26-t1|5352e4d8e818": [
+[
+"hgr:3",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h26-t1|80bf6206efd9": [
+[
+"hgr:3",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
 ]
 ],
 "h31-t3|36d417b78282": [
@@ -4212,6 +4598,10 @@
 "h31-t3|5f5866b8eb3e": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:3",
 "right"
 ]
 ],
@@ -4229,6 +4619,20 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h32-t2|62a64d9b4898": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
 ]
 ],
 "h32-t2|7cbffb154f41": [
@@ -4238,6 +4642,26 @@
 ],
 [
 "steps123-gate",
+"right"
+]
+],
+"h32-t2|94372060516c": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h32-t3|2a94ea27450c": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
 "right"
 ]
 ],
@@ -4255,6 +4679,20 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:1",
+"right"
+]
+],
+"h32-t3|c70c83b8d17a": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
 ]
 ],
 "h32-t4|1a234fcee7e7": [
@@ -4267,9 +4705,23 @@
 "right"
 ]
 ],
+"h33-t1|03d574834f5f": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
 "h33-t1|9b62531e5750": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:2",
 "right"
 ]
 ],
@@ -4287,6 +4739,10 @@
 [
 "steps123-gate",
 "wrong"
+],
+[
+"hgr:3",
+"wrong"
 ]
 ],
 "h33-t2|9cfaa968c0b6": [
@@ -4299,10 +4755,54 @@
 "wrong"
 ]
 ],
+"h33-t2|b6c9b8a80b66": [
+[
+"hgr:3",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h33-t2|cf0f5336ddad": [
+[
+"hgr:2",
+"wrong"
+],
+[
+"hgr:3",
+"wrong"
+]
+],
 "h33-t3|0915718569ff": [
 [
 "steps123-gate",
 "wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h33-t3|3fb7fbc804b9": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h33-t3|bc70507cd312": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
 ]
 ],
 "h33-t3|d55da33d1638": [
@@ -4319,11 +4819,19 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:1",
+"right"
 ]
 ],
 "h34-t2|05d702c6cd4b": [
 [
 "steps123-gate",
+"wrong"
+],
+[
+"hgr:2",
 "wrong"
 ]
 ],
@@ -4337,9 +4845,33 @@
 "wrong"
 ]
 ],
+"h34-t3|09dab3195b3e": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
 "h34-t3|2aaf9f4f465c": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h34-t3|4947aa5506d7": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
 "right"
 ]
 ],
@@ -4363,15 +4895,53 @@
 "right"
 ]
 ],
+"h35-t1|ba98d1995773": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
 "h35-t1|c6c4e13adb93": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h35-t1|cbb127ac568d": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
 "right"
 ]
 ],
 "h35-t2|5e56618d9323": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:1",
+"right"
+]
+],
+"h35-t2|8c299ced27de": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
 "right"
 ]
 ],
@@ -4389,6 +4959,10 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:2",
+"right"
 ]
 ],
 "h35-t3|52fe9862c64b": [
@@ -4398,6 +4972,16 @@
 ],
 [
 "steps123-gate",
+"right"
+]
+],
+"h35-t4|24070ac11475": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
 "right"
 ]
 ],
@@ -4411,9 +4995,43 @@
 "right"
 ]
 ],
+"h35-t4|dcb725a51579": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
 "h35-t4|df76f38f06de": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h41-t1|2c6bd212ebb5": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h41-t1|b6dfa7ae9af0": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
 "right"
 ]
 ],
@@ -4431,11 +5049,19 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:4",
+"right"
 ]
 ],
 "h41-t2|0c6cd9be7252": [
 [
 "steps123-gate",
+"wrong"
+],
+[
+"hgr:1",
 "wrong"
 ]
 ],
@@ -4452,6 +5078,30 @@
 "h41-t3|4c4ed8b432f3": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h41-t3|871870a9e359": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h41-t3|a3360fd857d3": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
 "right"
 ]
 ],
@@ -4475,6 +5125,16 @@
 "right"
 ]
 ],
+"h42-t1|2e93832e9c35": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
 "h42-t1|bf88a6b211ce": [
 [
 "final-gate",
@@ -4489,11 +5149,43 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h42-t1|ef71c039dc9c": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"partial"
+],
+[
+"hgr3:1",
+"partial"
+]
+],
+"h42-t2|5c3727c9e820": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
 ]
 ],
 "h42-t2|7c4255fc50dd": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:4",
 "right"
 ]
 ],
@@ -4507,9 +5199,23 @@
 "right"
 ]
 ],
+"h42-t2|e6a1d16a17c2": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
 "h42-t3|28db1970d3c3": [
 [
 "steps123-gate",
+"wrong"
+],
+[
+"hgr:1",
 "wrong"
 ]
 ],
@@ -4520,6 +5226,26 @@
 ],
 [
 "steps123-gate",
+"right"
+]
+],
+"h42-t4|b43cfcd66013": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h43-t1|3d98629227fc": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
 "right"
 ]
 ],
@@ -4537,6 +5263,10 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:2",
+"right"
 ]
 ],
 "h43-t2|10ff6424c0b1": [
@@ -4549,9 +5279,23 @@
 "right"
 ]
 ],
+"h43-t2|295a5d345089": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
 "h43-t2|c086ac7e8bc6": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:3",
 "right"
 ]
 ],
@@ -4569,11 +5313,29 @@
 [
 "steps123-gate",
 "wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h44-t3|3348fc020265": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
 ]
 ],
 "h44-t3|80369a8230fd": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:1",
 "right"
 ]
 ],
@@ -4597,9 +5359,33 @@
 "right"
 ]
 ],
+"h45-t1|c27e10ce93ac": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
 "h45-t1|d5e0582b387f": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h45-t1|f28c7397cb85": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
 "right"
 ]
 ],
@@ -4607,6 +5393,30 @@
 [
 "steps123-gate",
 "wrong"
+],
+[
+"hgr:3",
+"wrong"
+]
+],
+"h45-t2|bb11e62c3a5b": [
+[
+"hgr:3",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h45-t2|c3e20a154806": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
 ]
 ],
 "h45-t2|fd03c63c51c3": [
@@ -4629,6 +5439,16 @@
 "right"
 ]
 ],
+"h51-t1|170473042a30": [
+[
+"hgr:1",
+"partial"
+],
+[
+"hgr:4",
+"partial"
+]
+],
 "h51-t1|5e6f0191ce51": [
 [
 "final-gate",
@@ -4639,9 +5459,37 @@
 "right"
 ]
 ],
+"h51-t1|b5873ee51f2f": [
+[
+"hgr:1",
+"partial"
+],
+[
+"hgr:4",
+"partial"
+]
+],
 "h51-t1|e06142fe3a56": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:4",
+"partial"
+],
+[
+"hgr3:1",
+"partial"
+]
+],
+"h51-t2|58eec0e48d2d": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
 "right"
 ]
 ],
@@ -4649,6 +5497,20 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:1",
+"right"
+]
+],
+"h51-t2|9afe4f93370c": [
+[
+"hgr:1",
+"partial"
+],
+[
+"hgr:2",
+"partial"
 ]
 ],
 "h51-t2|f34030c694e4": [
@@ -4658,6 +5520,16 @@
 ],
 [
 "steps123-gate",
+"right"
+]
+],
+"h51-t4|01e82fe10731": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
 "right"
 ]
 ],
@@ -4681,15 +5553,37 @@
 "right"
 ]
 ],
+"h52-t1|94e894a2138f": [
+[
+"hgr:3",
+"partial"
+],
+[
+"hgr:4",
+"right"
+],
+[
+"hgr3:1",
+"partial"
+]
+],
 "h52-t1|b6b8b72fba75": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:2",
 "right"
 ]
 ],
 "h52-t2|cb114c2e28ad": [
 [
 "steps123-gate",
+"wrong"
+],
+[
+"hgr:3",
 "wrong"
 ]
 ],
@@ -4701,6 +5595,26 @@
 [
 "steps123-gate",
 "wrong"
+]
+],
+"h52-t3|19f33c4d9ed6": [
+[
+"hgr:1",
+"partial"
+],
+[
+"hgr:4",
+"partial"
+]
+],
+"h52-t3|4347ecbc1650": [
+[
+"hgr:2",
+"partial"
+],
+[
+"hgr:3",
+"partial"
 ]
 ],
 "h52-t3|583ed69a90ed": [
@@ -4717,17 +5631,29 @@
 [
 "steps123-gate",
 "partial"
+],
+[
+"hgr:4",
+"partial"
 ]
 ],
 "h52-t4|2fc54e6ab91e": [
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:1",
+"right"
 ]
 ],
 "h53-t1|06512f835b19": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:2",
 "right"
 ]
 ],
@@ -4741,9 +5667,33 @@
 "right"
 ]
 ],
+"h53-t2|2f3d6308f194": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h53-t2|5831b534c691": [
+[
+"hgr:3",
+"partial"
+],
+[
+"hgr:4",
+"partial"
+]
+],
 "h53-t2|bcef6f40432b": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:3",
 "right"
 ]
 ],
@@ -4767,10 +5717,34 @@
 "right"
 ]
 ],
+"h54-t1|5eaaf804957a": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
 "h54-t1|64919f893a90": [
 [
 "steps123-gate",
 "wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h54-t1|f1cbee2b8dab": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
 ]
 ],
 "h54-t2|4d9458bd4f2d": [
@@ -4783,9 +5757,33 @@
 "right"
 ]
 ],
+"h54-t2|611616386950": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h54-t2|9e50aa878003": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
 "h54-t3|4a6a35bb3003": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:1",
 "right"
 ]
 ],
@@ -4799,6 +5797,26 @@
 "right"
 ]
 ],
+"h54-t3|ccdad0da032a": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h54-t3|d3b8a0dd3265": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
 "h55-t1|202e55d1fd6c": [
 [
 "final-gate",
@@ -4809,10 +5827,44 @@
 "right"
 ]
 ],
+"h55-t1|27de0143d175": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:2",
+"wrong"
+]
+],
 "h55-t1|85aed2abc9d9": [
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h55-t1|b90ccfaf7e2f": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h55-t2|27de0143d175": [
+[
+"hgr:2",
+"wrong"
+],
+[
+"hgr:3",
+"wrong"
 ]
 ],
 "h55-t2|5264f8143b9a": [
@@ -4825,9 +5877,33 @@
 "right"
 ]
 ],
+"h55-t2|5cdbaa2e6947": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
 "h55-t2|f78c2809eae0": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h55-t3|1bdc571e94a1": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
 "right"
 ]
 ],
@@ -4845,6 +5921,20 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h56-t1|ddf537af76d4": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
 ]
 ],
 "h61-t1|8deee23f017c": [
@@ -4861,11 +5951,49 @@
 [
 "steps123-gate",
 "wrong"
+],
+[
+"hgr:1",
+"wrong"
+]
+],
+"h61-t1|d56ef8c4727e": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h61-t2|166483c9e339": [
+[
+"hgr:2",
+"wrong"
+],
+[
+"hgr:3",
+"wrong"
+]
+],
+"h61-t2|25c128826d2d": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:2",
+"wrong"
 ]
 ],
 "h61-t2|b95cb77d3e93": [
 [
 "steps123-gate",
+"wrong"
+],
+[
+"hgr:2",
 "wrong"
 ]
 ],
@@ -4879,9 +6007,23 @@
 "wrong"
 ]
 ],
+"h61-t3|081232ad9519": [
+[
+"hgr:3",
+"partial"
+],
+[
+"hgr:4",
+"partial"
+]
+],
 "h61-t3|350c07152576": [
 [
 "steps123-gate",
+"partial"
+],
+[
+"hgr:3",
 "partial"
 ]
 ],
@@ -4905,6 +6047,16 @@
 "right"
 ]
 ],
+"h62-t1|1960c317d4c4": [
+[
+"hgr:2",
+"wrong"
+],
+[
+"hgr:3",
+"wrong"
+]
+],
 "h62-t1|272a6ff3c45f": [
 [
 "final-gate",
@@ -4915,9 +6067,23 @@
 "wrong"
 ]
 ],
+"h62-t1|35454b096236": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
 "h62-t1|8a08a4df1cf8": [
 [
 "steps123-gate",
+"wrong"
+],
+[
+"hgr:4",
 "wrong"
 ]
 ],
@@ -4928,6 +6094,36 @@
 ],
 [
 "steps123-gate",
+"right"
+]
+],
+"h62-t2|a9ec1d3fd0d6": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h62-t3|275f5b99b6fc": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h62-t3|50a08f3d43c7": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
 "right"
 ]
 ],
@@ -4944,6 +6140,10 @@
 "h62-t3|ba9b1fd466de": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:1",
 "right"
 ]
 ],
@@ -4981,6 +6181,10 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:2",
+"right"
 ]
 ],
 "h63-t3|6d354756b5da": [
@@ -4997,11 +6201,29 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:3",
+"right"
 ]
 ],
 "h64-t1|31aa0ad77312": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h64-t1|5b8bc226d309": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
 "right"
 ]
 ],
@@ -5015,6 +6237,36 @@
 "right"
 ]
 ],
+"h64-t1|ad753261de14": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h64-t2|60a34ebfb823": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h64-t2|a66990d8a5cc": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
 "h65-t1|1da5fa5e880b": [
 [
 "final-gate",
@@ -5025,9 +6277,23 @@
 "right"
 ]
 ],
+"h65-t1|bcd398e40b81": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
 "h65-t1|c03e7e061dd5": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:1",
 "right"
 ]
 ],
@@ -5051,9 +6317,33 @@
 "right"
 ]
 ],
+"h65-t3|b7758bdb5c27": [
+[
+"hgr:3",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h65-t3|b95818e22948": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:2",
+"wrong"
+]
+],
 "h66-t1|1d4488a7f8dd": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:2",
 "right"
 ]
 ],
@@ -5071,6 +6361,10 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:3",
+"right"
 ]
 ],
 "h71-t1|9ce530755fa9": [
@@ -5081,6 +6375,36 @@
 [
 "steps123-gate",
 "right"
+]
+],
+"h71-t1|a2e78d0673fc": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h71-t2|335d76776eb6": [
+[
+"hgr:1",
+"partial"
+],
+[
+"hgr:4",
+"partial"
+]
+],
+"h71-t2|5bb710cf74a9": [
+[
+"hgr:3",
+"partial"
+],
+[
+"hgr:4",
+"partial"
 ]
 ],
 "h71-t2|5e0270bf7f6d": [
@@ -5097,6 +6421,10 @@
 [
 "steps123-gate",
 "partial"
+],
+[
+"hgr:4",
+"partial"
 ]
 ],
 "h71-t3|4356fd851d51": [
@@ -5106,6 +6434,16 @@
 ],
 [
 "steps123-gate",
+"right"
+]
+],
+"h71-t4|dcb725a51579": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
 "right"
 ]
 ],
@@ -5133,6 +6471,20 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:1",
+"right"
+]
+],
+"h72-t3|864ce061b3df": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
 ]
 ],
 "h72-t3|d84b18d847b7": [
@@ -5159,6 +6511,30 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h73-t1|870fcb6a1c5d": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h73-t1|e6657149715f": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
 ]
 ],
 "h73-t2|1d2bb8a94ec1": [
@@ -5175,11 +6551,49 @@
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h73-t2|e3a4e29d3a54": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h73-t3|7d3a4db79b91": [
+[
+"hgr:2",
+"wrong"
+],
+[
+"hgr:3",
+"wrong"
+]
+],
+"h73-t3|8c8bbb49042d": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
 ]
 ],
 "h73-t3|dc4bd2524deb": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:4",
 "right"
 ]
 ],
@@ -5213,9 +6627,23 @@
 "right"
 ]
 ],
+"h74-t1|de4c2a6f53f5": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
 "h74-t2|00e8b1373805": [
 [
 "steps123-gate",
+"right"
+],
+[
+"hgr:1",
 "right"
 ]
 ],
@@ -5229,6 +6657,26 @@
 "right"
 ]
 ],
+"h74-t2|e3fa41224353": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h74-t2|fdb0f2dace6c": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
 "h74-t3|17e005fa8bd0": [
 [
 "final-gate",
@@ -5239,10 +6687,34 @@
 "wrong"
 ]
 ],
+"h74-t3|1dd186bd54ac": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
 "h74-t3|cedd3fa074b0": [
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h74-t3|ff85bfacc26c": [
+[
+"hgr:3",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
 ]
 ],
 "h75-t1|eac0ea943b8c": [
@@ -5255,6 +6727,16 @@
 "right"
 ]
 ],
+"h75-t2|4b3436f49ec0": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
 "h75-t2|85d467f41d33": [
 [
 "final-gate",
@@ -5265,10 +6747,38 @@
 "wrong"
 ]
 ],
+"h75-t2|87b0dbdd413b": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
 "h75-t2|bdd5e151167b": [
 [
 "steps123-gate",
 "right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h75-t3|7d185f9c4f09": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:2",
+"partial"
+],
+[
+"hgr3:1",
+"wrong"
 ]
 ],
 "h75-t3|91b91c0f72c4": [
@@ -5279,6 +6789,16 @@
 [
 "steps123-gate",
 "right"
+]
+],
+"h75-t3|b10fbd036e87": [
+[
+"hgr:2",
+"partial"
+],
+[
+"hgr:3",
+"partial"
 ]
 ],
 "x01-t1|a995b3a2133f": [

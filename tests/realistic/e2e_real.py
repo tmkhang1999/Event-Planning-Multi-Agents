@@ -115,6 +115,13 @@ def run(refs_path, out_path, msgs=None):
         spent += (cb.prompt_tokens * p_in + cb.completion_tokens * p_out) / 1e6
         print(m["id"], m["kind"], trace.get("path"), "revised" if trace.get("revised") else "",
               f"{out[-1]['s']}s", f"${spent:.4f}", "ERR" if err else "", flush=True)
+        if len(out) >= 3 and all(o["answer"] == bot.FAILED_ERROR and not o["tok_in"] for o in out[-3:]):
+            # Three failed answers in a row with no tokens used: the API refuses every call (key, quota,
+            # network). A whole run of these once looked like a finished run of 120 answers.
+            print("STOP: three answers in a row failed without a model call; check the API key, its spend "
+                  "limit and the network. Nothing after this point was run.", flush=True)
+            del out[-3:]
+            break
         if len(out) % 25 == 0:  # keep partial results if the run is stopped
             Path(out_path).write_text(json.dumps(out, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     Path(out_path).write_text(json.dumps(out, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
