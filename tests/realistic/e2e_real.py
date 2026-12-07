@@ -33,7 +33,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from real_db import make_real_db  # noqa: E402
-from test_sql_gold import rows_match  # noqa: E402  (real_db put tests/ on the path)
+from test_sql_gold import count_named, rows_match  # noqa: E402  (real_db put tests/ on the path)
 
 logging.disable(logging.CRITICAL)
 
@@ -203,7 +203,7 @@ def judge(out_path, model="gpt-5.4"):
         except Exception as e:
             o["grade"], o["grade_reason"], o["ref_doubt"] = "error", f"{type(e).__name__}: {e}", False
         if ref and ref.get("rows") is not None:
-            o["rows_ok"] = rows_match(ref["rows"], o["rows"])[0] or bool(
+            o["rows_ok"] = rows_match(ref["rows"], o["rows"])[0] or count_named(ref["rows"], o["rows"]) or bool(
                 ref.get("alt_rows") and rows_match(ref["alt_rows"], o["rows"])[0])
         return o
 

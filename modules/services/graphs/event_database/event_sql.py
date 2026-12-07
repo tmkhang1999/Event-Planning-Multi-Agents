@@ -641,7 +641,7 @@ class EventChatbot:
         asked: the turn's memo, so a revised spec or the SQL guard does not ask a second time."""
         if "scope" in asked:
             return asked["scope"]
-        asked["scope"] = None
+        asked["scope"], asked["part"] = None, None
         try:
             turns = self.memory.get_conversation_history(conversation_id, 1)
             previous = (turns[-1].get("user_message") if turns else "") or "(none)"
@@ -656,7 +656,7 @@ class EventChatbot:
                 whose = self.tool_llm.with_structured_output(chat_action.WhoseRows, method="json_schema").invoke(
                     ChatPromptValue(messages=[HumanMessage(content=text)]))
                 span.output = whose.model_dump()
-            asked["scope"] = whose.scope
+            asked["scope"], asked["part"] = whose.scope, whose.part or "any"
         except Exception as e:
             self.logger.error(f"'Whose rows' question failed for {conversation_id}, the model's filter stands: "
                               f"{type(e).__name__}: {e}")
@@ -668,14 +668,28 @@ class EventChatbot:
         when the spec has such a filter. Kept when the message asks for the asker's own rows or continues a
         turn that did; removed otherwise. A failed call keeps the model's filter and says so in the log.
 
-        Returns (action, how): how is "" (no such filter), "own", "continued", "unchecked" or "dropped"."""
-        if action.spec is None or not chat_action.is_self(action.spec.person, asker):
+        The same answer says which part the asker plays (any / assignee / collaborator / not_assignee), and
+        that replaces the spec's person_part. A task spec with no person, from a message with a first-person
+        word, is asked about too: when the answer is "own" the filter is added.
+
+        Returns (action, how): how is "" (no such filter), "own", "continued", "unchecked", "dropped" or
+        "added"."""
+        asked = {} if asked is None else asked
+        if action.spec is None:
             return action, ""
-        how = chat_action.keeps_self(self._whose_rows(question, conversation_id, asker, {} if asked is None else asked),
-                                     previous_asked_self)
+        if not chat_action.is_self(action.spec.person, asker):
+            if asker and chat_action.may_miss_self(action.spec, question) \
+                    and self._whose_rows(question, conversation_id, asker, asked) == "own":
+                self.logger.info(f"Added the 'me' filter the spec left out: {question!r}")
+                action.spec = action.spec.model_copy(update={"person": "me", "person_part": asked.get("part") or "any"})
+                return action, "added"
+            return action, ""
+        how = chat_action.keeps_self(self._whose_rows(question, conversation_id, asker, asked), previous_asked_self)
         if how == "dropped":
             self.logger.info(f"Dropped a 'me' filter the message does not ask for: {question!r}")
             action.spec = chat_action.without_self(action.spec)
+        elif how == "own" and asked.get("part") and asked["part"] != action.spec.person_part:
+            action.spec = action.spec.model_copy(update={"person_part": asked["part"]})
         return action, how
 
     def _answer_action(self, conversation_id: str, question: str, project: int, user_id, workspace_link: str) -> dict:
@@ -829,8 +843,9 @@ class EventChatbot:
             if action.action in ("query", "sql"):
                 action, mine = self._settle_self(action, question, bool(last.get("asked_self")),
                                                  values["people"].get(uid), conversation_id, whose)
-                trace["self"] = mine or trace.get("self")
-                saved["asked_self"] = mine in ("own", "continued", "unchecked")
+                # "added" stays visible: the second look only sees the filter code put there
+                trace["self"] = "added" if trace.get("self") == "added" and mine == "own" else (mine or trace.get("self"))
+                saved["asked_self"] = mine in ("own", "continued", "unchecked", "added")
             trace["final_action"] = action.action
             trace["assumed"] = assumed or None
             trace["spec"] = action.spec.model_dump(exclude_defaults=True) if action.spec is not None else None
@@ -882,6 +897,11 @@ class EventChatbot:
                 qtype = SUBJECT_TYPE.get(spec.subject) if spec else TOPIC_TYPE.get(action.topic or "")
                 state.update(current_question=action.question or question,
                              question_type=qtype or QuestionType.GENERAL_REQUEST)
+                if saved["asked_self"] and whose.get("scope") == "own" and whose.get("part") == "any":
+                    # The small question said "their own tasks, any part": SQL written from the question alone
+                    # kept only the tasks they lead.
+                    state["current_question"] += (f"\n(The person asking is {values['people'].get(uid) or 'a team member'}"
+                                                  "; their tasks are those they are assigned to or collaborate on.)")
                 response = self.sql_only_workflow.invoke(state)
                 query = response.get("current_query")
                 asker = values["people"].get(uid)

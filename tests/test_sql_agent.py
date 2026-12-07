@@ -534,8 +534,9 @@ def _action(**kw):
     return import_graph_module("modules.services.graphs.event_database.chat_action").ChatAction(**kw)
 
 
-def _whose(scope, words=""):
-    return import_graph_module("modules.services.graphs.event_database.chat_action").WhoseRows(words=words, scope=scope)
+def _whose(scope, words="", part="any"):
+    return import_graph_module("modules.services.graphs.event_database.chat_action").WhoseRows(
+        words=words, scope=scope, part=part)
 
 
 def _act_bot(monkeypatch, tmp_path, planz, llm):
@@ -804,6 +805,40 @@ def test_me_filter_is_continued_only_after_a_turn_about_own_rows(monkeypatch, tm
                    "WhoseRows": [_whose("continues_previous")]})
     out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c3", "only the open ones", 7, 5, "")
     assert out["trace"]["self"] == "dropped" and "person" not in out["trace"]["spec"]
+
+
+def test_the_small_question_sets_the_part_the_asker_plays(monkeypatch, tmp_path, planz):
+    """The model wrote "assignee" for a plain "what am I on"; the small question says any part."""
+    mine = _spec(subject="tasks", person="me", person_part="assignee")
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="My tasks", spec=mine)],
+                   "WhoseRows": [_whose("own", part="any")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "what am I on", 7, 5, "")
+    assert out["trace"]["self"] == "own" and out["trace"]["spec"] == {"subject": "tasks", "person": "me"}
+    assert out["trace"]["spec_model"]["person_part"] == "assignee"
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Tasks I help on",
+                                          spec=_spec(subject="tasks", person="me"))],
+                   "WhoseRows": [_whose("own", part="collaborator")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c2", "tasks I help on", 7, 5, "")
+    assert out["trace"]["spec"]["person_part"] == "collaborator"
+
+
+def test_me_filter_the_spec_left_out_is_added_when_the_message_asks_for_own_rows(monkeypatch, tmp_path, planz):
+    plain = _spec(subject="tasks", status="open")
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Open tasks", spec=plain)],
+                   "WhoseRows": [_whose("own")]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "check the open tasks on my side", 7, 5, "")
+    assert out["trace"]["self"] == "added" and out["trace"]["spec"]["person"] == "me"
+    assert "person" not in out["trace"]["spec_model"] and bot.memory.last_state("c1")["asked_self"] is True
+    # A first-person word that only asks a favour adds nothing.
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Open tasks", spec=plain)],
+                   "WhoseRows": [_whose("not_own")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c2", "show me the open tasks", 7, 5, "")
+    assert not out["trace"]["self"] and "person" not in out["trace"]["spec"]
+    # No first-person word: the small question is not asked at all.
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Open tasks", spec=plain)]})
+    _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c3", "which tasks are still open", 7, 5, "")
+    assert "WhoseRows" not in [k for k, _ in llm.calls]
 
 
 def test_me_filter_stands_when_the_small_question_fails(monkeypatch, tmp_path, planz):

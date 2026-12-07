@@ -33,7 +33,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from real_db import make_real_db  # noqa: E402  (puts tests/ on the path)
 from conftest import import_graph_module  # noqa: E402
-from test_sql_gold import rows_match  # noqa: E402
+from test_sql_gold import count_named, rows_match  # noqa: E402
 
 REFS = {"dev": HERE / "data" / "refs.json", "dev2": HERE / "dev2" / "refs.json"}
 GOLD = HERE / "gold_specs.json"
@@ -89,7 +89,8 @@ def run_specs(specs: dict, verbose: bool = True, db=None) -> dict:
                 out[mid] = (False, f"{type(e).__name__}: {e}"[:300])
             else:
                 got, ref = _rows(result), m["ref"]["rows"]
-                ok = rows_match(ref, got)[0] or bool(m["ref"].get("alt_rows") and rows_match(m["ref"]["alt_rows"], got)[0])
+                ok = (rows_match(ref, got)[0] or count_named(ref, got)
+                      or bool(m["ref"].get("alt_rows") and rows_match(m["ref"]["alt_rows"], got)[0]))
                 if not ok and result.get("total") == len(ref) and got:
                     # The builder lists 50 rows and counts the rest: right when the count is the reference's
                     # and every listed row is one of the reference rows.
@@ -296,11 +297,11 @@ def route(out_path: str) -> None:
             return asked["scope"]
         turns = bot.memory.get_conversation_history(conversation_id, 1)
         previous = turns[-1]["user_message"] if turns else ""
-        key = hashlib.sha1("\x1f".join([base_model, "whose:json_schema", ca.WHOSE_PROMPT, asker or "", previous, question])
+        key = hashlib.sha1("\x1f".join([base_model, "whose:json_schema:part", ca.WHOSE_PROMPT, asker or "", previous, question])
                            .encode("utf-8")).hexdigest()
         if key in cache:
             hits += 1
-            asked["scope"] = cache[key]
+            asked["scope"], asked["part"] = cache[key]
             return asked["scope"]
         if spent >= cap:
             raise RuntimeError(f"spend cap {cap} USD reached")
@@ -309,7 +310,7 @@ def route(out_path: str) -> None:
         spent += (cb.prompt_tokens * p_in + cb.completion_tokens * p_out) / 1e6
         calls += 1
         if scope is not None:   # a failed call is not an answer to keep
-            cache[key] = scope
+            cache[key] = [scope, asked.get("part")]
         return scope
     bot._whose_rows = cached_whose
 
@@ -333,11 +334,11 @@ def route(out_path: str) -> None:
                                    or person == normalize_text(r["asker"] or "\x00"))
             # The "me" filter settled as the chat settles it: one small question, only when the spec has one.
             asked = {}
-            _, how = bot._settle_self(a.model_copy(deep=True), m["text"], r["previous_asked_self"], r["asker"],
-                                      conv, asked)
+            done, how = bot._settle_self(a.model_copy(deep=True), m["text"], r["previous_asked_self"], r["asker"],
+                                         conv, asked)
             row.update(action=a.action, spec=spec, me=me, find=a.find or "", question=a.question or "",
-                       self_how=how, me_kept=me and how in ("own", "continued", "unchecked"),
-                       whose=asked.get("scope"))
+                       self_how=how, me_kept=how in ("own", "continued", "unchecked", "added"),
+                       whose=asked.get("scope"), part=(done.spec.person_part if done.spec is not None else None))
         except Exception as e:   # one failed call must not lose the run; it is counted as an error
             row["error"] = f"{type(e).__name__}: {e}"[:200]
             if "spend cap" in row["error"]:
@@ -394,6 +395,9 @@ def route(out_path: str) -> None:
             o["fields_off"] = sorted(f for f in type(want).model_fields if f not in ("unsupported", "person_words")
                                      and normalize_text(str(getattr(want, f))) != normalize_text(str(getattr(got, f)))
                                      and not (f == "person" and o["me"] and normalize_text(str(want.person)) in ("me",)))
+        if o["has_gold"] and o.get("me_kept") and normalize_text(str(can[o["id"]].get("person") or "")) == "me":
+            # the part the asker plays, as settled by the small question, against the gold spec
+            o["part_ok"] = (o.get("part") or "any") == (can[o["id"]].get("person_part") or "any")
     Path(out_path).write_text(json.dumps(out, ensure_ascii=True, indent=0), encoding="utf-8")
     print(f"{event()}: action step on {len(out)} messages; {calls} model calls (${spent:.3f}), {hits} from cache")
     _route_summary(out)
@@ -417,6 +421,8 @@ def _route_summary(out: list) -> None:
         fn = sum(1 for o in q if o["self_truth"] and not o.get(key))
         fp = sum(1 for o in q if not o["self_truth"] and o.get(key))
         print(f"  'my rows' {name}: kept {tp}, lost {fn}, added where not asked {fp}")
+    parts = [o for o in out if o.get("part_ok") is not None]
+    print(f"  'my rows' kept with the part of the gold spec: {sum(o['part_ok'] for o in parts)} of {len(parts)}")
     off = {}
     for o in out:
         for f in o.get("fields_off") or []:

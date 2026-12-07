@@ -29,9 +29,16 @@ WHOSE_PROMPT = """A user of an event-planning app sent a message. Decide whose t
 
 - own: the message itself says the user asks about their OWN tasks or rows (what they must do, what is assigned to them, what they help with, tasks they are or are not responsible for).
 - continues_previous: the message names no owner and only narrows or continues the previous question ("only the overdue ones", "and next week?").
-- not_own: it asks about the whole event, a team, another person or one item; or the pronoun only addresses the assistant or asks a favour ("check for me", "show me", "giup em", "ho c", "cho a xem", a final "e"/"a" particle).
+- not_own: it asks about the whole event, a team, another person or one item; or the pronoun only addresses the assistant or asks a favour ("check for me", "show me", "giup em", "ho c", "cho a xem", a final "e"/"a" particle); or "nha minh" / "our" meaning the family or the whole event.
 
 Vietnamese users call themselves em, minh, toi, tui, anh (a), chi (c), and address the assistant the same way.
+
+When the answer is own, also say which part the user plays on those tasks:
+- any (the default): "my tasks", "what do I have to do", "what am I on", "tasks with my name", "ben minh", "viec cua em". It covers the tasks they lead and the tasks they help on.
+- assignee: only when the message says they lead it: "I am responsible for", "assigned to me", "giao cho minh", "em phu trach", "minh chiu trach nhiem".
+- collaborator: only when it says they help: "tasks I help on", "I support", "em ho tro", "em lam cung", "can em phu".
+When the message sets one part aside to ask for the other ("besides what I lead, what do I help on"), give the part it asks FOR. When it asks for both ("my late tasks, the ones I help on too", "ca viec ho tro nua"), the part is any.
+- not_assignee: tasks that are not theirs to lead ("which tasks are not mine").
 
 The user asking: {user}
 Previous message of the user: {previous}
@@ -41,6 +48,8 @@ Message: {message}"""
 class WhoseRows(BaseModel):
     words: str = Field(description="The words of the message that decide it, copied as written; empty if none.")
     scope: Literal["own", "continues_previous", "not_own"]
+    # The spec's own person_part was "assignee" for a plain "what am I on" too often; this answer replaces it.
+    part: Literal["any", "assignee", "collaborator", "not_assignee"] | None = "any"
 
 
 def keeps_self(scope: str | None, previous_asked_self: bool) -> str:
@@ -186,6 +195,23 @@ def is_self(person: str | None, asker: str | None = None) -> bool:
 
 def without_self(spec: QuerySpec) -> QuerySpec:
     return spec.model_copy(update={"person": "", "person_words": "", "person_part": "any"})
+
+
+# Words a user may call themselves by. They decide nothing: a task spec without a person and a message with
+# one of them only makes code ask the small question (WHOSE_PROMPT), and the model's answer decides.
+_FIRST_PERSON = frozenset("i me my mine myself im toi tui minh em anh chi tao".split())
+
+
+def says_self(message: str) -> bool:
+    return bool(_FIRST_PERSON & set(re.findall(r"[a-z0-9]+", normalize_text(message or ""))))
+
+
+def may_miss_self(spec: QuerySpec | None, message: str) -> bool:
+    """A list or count of tasks with no person, team or "nobody assigned" filter, from a message that has a
+    first-person word: the spec may have lost "my" ("check ho minh task overdue ben minh")."""
+    return (spec is not None and spec.subject == "tasks" and not (spec.person or "").strip()
+            and not (spec.role or "").strip() and spec.missing != "assignee"
+            and spec.group_by not in ("person", "collaborator") and says_self(message))
 
 
 def _words(text: str) -> list:

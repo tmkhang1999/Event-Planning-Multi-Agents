@@ -23,6 +23,8 @@ from utils.vn_parsing import normalize_text
 logger = logging.getLogger(__name__)
 
 MAX_ROWS = 50
+# A count this small is answered with the rows themselves: "any overdue task nobody took?" got "there are 2".
+SMALL_COUNT = 10
 MAX_TITLES_IN_PROMPT = 200
 STATUS_NAME = ("CASE WHEN t.deleted = 1 THEN 'deleted' WHEN t.status_id = 1 THEN 'to do' WHEN t.status_id = 2"
                " THEN 'in progress' WHEN t.status_id = 3 THEN 'done' ELSE 'other' END")
@@ -736,6 +738,19 @@ def run(spec: QuerySpec, db, values: dict, *, project_id: int, user_id, workspac
     except Unresolved as e:
         return {"sql": None, "params": {}, "rows": [], "matched": {}, "note": str(e)}
     rows = [dict(r) for r in db._execute(built["sql"], parameters=built["params"])]
+    counted = _small_count(spec, rows)
+    if counted:
+        # The list form of the same spec: the answer can name the rows, and the count is their number.
+        try:
+            listed = build(spec.model_copy(update={"measure": "list"}), values, project_id=project_id,
+                           user_id=user_id, workspace_link=workspace_link)
+            named = [dict(r) for r in db._execute(listed["sql"], parameters=listed["params"])]
+            if len(named) == counted:
+                built, rows = listed, named
+            else:
+                logger.warning("Count of %s but the list form has %s rows; the count alone is answered", counted, len(named))
+        except Exception as e:  # the count is still a right answer
+            logger.warning("Could not list the rows behind a small count: %s: %s", type(e).__name__, e)
     behind = _total_behind_cap(db, built, spec, len(rows))
     if built.get("top") and len(rows) > built["top"]:
         last = rows[built["top"] - 1].get("tasks")
@@ -751,6 +766,17 @@ def run(spec: QuerySpec, db, values: dict, *, project_id: int, user_id, workspac
         if "description" in r and len(rows) > 5:
             r.pop("description")  # long lists: titles are enough; one task: its notes may hold the answer
     return {**built, "rows": rows, "note": None, "total": behind.get("n"), "total_amount": behind.get("amount")}
+
+
+def _small_count(spec: QuerySpec, rows: list) -> int:
+    """The number counted when the spec is a plain count of tasks or expenses from 1 to SMALL_COUNT, else 0."""
+    if spec.measure != "count" or spec.group_by or spec.subject not in ("tasks", "expenses") or len(rows) != 1:
+        return 0
+    try:
+        n = int(rows[0].get("tasks" if spec.subject == "tasks" else "expenses") or 0)
+    except (TypeError, ValueError):
+        return 0
+    return n if 0 < n <= SMALL_COUNT else 0
 
 
 def _total_behind_cap(db, built: dict, spec: QuerySpec, shown: int) -> dict:
