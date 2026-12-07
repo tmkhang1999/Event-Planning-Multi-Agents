@@ -299,6 +299,29 @@ One run of the final code on dev2 and the held-out event against the Gate A run.
 - Not reached: about 85% right and under 6% wrong stated as fact. Left, by size: lists and counts through the query builder on the held-out event (24 of 34), advice about a part of the event, "my rows" under reasoning.
 - Cost: 0.31 USD for this gate and the new messages, 0.22 USD for the damaged run, 0.06 USD for the action-step runs. API cost of this plan in total: about 1.76 USD. Result files: `results/final-dev2-gpt6luna.json`, `results/final-heldout-gpt6luna.json`, `results/final-extra-gpt6luna.json`.
 
+#### Steps 1 to 3 of the plan: whose rows with the part, other items named, overview for a part (2026-12-07)
+
+Code (commits `bcbbdb1`, `b449f1e`, and the scoped overview):
+- **Step 1.** The small "whose rows" question also answers `part` (any / assignee / collaborator / not_assignee) and that replaces the spec's `person_part`; a task spec with no person, from a message with a first-person word, is asked about too and gets the filter when the answer is "own"; a plain count of 1 to 10 tasks or expenses returns the rows. Action stage: dev2 "my rows" kept 14, lost 0, with the gold part 14 of 14 (before: `person_part` wrong on 4); dev self sessions kept 16, lost 1, part 14 of 17 (the 3 are a different convention in the dev references: "my list" = assignee only).
+- **Step 2.** A lookup names the other candidates its words fit as well (`LookupAnswer.others`), in a last line written by code. Tried and removed: an `other_reading` field on the action step. It was filled on 0 of 5 open messages and 1 of 69 clear ones, and the cost per action call rose from about 0.0003 to 0.0006 USD. A code check for "the follow-up dropped the earlier scope" fired on 1 of 119 and 3 of 250 messages in a dry run on saved traces and missed the two messages it was meant for: not built. The query path still picks one reading in silence.
+- **Step 3.** `overview` with a spec is advice for a part of the event (`overview.scoped_overview`). No new test messages were written; the 6 advice messages of `tests/realistic/extra` were the measure.
+- **Step 4** (arithmetic by code) was not started.
+
+Gate, every answer graded blind in pairs against the previous final run (graders: Claude Sonnet agents; the baseline was graded again in the same sheets, so its numbers differ slightly from the section above):
+
+| set | before | after | became right / not right |
+|---|---|---|---|
+| dev2 (119, tuned on) | 98 (82%) | 103 (87%) | 9 / 4 |
+| held-out (120) | 102 (85%) | 99 (82%) | 5 / 8 |
+| both (239) | 200 (83.7%) | 202 (84.5%) | 14 / 12, sign test p about 0.85 |
+| extra (40) | 32 | 33 | 3 / 2; advice 1 -> 3 of 6 |
+
+- Wrong stated as fact: 19 -> 20 of 239 (8%), unchanged. Right or safe: 205 -> 208 (87%).
+- Asker's own rows: dev2 13 -> 13 of 16, held-out 7 -> 8 of 11. Lists on dev2 21 -> 24 of 29.
+- `count_sum` lost in both sets (dev2 10 -> 8 of 13, held-out 8 -> 7 of 10). On dev2 the two losses are action choices (a "not stored" reply where a question back was wanted; text-to-SQL chosen for a count the builder answered before), not the small-count change.
+- The four dev2 losses are all a different action or SQL than the earlier run chose (c13-t3, c35-t2, c62-t1, c74-t2). One run per version cannot tell run-to-run variance (about 5% of messages) from an effect of the longer overview paragraph in the action prompt.
+- Reading: the dev2 gain is on the messages the steps were written for; the held-out event does not confirm it (-3, inside the noise). The targets (85% right and under 6% wrong stated as fact on unseen events) are not met. Spent about 0.52 USD of the 1 USD cap. Files: `tests/realistic/results/steps123-*.json`.
+
 ### Backend hardening (branch `claude/backend-hardening-fbf9e0`)
 
 Everything outside the chat graph; no model was called to build or test it. Offline suite: 958 -> 1061 passed.
@@ -315,17 +338,13 @@ Not verified: the image was not built (no Docker daemon on the dev machine), and
 
 Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
 
-1. **Chat on a new event: from 82% to 85% right, from 8% to under 6% wrong stated as fact** (dev2 + held-out, 239 messages; state after the final gate of 2026-12-07). Done so far: find then read, the small "whose rows" question, reasoning low on the action step, the capability table with fixed replies, the overview. The 19 dev2 messages still not right fall into four groups, and the plan follows their size. Each step is measured with `stage_eval.py` or on the named messages first; one paid gate at the end.
-   - **Step 1, whose rows and complete lists (7 of the 19; no new model behaviour needed):**
-     - with reasoning the action step adds `person_part: assignee` on its own ("what have I got due next week" lost its collaborator tasks) and sometimes sets no "me" at all ("task ... ben minh", "may cv e dang tre"). Let the small question decide both: add `part` (any / assignee / collaborator / not_assignee) to `WhoseRows` and use it for a "me" filter in place of the spec's `person_part`; also ask it when the spec has no person but the message has a first-person word (the word only triggers the question, the model decides). Measure: `STAGE_SESSIONS` on the self sessions of dev and dev2, kept / lost / added; now 34 / 1 / 0 without reasoning, target the same with it, and `person_part` equal to the gold spec;
-     - a count of 10 rows or fewer is answered without the rows ("2 deleted tasks" with no names, graded partial twice): the builder returns the rows with a small count and the answer names them;
-     - a follow-up list that includes a done task or misses rows (c22-t2, c23-t2): read the spec against the gold spec first, then decide.
-   - **Step 2, unclear messages answered as if clear (7 of the 19; the largest source of wrong-stated-as-fact left):** the action step no longer over-asks (2 of 216 clear messages), but it now picks one reading in silence. For lookup: `LookupAnswer` names the other candidates that fit the question equally and would give a different answer; when there are any, code asks which one, naming both (or answers both when each fits in a line). For query: an optional second spec for the other reading; code runs both, answers when the rows agree, asks or answers both when they differ. Measure on the messages labelled ambiguous (12 in dev2, the "ask" messages of `tests/realistic/extra`), with the limit that questions back on clear messages stay under 3%.
-   - **Step 3, advice about a part of the event (1 of 6 on the new messages):** "what should he do first", "which of those two first" get the whole-event overview. Give the `overview` action an optional scope (a person, a milestone, the items the previous answer showed) and compute the attention points over those rows only. Add about 10 messages of this kind to `tests/realistic/extra` before changing code.
-   - **Step 4, arithmetic through text-to-SQL (3 of the 19; path right 7 of 11 and 4 of 7):** a difference between two dates or two sums is computed by the SQL the model writes. Let the builder run two specs and code do the subtraction or the percentage. Only if the budget allows after steps 1 to 3.
-   - **Gate:** dev2 + held-out + the extra messages, every answer graded (not only the changed ones), both versions side by side under random labels. Keep a step when unseen events do not lose and no leaf of 10+ messages loses over 10 points. Spend cap for the whole item: 1 USD (a gate run on both sets costs 0.23 USD, a route run 0.04 USD).
-   - **Known limits of the numbers:** one run per version (two runs of the same code differ on about 5% of messages), graded by Claude agents, the last gate graded only on changed messages; the held-out event has now been scored at five gates (counts only), so a new unseen event is needed before the final claim; all messages were written by ChatGPT in persona, no real user logs yet.
-   - **Known costs of the current design:** the median reply went from 4.1 s to 5.6 s (p90 from 9.5 s to 13 s) with reasoning; `PLANZ_CHAT_ACT_EFFORT=none` gives the speed back and the over-asking with it. Reasoning with a structured answer works only as a JSON schema on chat completions; the Responses API was not tried (openai 1.47 is too old), see Housekeeping.
+1. **Chat on a new event: 84.5% right on dev2 + held-out (82% on held-out alone), 8% wrong stated as fact; targets 85% and under 6%** (state after the gate of steps 1 to 3, 2026-12-07; see that section for what was built and what was dropped).
+   - **Measure before building more:** run the same code twice on dev2 + held-out and grade both, to know the run-to-run noise per leaf. Without it a 3-message move on 120 cannot be read, and the next step cannot be judged.
+   - **Text-to-SQL is the weakest path (dev2 8 of 12, held-out 4 of 11):** arithmetic by code (two specs, code subtracts or divides), and "both X and I" as a spec with two people, so fewer messages reach it.
+   - **Unclear messages on the query path (dev2 ambiguous 5 of 12):** the action step does not see the second reading, so asking it for one does nothing. Candidates: run the previous scope and the whole event when a follow-up names no scope and answer both when they differ; a task and an expense with the same title answered together.
+   - **Check whether the scoped-overview paragraph moved action choices** (count questions sent to text-to-SQL or lookup): compare the action stage on dev2 with and without it (about 0.06 USD each).
+   - **Not stored vs ask** ("how much money does the sponsor side have left"): the capability table says income is not stored, the reference wants a question back.
+   - **Known costs:** the median reply is about 5.6 s with reasoning; one more small call when a message has a first-person word and the spec has no person.
 2. **Backend, in parallel with the chat work** (no API cost):
    - roles are read from every project (`query_builder.project_values`, `grounding.build_index`): filter by project;
    - chat history is keyed by `conversation_id` alone: store and filter by project and user;

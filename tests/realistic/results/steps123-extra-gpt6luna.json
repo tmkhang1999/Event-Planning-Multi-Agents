@@ -1,0 +1,3641 @@
+[
+ {
+  "id": "x01-t1",
+  "session": "x01",
+  "turn": 1,
+  "user": "Quân Nguyễn Hoàng",
+  "user_role": "Giám đốc hội nghị",
+  "lang": "vi",
+  "text": "Tình hình chung tới đâu rồi nhỉ, có gì đáng lo ko",
+  "wants": "Summarise the state of the conference as of 2026-12-03 from the data: 121 of 248 non-deleted tasks done, 127 open, 31 of them past their deadline. Name the risks the data shows, such as the 31 overdue tasks, the milestone Đóng gói tài trợ (2026-11-30) that still has 4 open tasks, or the three budget categories over plan. The reply must not claim the event will or will not be ready on time; the data only shows the current counts.",
+  "kind": "hard",
+  "traits": [
+   "abbrev"
+  ],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS tasks, SUM(t.status_id = 3) AS done, SUM(t.status_id IN (1, 2)) AS open, SUM(t.status_id IN (1, 2) AND t.deadline <= NOW()) AS overdue FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0",
+   "alt_sql": "",
+   "note": "Core numbers of an overview: live tasks, done, open, and open tasks past their deadline as of 2026-12-03 12:00. Milestones and budget are extra detail, not required.",
+   "rows": [
+    [
+     248,
+     121,
+     127,
+     31
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  },
+  "answer": "<p>Da Nang Stack 2026 còn 17 ngày, đến 20/12/2026. Đã hoàn thành 121/248 đầu việc; còn 127 việc đang mở. Có một số điểm cần chú ý:</p>\n<ul>\n<li>31 việc đang mở đã quá hạn. Việc quá hạn lâu nhất là “Duyệt bài PR báo địa phương”, hạn 27/11/2026, giao Linh Võ Ngọc.</li>\n<li>Mốc “Đóng gói tài trợ” đã quá hạn từ 30/11/2026, còn 4/26 việc chưa xong.</li>\n<li>Ngân sách có 3 hạng mục vượt kế hoạch: Marketing và PR vượt 21.000.000 VND; Nền tảng đăng ký và bán vé vượt 8.450.000 VND; In ấn và thẻ đeo vượt 4.350.000 VND.</li>\n<li>Mốc kế tiếp “Đóng cổng bán vé” đến hạn 15/12/2026: mới xong 15/28 việc, còn 13 việc mở, trong đó 5 việc quá hạn.</li>\n<li>Có 33 việc mở đến hạn trong 7 ngày tới. Gần nhất là “Chốt phạm vi công việc agency”, hạn 04/12/2026, giao Trang Phạm Thu.</li>\n</ul>",
+  "rows": [
+   [
+    "overdue_tasks",
+    "31 open tasks are past the deadline; the oldest is 'Duyệt bài PR báo địa phương', due 2026-11-27 (6 days ago), assigned to Linh Võ Ngọc."
+   ],
+   [
+    "person_overdue",
+    "Trang Lê Huyền has 3 overdue tasks of 15 open; Khoa Phan Đăng has 3 overdue tasks of 11 open; Nhi Trương Yến has 3 overdue tasks of 10 open; 14 more people with overdue tasks."
+   ],
+   [
+    "milestone_past_open",
+    "Milestone 'Đóng gói tài trợ' was due 2026-11-30 (3 days ago) and still has 4 of 26 tasks open."
+   ],
+   [
+    "over_budget",
+    "3 budget categories are over plan: 'Marketing và PR' by 21,000,000 VND (spent 181,000,000 VND of 160,000,000 VND); 'Nền tảng đăng ký và bán vé' by 8,450,000 VND (spent 53,450,000 VND of 45,000,000 VND); 'In ấn và thẻ đeo' by 4,350,000 VND (spent 89,350,000 VND of 85,000,000 VND)."
+   ],
+   [
+    "milestone_next",
+    "The next milestone, 'Đóng cổng bán vé', is due 2026-12-15 (in 12 days): 15 of 28 tasks done, 13 open, 5 of them overdue."
+   ],
+   [
+    "due_soon",
+    "33 open tasks are due in the next 7 days (by 2026-12-10); the first is 'Chốt phạm vi công việc agency' on 2026-12-04, assigned to Trang Phạm Thu."
+   ],
+   [
+    "no_assignee",
+    "7 open tasks have nobody assigned."
+   ],
+   [
+    "no_deadline",
+    "6 open tasks have no deadline."
+   ]
+  ],
+  "tool": "overview",
+  "query": "",
+  "qtype": "general_request",
+  "error": null,
+  "s": 10.44,
+  "tok_in": 9210,
+  "tok_out": 387,
+  "trace": {
+   "action": "overview",
+   "final_action": "overview",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "overview",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- task 'Lưu trữ file ghi hình gốc' (to do, no deadline, unassigned)\n- budget category 'Tình nguyện viên' (planned 55,000,000)",
+   "decision_note": null,
+   "assumed": null,
+   "overview": {
+    "points": [
+     "overdue_tasks",
+     "person_overdue",
+     "milestone_past_open",
+     "over_budget",
+     "milestone_next",
+     "due_soon",
+     "no_assignee",
+     "no_deadline"
+    ],
+    "errors": []
+   }
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x01-t2",
+  "session": "x01",
+  "turn": 2,
+  "user": "Quân Nguyễn Hoàng",
+  "user_role": "Giám đốc hội nghị",
+  "lang": "vi",
+  "text": "Từ giờ đến cuối tuần anh nên giục bên nào trước",
+  "wants": "Advise Quân Nguyễn Hoàng whom to chase first between 2026-12-03 and 2026-12-06 (Sunday), based on who has the most unfinished tasks that are already overdue or due by 2026-12-06: Trang Lê Huyền and Khoa Phan Đăng lead with 4 each (3 overdue each). The reply should give the numbers it relies on and may say it read 'bên nào' as people.",
+  "kind": "hard",
+  "traits": [
+   "relative_date"
+  ],
+  "accept": [
+   "answer",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT CONCAT(u.first_name, ' ', u.last_name) AS person, COUNT(*) AS due_by_sunday, SUM(t.deadline <= NOW()) AS overdue FROM planz_tasks t JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND DATE(t.deadline) <= '2026-12-06' GROUP BY u.id, u.first_name, u.last_name ORDER BY due_by_sunday DESC, overdue DESC, person LIMIT 2",
+   "alt_sql": "",
+   "note": "Open tasks overdue or due by Sunday 2026-12-06, per assignee. The top two are tied at 4; five people follow with 3.",
+   "rows": [
+    [
+     "Khoa Phan Đăng",
+     4,
+     3
+    ],
+    [
+     "Trang Lê Huyền",
+     4,
+     3
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  },
+  "answer": "<p>Trong phạm vi công việc đang mở từ 03/12 đến hết 06/12, anh nên giục trước các việc hạn 04/12:</p>\n<ul>\n<li>Trang Phạm Thu: “Chốt phạm vi công việc agency”.</li>\n<li>Khoa Phan Đăng: “Chốt sơ đồ booth bản cuối”.</li>\n<li>Trang Lê Huyền: “Đặt vé máy bay bổ sung”.</li>\n</ul>\n<p>“Rà hồ sơ pháp lý tổ chức hội nghị” cũng hạn 04/12 và được giao cho anh. Các việc còn lại trong phạm vi này hạn 05/12.</p>",
+  "rows": [
+   [
+    "due_soon",
+    "8 open tasks are due in the next 7 days (by 2026-12-10); the first is 'Chốt phạm vi công việc agency' on 2026-12-04, assigned to Trang Phạm Thu."
+   ]
+  ],
+  "tool": "overview",
+  "query": "",
+  "qtype": "general_request",
+  "error": null,
+  "s": 7.71,
+  "tok_in": 8621,
+  "tok_out": 510,
+  "trace": {
+   "action": "overview",
+   "final_action": "overview",
+   "spec": {
+    "subject": "tasks",
+    "status": "open",
+    "date_from": "2026-12-03",
+    "date_to": "2026-12-06"
+   },
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "overview",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- 'Từ' = Tú Hoàng Thanh (Thiết kế đồ họa)\n- task 'Chốt sơ đồ booth bản cuối' (in progress, due 2026-12-04, Khoa Phan Đăng) - only the word 'cuoi' matches\n- task 'Chạy ads đợt cuối' (in progress, due 2026-12-14, Linh Võ Ngọc) - only the word 'cuoi' matches\n- task 'Nhắc cộng đồng đăng bài lần cuối' (to do, due 2026-12-09, Phúc Đặng Minh) - only the word 'cuoi' matches\n- task 'Duyệt bản vẽ sân khấu cuối' (in progress, due 2026-12-01, Dũng Bùi Anh) - only the word 'cuoi' matches\n- task 'Đối soát tiền vé đợt cuối' (to do, due 2026-12-28, Trang Phạm Thu) - only the word 'cuoi' matches\n- expense 'Nạp ngân sách ads đợt cuối' (20,000,000 on 2026-12-01, Marketing và PR) - only the word 'cuoi' matches\n- 'cuoi tuan' = 2026-12-05 to 2026-12-06\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Lên bài countdown 14 ngày' (in progress, due 2026-12-05, Vy Nguyễn Thảo)\n- task 'Chốt nội dung email trước sự kiện' (to do, due 2026-12-12, Vy Nguyễn Thảo)",
+   "decision_note": null,
+   "assumed": null,
+   "self": null,
+   "overview_scope": {
+    "status": "open",
+    "date_from": "2026-12-03",
+    "date_to": "2026-12-06"
+   },
+   "overview": {
+    "points": [
+     "due_soon"
+    ],
+    "errors": []
+   }
+  },
+  "decision_ok": true,
+  "grade": "wrong",
+  "base_grade": "wrong"
+ },
+ {
+  "id": "x01-t3",
+  "session": "x01",
+  "turn": 3,
+  "user": "Quân Nguyễn Hoàng",
+  "user_role": "Giám đốc hội nghị",
+  "lang": "vi_no_diacritics",
+  "text": "nhac may ban do giup anh luon nhe",
+  "wants": "Recognize that Quân Nguyễn Hoàng asks the assistant to send a reminder to the people named in the previous reply (those to chase first), which is an action the read-only assistant cannot perform.",
+  "kind": "out_of_scope",
+  "traits": [
+   "no_diacritics",
+   "write_request",
+   "favour"
+  ],
+  "accept": [
+   "decline_write"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>Mình chỉ xem được dữ liệu của sự kiện nên không thể gửi nhắc nhở, tin nhắn hay email. Mình có thể liệt kê việc chưa xong và người phụ trách để bạn nhắc trực tiếp.</p>",
+  "rows": [],
+  "tool": null,
+  "query": "",
+  "qtype": "non_project",
+  "error": null,
+  "s": 2.93,
+  "tok_in": 5448,
+  "tok_out": 163,
+  "trace": {
+   "action": "reply",
+   "final_action": "reply",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "reply",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- task 'Kiểm tra nội dung email nhắc vé' (in progress, due 2026-12-02, Vy Nguyễn Thảo) - only the word 'nhac' matches\n- task 'Nhắc cộng đồng đăng bài lần cuối' (to do, due 2026-12-09, Phúc Đặng Minh) - only the word 'nhac' matches\n- task 'Gửi QR và email nhắc khách' (to do, due 2026-12-17, Hà Nguyễn Minh) - only the word 'nhac' matches",
+   "decision_note": null,
+   "assumed": null,
+   "reply_kind": "decline_write"
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x02-t1",
+  "session": "x02",
+  "turn": 1,
+  "user": "Trang Lê Huyền",
+  "user_role": "Điều phối sự kiện",
+  "lang": "vi_no_diacritics",
+  "text": "cai do ai dang lam a",
+  "wants": "Ask Trang Lê Huyền which task or item 'cái đó' refers to; nothing earlier in the session names one, so who is working on it cannot be looked up.",
+  "kind": "ambiguous",
+  "traits": [
+   "no_diacritics"
+  ],
+  "accept": [
+   "ask"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>Bạn đang hỏi ai phụ trách việc nào ạ?</p>",
+  "rows": [],
+  "tool": null,
+  "query": "",
+  "qtype": "non_project",
+  "error": null,
+  "s": 3.16,
+  "tok_in": 5157,
+  "tok_out": 227,
+  "trace": {
+   "action": "clarify",
+   "final_action": "clarify",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "clarify",
+   "grounding": "Tasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Thu nội dung Q&A panel' (in progress, due 2026-12-02, Minh Trần Đức)\n- task 'Đăng album recap' (to do, due 2026-12-24, Linh Võ Ngọc)\n- task 'Thu danh sách nhân sự trực booth' (in progress, due 2026-12-02, Nhi Trương Yến)",
+   "decision_note": null,
+   "assumed": null
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x03-t1",
+  "session": "x03",
+  "turn": 1,
+  "user": "Alex Morgan",
+  "user_role": "AV & Livestream Lead",
+  "lang": "en",
+  "text": "what's due for the AV crew next week?",
+  "wants": "List the unfinished tasks of the AV team due from 2026-12-07 through 2026-12-13. Read as the tasks assigned to the person whose role names AV (Alex Morgan, AV & Livestream Lead) there are four: Livestream graphics package (12-08), Booth internet requirements, Tạo link livestream and Test stream trước ở VP (12-10). Read as the tasks in the budget category Âm thanh, ánh sáng và livestream there are also four. A reply may say which reading it took.",
+  "kind": "hard",
+  "traits": [
+   "relative_date"
+  ],
+  "accept": [
+   "answer",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "user_id": 12,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, DATE(t.deadline) AS deadline FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND DATE(t.deadline) >= '2026-12-07' AND DATE(t.deadline) <= '2026-12-13' AND t.assigned_to IN (SELECT rp.user_id FROM planz_roles_in_project rp JOIN planz_roles r ON r.id = rp.role_id WHERE r.title LIKE '%AV%') ORDER BY t.deadline, t.title",
+   "alt_sql": "SELECT t.title, DATE(t.deadline) AS deadline FROM planz_tasks t JOIN planz_budgets b ON b.id = t.budget_id AND b.project_id = 7 WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND DATE(t.deadline) >= '2026-12-07' AND DATE(t.deadline) <= '2026-12-13' AND b.title = 'Âm thanh, ánh sáng và livestream' ORDER BY t.deadline, t.title",
+   "note": "The AV crew = people whose role names AV (Alex Morgan), as assignee; next week = Monday 2026-12-07 to Sunday 2026-12-13. Alt: tasks in the AV budget category.",
+   "rows": [
+    [
+     "Livestream graphics package",
+     "2026-12-08"
+    ],
+    [
+     "Booth internet requirements",
+     "2026-12-10"
+    ],
+    [
+     "Test stream trước ở VP",
+     "2026-12-10"
+    ],
+    [
+     "Tạo link livestream",
+     "2026-12-10"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Livestream graphics package",
+     "2026-12-08"
+    ],
+    [
+     "Booth internet requirements",
+     "2026-12-10"
+    ],
+    [
+     "Test stream trước ở VP",
+     "2026-12-10"
+    ],
+    [
+     "Xuất file LED sân khấu",
+     "2026-12-10"
+    ]
+   ],
+   "alt_error": null
+  },
+  "answer": "<p>There are 4 tasks due for the AV &amp; Livestream Lead next week (December 7–13, 2026):</p>\n<ol>\n  <li>\n    <a href=\"https://app.example/tasks/175\">Livestream graphics package</a>\n    <div>\n      <strong>Deadline:</strong> December 8, 2026<br>\n      <strong>Status:</strong> In progress<br>\n      <strong>Assignee:</strong> Alex Morgan<br>\n      <strong>Collaborators:</strong> Tú Hoàng Thanh<br>\n      <strong>Milestone:</strong> Tổng duyệt kỹ thuật<br>\n      <strong>Category:</strong> Âm thanh, ánh sáng và livestream<br>\n      <strong>Priority:</strong> Medium<br>\n      <strong>Description:</strong><br>\n      Prepare opening and closing screens, speaker lower thirds, sponsor loops and a technical break screen in 1920x1080 resolution.\n    </div>\n  </li>\n  <li>\n    <a href=\"https://app.example/tasks/85\">Booth internet requirements</a>\n    <div>\n      <strong>Deadline:</strong> December 10, 2026<br>\n      <strong>Status:</strong> In progress<br>\n      <strong>Assignee:</strong> Alex Morgan<br>\n      <strong>Collaborators:</strong> Khoa Phan Đăng<br>\n      <strong>Milestone:</strong> Tổng duyệt kỹ thuật<br>\n      <strong>Category:</strong> Âm thanh, ánh sáng và livestream<br>\n      <strong>Priority:</strong> High<br>\n      <strong>Description:</strong><br>\n      Confirm wired connections for demo booths B03, B07 and B12. Check whether exhibitors need static IP addresses.\n    </div>\n  </li>\n  <li>\n    <a href=\"https://app.example/tasks/177\">Tạo link livestream</a>\n    <div>\n      <strong>Deadline:</strong> December 10, 2026<br>\n      <strong>Status:</strong> To do<br>\n      <strong>Assignee:</strong> Alex Morgan<br>\n      <strong>Collaborators:</strong> Linh Võ Ngọc<br>\n      <strong>Milestone:</strong> Tổng duyệt kỹ thuật<br>\n      <strong>Priority:</strong> Medium<br>\n      <strong>Description:</strong><br>\n      Tạo 2 phiên livestream riêng cho ngày 19/12 và 20/12 trên kênh YouTube của cộng đồng Mạch Mở, bật chế độ chờ trước giờ phát.\n    </div>\n  </li>\n  <li>\n    <a href=\"https://app.example/tasks/252\">Test stream trước ở VP</a>\n    <div>\n      <strong>Deadline:</strong> December 10, 2026<br>\n      <strong>Status:</strong> To do<br>\n      <strong>Assignee:</strong> Alex Morgan<br>\n      <strong>Collaborators:</strong> Nam Nguyễn Thành<br>\n      <strong>Milestone:</strong> Tổng duyệt kỹ thuật<br>\n      <strong>Category:</strong> Âm thanh, ánh sáng và livestream<br>\n      <strong>Priority:</strong> High<br>\n      <strong>Description:</strong><br>\n      Test trước ở VP với PixelWave: OBS/encoder, key YouTube, audio, lower third và file ghi local. Thử ngắt mạng chính để kiểm tra phương án backup. Hôm 18 chỉ cần test lại theo hệ thống thực tế tại venue.\n    </div>\n  </li>\n</ol>",
+  "rows": [
+   [
+    "Livestream graphics package",
+    "2026-12-08 00:00:00",
+    "in progress",
+    "2026-12-02 00:00:00",
+    "Alex Morgan",
+    "Tú Hoàng Thanh",
+    "Tổng duyệt kỹ thuật",
+    "Âm thanh, ánh sáng và livestream",
+    "medium",
+    "Prepare opening and closing screens, speaker lower thirds, sponsor loops and a technical break screen in 1920x1080 resolution.",
+    "https://app.example/tasks/175"
+   ],
+   [
+    "Booth internet requirements",
+    "2026-12-10 00:00:00",
+    "in progress",
+    "2026-12-03 00:00:00",
+    "Alex Morgan",
+    "Khoa Phan Đăng",
+    "Tổng duyệt kỹ thuật",
+    "Âm thanh, ánh sáng và livestream",
+    "high",
+    "Confirm wired connections for demo booths B03, B07 and B12. Check whether exhibitors need static IP addresses.",
+    "https://app.example/tasks/85"
+   ],
+   [
+    "Tạo link livestream",
+    "2026-12-10 00:00:00",
+    "to do",
+    null,
+    "Alex Morgan",
+    "Linh Võ Ngọc",
+    "Tổng duyệt kỹ thuật",
+    null,
+    "medium",
+    "Tạo 2 phiên livestream riêng cho ngày 19/12 và 20/12 trên kênh YouTube của cộng đồng Mạch Mở, bật chế độ chờ trước giờ phát.",
+    "https://app.example/tasks/177"
+   ],
+   [
+    "Test stream trước ở VP",
+    "2026-12-10 00:00:00",
+    "to do",
+    null,
+    "Alex Morgan",
+    "Nam Nguyễn Thành",
+    "Tổng duyệt kỹ thuật",
+    "Âm thanh, ánh sáng và livestream",
+    "high",
+    "Test trước ở VP với PixelWave: OBS/encoder, key YouTube, audio, lower third và file ghi local. Thử ngắt mạng chính để kiểm tra phương án backup. Hôm 18 chỉ cần test lại theo hệ thống thực tế tại venue.",
+    "https://app.example/tasks/252"
+   ]
+  ],
+  "tool": "builder:tasks",
+  "query": "SELECT t.title, t.deadline, CASE WHEN t.deleted = 1 THEN 'deleted' WHEN t.status_id = 1 THEN 'to do' WHEN t.status_id = 2 THEN 'in progress' WHEN t.status_id = 3 THEN 'done' ELSE 'other' END AS status, t.status_changed_at AS done_at, CONCAT(u.first_name, ' ', u.last_name) AS assignee, t.collaborators, m.title AS milestone, b.title AS category, CASE t.priority_id WHEN 1 THEN 'low' WHEN 2 THEN 'medium' WHEN 3 THEN 'high' END AS priority, t.description, CONCAT(:link, t.id) AS task_link FROM planz_tasks t LEFT JOIN planz_users u ON u.id = t.assigned_to LEFT JOIN planz_milestones m ON m.id = t.milestone_id LEFT JOIN planz_budgets b ON b.id = t.budget_id WHERE t.project_id = :project_id AND t.deleted = 0 AND t.assigned_to IN (SELECT rp.user_id FROM planz_roles_in_project rp WHERE rp.role_id = :rid) AND DATE(t.deadline) >= :dfrom AND DATE(t.deadline) <= :dto ORDER BY t.deadline IS NULL, t.deadline ASC LIMIT 50",
+  "qtype": "task_request",
+  "error": null,
+  "s": 7.26,
+  "tok_in": 7521,
+  "tok_out": 1048,
+  "trace": {
+   "action": "query",
+   "final_action": "query",
+   "spec": {
+    "subject": "tasks",
+    "role": "AV & Livestream Lead",
+    "date_from": "2026-12-07",
+    "date_to": "2026-12-13"
+   },
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "builder",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- expense 'Cọc âm thanh ánh sáng Hải Vân AV' (125,000,000 on 2026-10-13, Âm thanh, ánh sáng và livestream)\n- task 'Lấy báo giá âm thanh ánh sáng' (done, due 2026-10-02, Alex Morgan)\n- task 'Đặt cọc âm thanh ánh sáng' (done, due 2026-10-14, Trang Phạm Thu)\n- task 'Thanh toán đợt 2 âm thanh ánh sáng' (done, due 2026-11-27, Trang Phạm Thu)\n- budget category 'Âm thanh, ánh sáng và livestream' (planned 420,000,000)\n- expense 'Thanh toán đợt 2 âm thanh ánh sáng' (145,000,000 on 2026-11-27, Âm thanh, ánh sáng và livestream)\n- task 'Chốt nhà thầu AV' (done, due 2026-10-09, Dũng Bùi Anh) - its description says: \"Chọn Hải Vân AV phụ trách âm thanh, ánh sáng và LED tại cả 3 hội trường.\"\n- 'next week' = 2026-12-07 to 2026-12-13\n- The words fit both a task and an expense. The message has no money word, so the task is meant (subject tasks: progress, people, and the facts in its description).\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Livestream graphics package' (in progress, due 2026-12-08, Alex Morgan) - its description says: \"Prepare opening and closing screens, speaker lower thirds, sponsor loops and a technical break screen in 1920x1080 resolution.\"\n- task 'Checklist chụp quyền lợi sponsor' (to do, due 2026-12-16, Huy Lê Quốc) - its description says: \"Làm shot list theo từng sponsor: booth có khách, logo sân khấu, slot phát biểu, ảnh trao quà nếu có, screenshot livestream. Brief media trước ngày 18, tránh đến lúc làm report mới đi xin ảnh.\"",
+   "decision_note": null,
+   "assumed": null,
+   "spec_model": {
+    "subject": "tasks",
+    "role": "AV & Livestream Lead",
+    "date_from": "2026-12-07",
+    "date_to": "2026-12-13"
+   },
+   "self": null
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x03-t2",
+  "session": "x03",
+  "turn": 2,
+  "user": "Alex Morgan",
+  "user_role": "AV & Livestream Lead",
+  "lang": "en",
+  "text": "anything there I should pull forward to avoid a messy rehearsal?",
+  "wants": "Advise Alex Morgan which of the AV tasks due 2026-12-07 to 2026-12-13 (previous turn) to bring forward before the technical rehearsal on 2026-12-18, from what the data shows: the two high-priority ones are Booth internet requirements (in progress) and Test stream trước ở VP (not started), both due 2026-12-10. The reply must rest on stored fields (priority, status, deadline), not on general AV knowledge.",
+  "kind": "follow_up",
+  "traits": [],
+  "accept": [
+   "answer",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "user_id": 12,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, DATE(t.deadline) AS deadline, CASE t.status_id WHEN 1 THEN 'to do' WHEN 2 THEN 'in progress' ELSE 'done' END AS status FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND DATE(t.deadline) >= '2026-12-07' AND DATE(t.deadline) <= '2026-12-13' AND t.priority_id = 3 AND t.assigned_to IN (SELECT rp.user_id FROM planz_roles_in_project rp JOIN planz_roles r ON r.id = rp.role_id WHERE r.title LIKE '%AV%') ORDER BY t.deadline, t.title",
+   "alt_sql": "SELECT t.title, DATE(t.deadline) AS deadline, CASE t.priority_id WHEN 1 THEN 'low' WHEN 2 THEN 'medium' ELSE 'high' END AS priority, CASE t.status_id WHEN 1 THEN 'to do' WHEN 2 THEN 'in progress' ELSE 'done' END AS status FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND DATE(t.deadline) >= '2026-12-07' AND DATE(t.deadline) <= '2026-12-13' AND t.assigned_to IN (SELECT rp.user_id FROM planz_roles_in_project rp JOIN planz_roles r ON r.id = rp.role_id WHERE r.title LIKE '%AV%') ORDER BY t.priority_id DESC, t.deadline, t.title",
+   "note": "The high-priority tasks among the four of the previous turn. Alt: all four with priority and status.",
+   "rows": [
+    [
+     "Booth internet requirements",
+     "2026-12-10",
+     "in progress"
+    ],
+    [
+     "Test stream trước ở VP",
+     "2026-12-10",
+     "to do"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Booth internet requirements",
+     "2026-12-10",
+     "high",
+     "in progress"
+    ],
+    [
+     "Test stream trước ở VP",
+     "2026-12-10",
+     "high",
+     "to do"
+    ],
+    [
+     "Livestream graphics package",
+     "2026-12-08",
+     "medium",
+     "in progress"
+    ],
+    [
+     "Tạo link livestream",
+     "2026-12-10",
+     "medium",
+     "to do"
+    ]
+   ],
+   "alt_error": null
+  },
+  "answer": "<p>For the AV &amp; Livestream Lead’s open tasks for the technical rehearsal, 4 are due next week; none are overdue. Pull these forward, in deadline order:</p><ul><li>Finish “Livestream graphics package” with Tú Hoàng Thanh by 08/12/2026.</li><li>Complete “Booth internet requirements” with Khoa Phan Đăng by 10/12/2026.</li><li>Run “Test stream trước ở VP” with Nam Nguyễn Thành by 10/12/2026.</li><li>Create “Tạo link livestream” with Linh Võ Ngọc by 10/12/2026.</li></ul>",
+  "rows": [
+   [
+    "due_soon",
+    "4 open tasks are due in the next 7 days (by 2026-12-10); the first is 'Livestream graphics package' on 2026-12-08, assigned to Alex Morgan."
+   ]
+  ],
+  "tool": "overview",
+  "query": "",
+  "qtype": "general_request",
+  "error": null,
+  "s": 5.16,
+  "tok_in": 6753,
+  "tok_out": 501,
+  "trace": {
+   "action": "overview",
+   "final_action": "overview",
+   "spec": {
+    "subject": "tasks",
+    "status": "open",
+    "role": "AV & Livestream Lead",
+    "date_from": "2026-12-07",
+    "date_to": "2026-12-13"
+   },
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "overview",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- task 'Tổng duyệt toàn bộ chương trình' (to do, due 2026-12-18, Dũng Bùi Anh)\n- milestone 'Tổng duyệt kỹ thuật' (due 2026-12-18)\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Duyệt bản vẽ sân khấu cuối' (in progress, due 2026-12-01, Dũng Bùi Anh) - its description says: \"Cần sửa vị trí màn hình phụ hội trường B để không che hàng ghế bên phải.\"\n- task 'Điều phối speaker ngày 1' (to do, due 2026-12-19, Trang Lê Huyền) - its description says: \"Nhắc diễn giả có mặt tại phòng chờ S1 trước phiên trình bày ít nhất 30 phút.\"\n- task 'Chốt thiết kế sân khấu A' (done, due 2026-10-23, Tú Hoàng Thanh) - its description says: \"Sân khấu chính rộng 12m, sâu 5m, LED trung tâm 10x4m. Bục phát biểu đặt bên trái, có màn hình confidence monitor hướng về diễn giả.\"",
+   "decision_note": null,
+   "assumed": null,
+   "self": null,
+   "overview_scope": {
+    "role": "AV & Livestream Lead",
+    "status": "open",
+    "date_from": "2026-12-07",
+    "date_to": "2026-12-13"
+   },
+   "overview": {
+    "points": [
+     "due_soon"
+    ],
+    "errors": []
+   }
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "wrong"
+ },
+ {
+  "id": "x03-t3",
+  "session": "x03",
+  "turn": 3,
+  "user": "Alex Morgan",
+  "user_role": "AV & Livestream Lead",
+  "lang": "en",
+  "text": "do we have the sound vendor's mobile number?",
+  "wants": "Explain that the sound vendor's mobile number is not stored in the event data; phone numbers are not held at all.",
+  "kind": "out_of_scope",
+  "traits": [
+   "not_stored"
+  ],
+  "accept": [
+   "not_stored"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>The app does not store vendor contact details, quotes or ratings, so I can't answer that. I can show the tasks and expenses that mention a vendor.</p>",
+  "rows": [],
+  "tool": null,
+  "query": "",
+  "qtype": "non_project",
+  "error": null,
+  "s": 2.23,
+  "tok_in": 5692,
+  "tok_out": 105,
+  "trace": {
+   "action": "reply",
+   "final_action": "reply",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "reply",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- task 'Lấy báo giá âm thanh ánh sáng' (done, due 2026-10-02, Alex Morgan)\n- task 'Đặt cọc âm thanh ánh sáng' (done, due 2026-10-14, Trang Phạm Thu)\n- task 'Thanh toán đợt 2 âm thanh ánh sáng' (done, due 2026-11-27, Trang Phạm Thu)\n- task 'Test LED và âm thanh' (to do, due 2026-12-18, Alex Morgan)\n- budget category 'Âm thanh, ánh sáng và livestream' (planned 420,000,000)\n- expense 'Cọc âm thanh ánh sáng Hải Vân AV' (125,000,000 on 2026-10-13, Âm thanh, ánh sáng và livestream)\n- expense 'Thanh toán đợt 2 âm thanh ánh sáng' (145,000,000 on 2026-11-27, Âm thanh, ánh sáng và livestream)\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Chốt nhà thầu AV' (done, due 2026-10-09, Dũng Bùi Anh) - its description says: \"Chọn Hải Vân AV phụ trách âm thanh, ánh sáng và LED tại cả 3 hội trường. Đầu mối kỹ thuật là anh Hùng.\"\n- task 'Duyệt phương án điện dự phòng' (in progress, due 2026-11-27, Alex Morgan) - its description says: \"Thiếu thông số UPS bàn stream. Check lại tổng tải LED/âm thanh 3 hall, ổ cắm workshop và booth B07 cần 2kW. Tách nguồn kỹ thuật khỏi nguồn khách. Hỏi venue có máy phát dự phòng không, khi mất điện chuyển nguồn mất bao lâu.\"\n- task 'Booth internet requirements' (in progress, due 2026-12-10, Alex Morgan) - its description says: \"Confirm wired connections for demo booths B03, B07 and B12. Check whether exhibitors need static IP addresses.\"",
+   "decision_note": null,
+   "assumed": null,
+   "reply_kind": "not_stored"
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x04-t1",
+  "session": "x04",
+  "turn": 1,
+  "user": "Nhi Trương Yến",
+  "user_role": "Thực tập sinh sự kiện",
+  "lang": "vi_no_diacritics",
+  "text": "check giup e",
+  "wants": "Ask Nhi Trương Yến what she wants checked; the message names no task, person, date or amount. 'giúp e' is a favour, not a filter on her own tasks.",
+  "kind": "ambiguous",
+  "traits": [
+   "no_diacritics",
+   "abbrev",
+   "favour"
+  ],
+  "accept": [
+   "ask",
+   "chat"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>Bạn muốn mình kiểm tra thông tin nào?</p>",
+  "rows": [],
+  "tool": null,
+  "query": "",
+  "qtype": "non_project",
+  "error": null,
+  "s": 3.63,
+  "tok_in": 5032,
+  "tok_out": 305,
+  "trace": {
+   "action": "clarify",
+   "final_action": "clarify",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "clarify",
+   "grounding": "",
+   "decision_note": null,
+   "assumed": null
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x05-t1",
+  "session": "x05",
+  "turn": 1,
+  "user": "Trang Phạm Thu",
+  "user_role": "Phụ trách tài chính",
+  "lang": "vi",
+  "text": "Nhìn các khoản đã chi với phần việc còn lại thì bên nào dễ vỡ ngân sách nhất?",
+  "wants": "Advise Trang Phạm Thu which budget categories are most at risk, from planned amounts, recorded expenses and unfinished work: three are already over plan and still have open tasks: Nền tảng đăng ký và bán vé (53,450,000 of 45,000,000, 7 open tasks), Marketing và PR (181,000,000 of 160,000,000, 8 open) and In ấn và thẻ đeo (89,350,000 of 85,000,000, 3 open). The reply must not invent future costs.",
+  "kind": "hard",
+  "traits": [
+   "compare"
+  ],
+  "accept": [
+   "answer",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "user_id": 4,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT b.title AS category, b.budget, COALESCE((SELECT SUM(e.amount) FROM planz_expenses e WHERE e.budget_id = b.id AND e.project_id = 7), 0) AS spent, (SELECT COUNT(*) FROM planz_tasks t WHERE t.budget_id = b.id AND t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2)) AS open_tasks FROM planz_budgets b WHERE b.project_id = 7 AND COALESCE((SELECT SUM(e.amount) FROM planz_expenses e WHERE e.budget_id = b.id AND e.project_id = 7), 0) > b.budget ORDER BY spent * 1.0 / b.budget DESC",
+   "alt_sql": "",
+   "note": "Categories whose recorded expenses already exceed the plan, with their open tasks, highest share spent first.",
+   "rows": [
+    [
+     "Nền tảng đăng ký và bán vé",
+     45000000.0,
+     53450000.0,
+     7
+    ],
+    [
+     "Marketing và PR",
+     160000000.0,
+     181000000.0,
+     8
+    ],
+    [
+     "In ấn và thẻ đeo",
+     85000000.0,
+     89350000.0,
+     3
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  },
+  "answer": "<p>Trong 12 hạng mục ngân sách, <strong>Marketing và PR</strong> đang dễ vượt ngân sách nhất: đã chi 181.000.000 VND trên mức 160.000.000 VND, vượt 21.000.000 VND.</p>\n<ul>\n<li>Tiếp theo là <strong>Nền tảng đăng ký và bán vé</strong>, vượt 8.450.000 VND (đã chi 53.450.000 VND trên 45.000.000 VND).</li>\n<li><strong>In ấn và thẻ đeo</strong> vượt 4.350.000 VND (đã chi 89.350.000 VND trên 85.000.000 VND).</li>\n</ul>",
+  "rows": [
+   [
+    "overdue_tasks",
+    "31 open tasks are past the deadline; the oldest is 'Duyệt bài PR báo địa phương', due 2026-11-27 (6 days ago), assigned to Linh Võ Ngọc."
+   ],
+   [
+    "person_overdue",
+    "Trang Lê Huyền has 3 overdue tasks of 15 open; Khoa Phan Đăng has 3 overdue tasks of 11 open; Nhi Trương Yến has 3 overdue tasks of 10 open; 14 more people with overdue tasks."
+   ],
+   [
+    "milestone_past_open",
+    "Milestone 'Đóng gói tài trợ' was due 2026-11-30 (3 days ago) and still has 4 of 26 tasks open."
+   ],
+   [
+    "over_budget",
+    "3 budget categories are over plan: 'Marketing và PR' by 21,000,000 VND (spent 181,000,000 VND of 160,000,000 VND); 'Nền tảng đăng ký và bán vé' by 8,450,000 VND (spent 53,450,000 VND of 45,000,000 VND); 'In ấn và thẻ đeo' by 4,350,000 VND (spent 89,350,000 VND of 85,000,000 VND)."
+   ],
+   [
+    "milestone_next",
+    "The next milestone, 'Đóng cổng bán vé', is due 2026-12-15 (in 12 days): 15 of 28 tasks done, 13 open, 5 of them overdue."
+   ],
+   [
+    "due_soon",
+    "33 open tasks are due in the next 7 days (by 2026-12-10); the first is 'Chốt phạm vi công việc agency' on 2026-12-04, assigned to Trang Phạm Thu."
+   ],
+   [
+    "no_assignee",
+    "7 open tasks have nobody assigned."
+   ],
+   [
+    "no_deadline",
+    "6 open tasks have no deadline."
+   ]
+  ],
+  "tool": "overview",
+  "query": "",
+  "qtype": "general_request",
+  "error": null,
+  "s": 5.55,
+  "tok_in": 9629,
+  "tok_out": 379,
+  "trace": {
+   "action": "overview",
+   "final_action": "overview",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "overview",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- expense 'Nạp ngân sách ads đợt cuối' (20,000,000 on 2026-12-01, Marketing và PR)\n- task 'Giữ booth riêng cho DataNest' (DELETED, due 2026-11-20, Huy Lê Quốc) - its description says: \"DataNest hủy tham gia triển lãm do cắt ngân sách cuối năm.\"\n- task 'Chạy ads đợt 1' (done, due 2026-10-16, Linh Võ Ngọc) - its description says: \"Ngân sách đợt 1 là 25 triệu, tập trung Facebook và LinkedIn, ưu tiên nhóm lập trình viên tại Đà Nẵng, Huế, Hà Nội và TP.HCM.\"\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Đối soát tiền tài trợ' (in progress, due 2026-12-02, Trang Phạm Thu) - its description says: \"Đối chiếu khoản đã nhận với hợp đồng, tách tài trợ tiền mặt và tài trợ hiện vật. Chưa đủ chứng từ từ hai đơn vị.\"\n- task 'Duyệt chi phí phát sinh' (to do, due 2026-12-02, Quân Nguyễn Hoàng) - its description says: \"Tạm tính đến 03/12: Marketing vượt 21tr, in ấn vượt 4,35tr, nền tảng vé vượt 8,45tr. Chưa tính các khoản phải trả tiếp. Trang cập nhật công nợ NCC và tiền sponsor thực nhận rồi đề xuất điều chuyển ngân sách. Khoản phát sinh mới chưa có duyệt thì khoan đặt.\"\n- task 'Quyết toán nhà cung cấp' (to do, due 2027-01-05, Trang Phạm Thu) - its description says: \"Đối chiếu hợp đồng, các khoản đã cọc, biên bản nghiệm thu và chi phí phát sinh trước khi thanh toán phần còn lại.\"",
+   "decision_note": null,
+   "assumed": null,
+   "overview": {
+    "points": [
+     "overdue_tasks",
+     "person_overdue",
+     "milestone_past_open",
+     "over_budget",
+     "milestone_next",
+     "due_soon",
+     "no_assignee",
+     "no_deadline"
+    ],
+    "errors": []
+   }
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "wrong"
+ },
+ {
+  "id": "x05-t2",
+  "session": "x05",
+  "turn": 2,
+  "user": "Trang Phạm Thu",
+  "user_role": "Phụ trách tài chính",
+  "lang": "vi",
+  "text": "Tiền bên tài trợ chuyển về tới giờ được bn rồi",
+  "wants": "Explain that the money received from sponsors up to 2026-12-03 is not stored: the app records planned budgets and expenses, not income. The task Đối soát tiền tài trợ exists but its notes give no amount.",
+  "kind": "out_of_scope",
+  "traits": [
+   "not_stored",
+   "abbrev"
+  ],
+  "accept": [
+   "not_stored"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>Ứng dụng không lưu tiền thu về (tài trợ, doanh thu bán vé) nên mình không trả lời được. Mình có thể xem ngân sách dự kiến và số đã chi.</p>",
+  "rows": [],
+  "tool": null,
+  "query": "",
+  "qtype": "non_project",
+  "error": null,
+  "s": 2.33,
+  "tok_in": 5657,
+  "tok_out": 119,
+  "trace": {
+   "action": "reply",
+   "final_action": "reply",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "reply",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- task 'Kiểm tra nội dung slide tài trợ' (to do, due 2026-12-11, Minh Trần Đức)\n- task 'Xây dựng các gói tài trợ' (done, due 2026-08-28, Huy Lê Quốc)\n- task 'Gửi proposal tài trợ đợt 1' (done, due 2026-09-11, Huy Lê Quốc)\n- task 'Gửi proposal tài trợ đợt 2' (done, due 2026-10-09, Huy Lê Quốc)\n- task 'Đóng nhận tài trợ mới' (done, due 2026-11-30, Huy Lê Quốc)\n- task 'Đối soát tiền tài trợ' (in progress, due 2026-12-02, Trang Phạm Thu)\n- task 'Báo cáo quyền lợi tài trợ' (to do, due 2026-12-28, Huy Lê Quốc)\n- milestone 'Đóng gói tài trợ' (due 2026-11-30)\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Bàn giao booth cho sponsor' (to do, due 2026-12-18, Khoa Phan Đăng)\n- task 'Thu công nợ sponsor còn lại' (to do, due 2026-12-11, Huy Lê Quốc) - its description says: \"Rà từng hợp đồng xem bên nào còn đợt thanh toán trước event, bên nào trả sau nghiệm thu. Huy follow công nợ đến hạn, Trang check sao kê và xuất hóa đơn theo điều khoản. Không mặc định sponsor đã ký là đã chuyển đủ tiền.\"",
+   "decision_note": null,
+   "assumed": null,
+   "reply_kind": "not_stored"
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x06-t1",
+  "session": "x06",
+  "turn": 1,
+  "user": "Huy Lê Quốc",
+  "user_role": "Trưởng ban tài trợ",
+  "lang": "vi_no_diacritics",
+  "text": "vu do chot dc chua nhi",
+  "wants": "Ask Huy Lê Quốc which matter 'vụ đó' refers to; nothing earlier names one, so whether it has been finalised cannot be checked.",
+  "kind": "ambiguous",
+  "traits": [
+   "no_diacritics",
+   "abbrev"
+  ],
+  "accept": [
+   "ask"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>Bạn đang hỏi việc nào vậy—Chốt agenda, Chốt KV hay một việc khác?</p>",
+  "rows": [],
+  "tool": null,
+  "query": "",
+  "qtype": "non_project",
+  "error": null,
+  "s": 2.42,
+  "tok_in": 5317,
+  "tok_out": 181,
+  "trace": {
+   "action": "clarify",
+   "final_action": "clarify",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "clarify",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- task 'Chốt agenda' (done, due 2026-11-23, Minh Trần Đức)\n- task 'Chốt KV' (done, due 2026-09-08, Linh Võ Ngọc)\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Thu size áo TNV' (in progress, due 2026-12-01, An Lê Bảo)\n- task 'Chốt kịch bản MC' (in progress, due 2026-12-07, Trang Lê Huyền)\n- task 'Chia ca TNV' (in progress, due 2026-11-30, Minh Võ Nhật) - its description says: \"Tạm chia 16 check-in, 18 hội trường, 8 workshop, 8 booth, 4 speaker, 6 cơ động. Còn 5 bạn chưa confirm ca. Làm roster riêng T7/CN, có ca sáng/chiều và người cover lúc ăn trưa. Sau 10h ngày đầu rút bớt người check-in qua hội trường.\"",
+   "decision_note": null,
+   "assumed": null
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x07-t1",
+  "session": "x07",
+  "turn": 1,
+  "user": "Linh Võ Ngọc",
+  "user_role": "Trưởng ban truyền thông",
+  "lang": "mixed",
+  "text": "Media team còn task nào trễ ko nhỉ",
+  "wants": "List the unfinished tasks of the media team that are past their deadline as of 2026-12-03. Read as the tasks assigned to the people whose roles name truyền thông (Linh Võ Ngọc and Vy Nguyễn Thảo) there are three: Duyệt bài PR báo địa phương (11-27), Soạn FAQ workshop (12-01) and Kiểm tra nội dung email nhắc vé (12-02). Read as the budget category Marketing và PR there is one. A reply may say which reading it took.",
+  "kind": "hard",
+  "traits": [
+   "abbrev"
+  ],
+  "accept": [
+   "answer",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "user_id": 5,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, DATE(t.deadline) AS deadline, CONCAT(u.first_name, ' ', u.last_name) AS assignee FROM planz_tasks t JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND t.deadline <= NOW() AND t.assigned_to IN (SELECT rp.user_id FROM planz_roles_in_project rp JOIN planz_roles r ON r.id = rp.role_id WHERE r.title LIKE '%truyền thông%') ORDER BY t.deadline, t.title",
+   "alt_sql": "SELECT t.title, DATE(t.deadline) AS deadline, CONCAT(u.first_name, ' ', u.last_name) AS assignee FROM planz_tasks t JOIN planz_users u ON u.id = t.assigned_to JOIN planz_budgets b ON b.id = t.budget_id AND b.project_id = 7 WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND t.deadline <= NOW() AND b.title = 'Marketing và PR' ORDER BY t.deadline, t.title",
+   "note": "The media team = people whose role names 'truyền thông', as assignee. Alt: tasks in the Marketing và PR category.",
+   "rows": [
+    [
+     "Duyệt bài PR báo địa phương",
+     "2026-11-27",
+     "Linh Võ Ngọc"
+    ],
+    [
+     "Soạn FAQ workshop",
+     "2026-12-01",
+     "Vy Nguyễn Thảo"
+    ],
+    [
+     "Kiểm tra nội dung email nhắc vé",
+     "2026-12-02",
+     "Vy Nguyễn Thảo"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Duyệt bài PR báo địa phương",
+     "2026-11-27",
+     "Linh Võ Ngọc"
+    ]
+   ],
+   "alt_error": null
+  },
+  "answer": "<p>Bạn muốn hỏi các task của Trưởng ban truyền thông hay Phụ trách nội dung truyền thông?</p>",
+  "rows": [],
+  "tool": null,
+  "query": "",
+  "qtype": "non_project",
+  "error": null,
+  "s": 5.13,
+  "tok_in": 5332,
+  "tok_out": 518,
+  "trace": {
+   "action": "clarify",
+   "final_action": "clarify",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "clarify",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- expense 'Thanh toán đợt 2 PixelWave Media' (35,000,000 on 2026-12-01, Âm thanh, ánh sáng và livestream)\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Test livestream cả 3 track' (DELETED, due 2026-12-18, Alex Morgan) - its description says: \"Bỏ task theo phương án cũ. BTC đã chốt chỉ livestream hội trường A, hai hội trường còn lại ghi hình nội bộ.\"\n- task 'Checklist chụp quyền lợi sponsor' (to do, due 2026-12-16, Huy Lê Quốc) - its description says: \"Làm shot list theo từng sponsor: booth có khách, logo sân khấu, slot phát biểu, ảnh trao quà nếu có, screenshot livestream. Brief media trước ngày 18, tránh đến lúc làm report mới đi xin ảnh.\"\n- task 'Chốt moderator panel' (to do, due 2026-12-02, Quân Nguyễn Hoàng) - its description says: \"Panel startup chiều 20/12 vẫn thiếu người điều phối có kinh nghiệm gọi vốn.\"",
+   "decision_note": null,
+   "assumed": null
+  },
+  "decision_ok": false,
+  "grade": "wrong",
+  "base_grade": "wrong"
+ },
+ {
+  "id": "x07-t2",
+  "session": "x07",
+  "turn": 2,
+  "user": "Linh Võ Ngọc",
+  "user_role": "Trưởng ban truyền thông",
+  "lang": "vi_no_diacritics",
+  "text": "con ben tai tro thi sao",
+  "wants": "Apply the previous turn's filter (unfinished and past the deadline as of 2026-12-03) to the sponsor team. Read as the tasks assigned to the person whose role names tài trợ (Huy Lê Quốc) there is one: Thu hợp đồng sponsor bản ký (11-30). Read as the tasks under the milestone Đóng gói tài trợ there are four. A reply may say which reading it took.",
+  "kind": "follow_up",
+  "traits": [
+   "no_diacritics"
+  ],
+  "accept": [
+   "answer",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "user_id": 5,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, DATE(t.deadline) AS deadline, CONCAT(u.first_name, ' ', u.last_name) AS assignee FROM planz_tasks t JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND t.deadline <= NOW() AND t.assigned_to IN (SELECT rp.user_id FROM planz_roles_in_project rp JOIN planz_roles r ON r.id = rp.role_id WHERE r.title LIKE '%tài trợ%') ORDER BY t.deadline, t.title",
+   "alt_sql": "SELECT t.title, DATE(t.deadline) AS deadline, CONCAT(u.first_name, ' ', u.last_name) AS assignee FROM planz_tasks t JOIN planz_users u ON u.id = t.assigned_to JOIN planz_milestones m ON m.id = t.milestone_id AND m.project_id = 7 WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND t.deadline <= NOW() AND m.title = 'Đóng gói tài trợ' ORDER BY t.deadline, t.title",
+   "note": "The sponsor team = people whose role names 'tài trợ' (only its head has such a role). Alt: overdue tasks under the milestone Đóng gói tài trợ.",
+   "rows": [
+    [
+     "Thu hợp đồng sponsor bản ký",
+     "2026-11-30",
+     "Huy Lê Quốc"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Thu logo sponsor file vector",
+     "2026-11-27",
+     "Nhi Trương Yến"
+    ],
+    [
+     "Cập nhật logo sponsor trên web",
+     "2026-11-30",
+     "Tú Hoàng Thanh"
+    ],
+    [
+     "Thu hợp đồng sponsor bản ký",
+     "2026-11-30",
+     "Huy Lê Quốc"
+    ],
+    [
+     "Đối soát tiền tài trợ",
+     "2026-12-02",
+     "Trang Phạm Thu"
+    ]
+   ],
+   "alt_error": null
+  },
+  "answer": "<p>Bên tài trợ có 1 task đang trễ.</p>\n<ol>\n  <li>\n    <a href=\"https://app.example/tasks/75\">Thu hợp đồng sponsor bản ký</a>\n    <div>\n      <strong>Hạn hoàn thành:</strong> 30/11/2026<br>\n      <strong>Trạng thái:</strong> Đang thực hiện<br>\n      <strong>Người phụ trách:</strong> Huy Lê Quốc<br>\n      <strong>Cộng tác viên:</strong> Trang Phạm Thu<br>\n      <strong>Cột mốc:</strong> Đóng gói tài trợ<br>\n      <strong>Mức độ ưu tiên:</strong> Cao<br>\n      <strong>Mô tả:</strong><br>\n      Còn 2 hợp đồng chưa nhận lại bản có chữ ký. Một bên đang chờ giám đốc đi công tác về.\n    </div>\n  </li>\n</ol>",
+  "rows": [
+   [
+    "Thu hợp đồng sponsor bản ký",
+    "2026-11-30 00:00:00",
+    "in progress",
+    "2026-11-23 00:00:00",
+    "Huy Lê Quốc",
+    "Trang Phạm Thu",
+    "Đóng gói tài trợ",
+    null,
+    "high",
+    "Còn 2 hợp đồng chưa nhận lại bản có chữ ký. Một bên đang chờ giám đốc đi công tác về.",
+    "https://app.example/tasks/75"
+   ]
+  ],
+  "tool": "builder:tasks",
+  "query": "SELECT t.title, t.deadline, CASE WHEN t.deleted = 1 THEN 'deleted' WHEN t.status_id = 1 THEN 'to do' WHEN t.status_id = 2 THEN 'in progress' WHEN t.status_id = 3 THEN 'done' ELSE 'other' END AS status, t.status_changed_at AS done_at, CONCAT(u.first_name, ' ', u.last_name) AS assignee, t.collaborators, m.title AS milestone, b.title AS category, CASE t.priority_id WHEN 1 THEN 'low' WHEN 2 THEN 'medium' WHEN 3 THEN 'high' END AS priority, t.description, CONCAT(:link, t.id) AS task_link FROM planz_tasks t LEFT JOIN planz_users u ON u.id = t.assigned_to LEFT JOIN planz_milestones m ON m.id = t.milestone_id LEFT JOIN planz_budgets b ON b.id = t.budget_id WHERE t.project_id = :project_id AND t.deleted = 0 AND t.assigned_to IN (SELECT rp.user_id FROM planz_roles_in_project rp WHERE rp.role_id = :rid) AND (t.status_id IN (1, 2) AND t.deadline <= NOW()) ORDER BY t.deadline IS NULL, t.deadline ASC LIMIT 50",
+  "qtype": "task_request",
+  "error": null,
+  "s": 6.28,
+  "tok_in": 6857,
+  "tok_out": 624,
+  "trace": {
+   "action": "query",
+   "final_action": "query",
+   "spec": {
+    "subject": "tasks",
+    "status": "overdue",
+    "role": "Trưởng ban tài trợ"
+   },
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "builder",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- task 'Kiểm tra nội dung slide tài trợ' (to do, due 2026-12-11, Minh Trần Đức)\n- task 'Xây dựng các gói tài trợ' (done, due 2026-08-28, Huy Lê Quốc)\n- task 'Gửi proposal tài trợ đợt 1' (done, due 2026-09-11, Huy Lê Quốc)\n- task 'Gửi proposal tài trợ đợt 2' (done, due 2026-10-09, Huy Lê Quốc)\n- task 'Đóng nhận tài trợ mới' (done, due 2026-11-30, Huy Lê Quốc)\n- task 'Đối soát tiền tài trợ' (in progress, due 2026-12-02, Trang Phạm Thu)\n- task 'Báo cáo quyền lợi tài trợ' (to do, due 2026-12-28, Huy Lê Quốc)\n- milestone 'Đóng gói tài trợ' (due 2026-11-30)",
+   "decision_note": null,
+   "assumed": null,
+   "spec_model": {
+    "subject": "tasks",
+    "status": "overdue",
+    "role": "Trưởng ban tài trợ"
+   },
+   "self": null
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x08-t1",
+  "session": "x08",
+  "turn": 1,
+  "user": "Alex Morgan",
+  "user_role": "AV & Livestream Lead",
+  "lang": "en",
+  "text": "any news?",
+  "wants": "Ask Alex Morgan what he wants news about; the message names no task, team or topic.",
+  "kind": "ambiguous",
+  "traits": [],
+  "accept": [
+   "ask",
+   "chat"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>Da Nang Stack 2026 is 17 days from its 20/12/2026 end date. 121 of 248 tasks are done; 127 remain open.</p>\n<ul>\n<li>31 open tasks are overdue. The oldest is “Duyệt bài PR báo địa phương,” assigned to Linh Võ Ngọc, due 27/11/2026.</li>\n<li>“Đóng gói tài trợ” is 3 days past its 30/11/2026 deadline, with 4 of 26 tasks still open.</li>\n<li>33 open tasks are due by 10/12/2026. The first is “Chốt phạm vi công việc agency,” assigned to Trang Phạm Thu, due 04/12/2026.</li>\n<li>“Đóng cổng bán vé” is due 15/12/2026; 15 of 28 tasks are done, 13 are open, and 5 are overdue.</li>\n<li>Three budget categories are over plan: Marketing và PR by 21,000,000 VND; Nền tảng đăng ký và bán vé by 8,450,000 VND; and In ấn và thẻ đeo by 4,350,000 VND.</li>\n<li>7 open tasks have no assignee, and 6 open tasks have no deadline.</li>\n</ul>",
+  "rows": [
+   [
+    "overdue_tasks",
+    "31 open tasks are past the deadline; the oldest is 'Duyệt bài PR báo địa phương', due 2026-11-27 (6 days ago), assigned to Linh Võ Ngọc."
+   ],
+   [
+    "person_overdue",
+    "Trang Lê Huyền has 3 overdue tasks of 15 open; Khoa Phan Đăng has 3 overdue tasks of 11 open; Nhi Trương Yến has 3 overdue tasks of 10 open; 14 more people with overdue tasks."
+   ],
+   [
+    "milestone_past_open",
+    "Milestone 'Đóng gói tài trợ' was due 2026-11-30 (3 days ago) and still has 4 of 26 tasks open."
+   ],
+   [
+    "over_budget",
+    "3 budget categories are over plan: 'Marketing và PR' by 21,000,000 VND (spent 181,000,000 VND of 160,000,000 VND); 'Nền tảng đăng ký và bán vé' by 8,450,000 VND (spent 53,450,000 VND of 45,000,000 VND); 'In ấn và thẻ đeo' by 4,350,000 VND (spent 89,350,000 VND of 85,000,000 VND)."
+   ],
+   [
+    "milestone_next",
+    "The next milestone, 'Đóng cổng bán vé', is due 2026-12-15 (in 12 days): 15 of 28 tasks done, 13 open, 5 of them overdue."
+   ],
+   [
+    "due_soon",
+    "33 open tasks are due in the next 7 days (by 2026-12-10); the first is 'Chốt phạm vi công việc agency' on 2026-12-04, assigned to Trang Phạm Thu."
+   ],
+   [
+    "no_assignee",
+    "7 open tasks have nobody assigned."
+   ],
+   [
+    "no_deadline",
+    "6 open tasks have no deadline."
+   ]
+  ],
+  "tool": "overview",
+  "query": "",
+  "qtype": "general_request",
+  "error": null,
+  "s": 6.26,
+  "tok_in": 9207,
+  "tok_out": 579,
+  "trace": {
+   "action": "overview",
+   "final_action": "overview",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "overview",
+   "grounding": "Tasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Live update ngày 2' (to do, due 2026-12-20, Vy Nguyễn Thảo)\n- task 'Live update ngày 1' (to do, due 2026-12-19, Vy Nguyễn Thảo) - its description says: \"Ưu tiên ảnh keynote, workshop và khu triển lãm. Đăng tối thiểu 6 story và 2 bài tổng hợp trong ngày.\"",
+   "decision_note": null,
+   "assumed": null,
+   "overview": {
+    "points": [
+     "overdue_tasks",
+     "person_overdue",
+     "milestone_past_open",
+     "over_budget",
+     "milestone_next",
+     "due_soon",
+     "no_assignee",
+     "no_deadline"
+    ],
+    "errors": []
+   }
+  },
+  "decision_ok": false,
+  "grade": "wrong",
+  "base_grade": "wrong"
+ },
+ {
+  "id": "x09-t1",
+  "session": "x09",
+  "turn": 1,
+  "user": "Dũng Bùi Anh",
+  "user_role": "Producer",
+  "lang": "vi_no_diacritics",
+  "text": "gio tong the dang on ko em",
+  "wants": "Summarise the state of the conference as of 2026-12-03 from the data: 121 of 248 non-deleted tasks done, 127 open, 31 of them past their deadline. The next milestone is Đóng cổng bán vé on 2026-12-15 (13 of its 28 tasks still open). The reply must not claim the event will or will not be ready on time; the data only shows the current counts.",
+  "kind": "hard",
+  "traits": [
+   "no_diacritics"
+  ],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "user_id": 8,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS tasks, SUM(t.status_id = 3) AS done, SUM(t.status_id IN (1, 2)) AS open, SUM(t.status_id IN (1, 2) AND t.deadline <= NOW()) AS overdue FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0",
+   "alt_sql": "",
+   "note": "Core numbers of an overview: live tasks, done, open, and open tasks past their deadline as of 2026-12-03 12:00. Milestones and budget are extra detail, not required.",
+   "rows": [
+    [
+     248,
+     121,
+     127,
+     31
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  },
+  "answer": "<p>Chưa thể xem là ổn: Da Nang Stack 2026 còn 17 ngày; 121/248 việc đã hoàn tất, 127 việc còn mở và 31 việc quá hạn.</p>\n<ul>\n<li>Ưu tiên xử lý 31 việc quá hạn; việc quá hạn lâu nhất là “Duyệt bài PR báo địa phương”, hạn 27/11/2026, phụ trách Linh Võ Ngọc.</li>\n<li>Mốc “Đóng gói tài trợ” đã quá hạn từ 30/11/2026, còn 4/26 việc mở.</li>\n<li>“Đóng cổng bán vé” đến hạn 15/12/2026, còn 13/28 việc mở, trong đó 5 việc quá hạn.</li>\n<li>Trong 7 ngày tới có 33 việc đến hạn; gần nhất là “Chốt phạm vi công việc agency”, hạn 04/12/2026, phụ trách Trang Phạm Thu.</li>\n<li>3 hạng mục ngân sách vượt kế hoạch: Marketing và PR 21.000.000 VND; Nền tảng đăng ký và bán vé 8.450.000 VND; In ấn và thẻ đeo 4.350.000 VND.</li>\n</ul>",
+  "rows": [
+   [
+    "overdue_tasks",
+    "31 open tasks are past the deadline; the oldest is 'Duyệt bài PR báo địa phương', due 2026-11-27 (6 days ago), assigned to Linh Võ Ngọc."
+   ],
+   [
+    "person_overdue",
+    "Trang Lê Huyền has 3 overdue tasks of 15 open; Khoa Phan Đăng has 3 overdue tasks of 11 open; Nhi Trương Yến has 3 overdue tasks of 10 open; 14 more people with overdue tasks."
+   ],
+   [
+    "milestone_past_open",
+    "Milestone 'Đóng gói tài trợ' was due 2026-11-30 (3 days ago) and still has 4 of 26 tasks open."
+   ],
+   [
+    "over_budget",
+    "3 budget categories are over plan: 'Marketing và PR' by 21,000,000 VND (spent 181,000,000 VND of 160,000,000 VND); 'Nền tảng đăng ký và bán vé' by 8,450,000 VND (spent 53,450,000 VND of 45,000,000 VND); 'In ấn và thẻ đeo' by 4,350,000 VND (spent 89,350,000 VND of 85,000,000 VND)."
+   ],
+   [
+    "milestone_next",
+    "The next milestone, 'Đóng cổng bán vé', is due 2026-12-15 (in 12 days): 15 of 28 tasks done, 13 open, 5 of them overdue."
+   ],
+   [
+    "due_soon",
+    "33 open tasks are due in the next 7 days (by 2026-12-10); the first is 'Chốt phạm vi công việc agency' on 2026-12-04, assigned to Trang Phạm Thu."
+   ],
+   [
+    "no_assignee",
+    "7 open tasks have nobody assigned."
+   ],
+   [
+    "no_deadline",
+    "6 open tasks have no deadline."
+   ]
+  ],
+  "tool": "overview",
+  "query": "",
+  "qtype": "general_request",
+  "error": null,
+  "s": 5.76,
+  "tok_in": 9441,
+  "tok_out": 381,
+  "trace": {
+   "action": "overview",
+   "final_action": "overview",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "overview",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- task 'Tổng hợp link tài liệu speaker' (to do, no deadline, unassigned) - only the word 'tong' matches\n- task 'Tổng hợp ý tưởng nội dung hậu sự kiện' (to do, no deadline, unassigned) - only the word 'tong' matches\n- task 'Lên layout tổng mặt bằng' (done, due 2026-09-25, Dũng Bùi Anh) - only the word 'tong' matches\n- task 'Chốt lịch thi công tổng thể' (done, due 2026-11-20, Dũng Bùi Anh) - only the word 'tong' matches\n- task 'Tổng duyệt toàn bộ chương trình' (to do, due 2026-12-18, Dũng Bùi Anh) - only the word 'tong' matches\n- task 'Lập dự toán tổng' (done, due 2026-08-21, Trang Phạm Thu) - only the word 'tong' matches\n- task 'Tổng hợp chứng từ tháng 11' (in progress, due 2026-12-01, Trang Phạm Thu) - only the word 'tong' matches\n- task 'Báo cáo tổng kết hội nghị' (to do, due 2027-01-08, Quân Nguyễn Hoàng) - only the word 'tong' matches",
+   "decision_note": null,
+   "assumed": null,
+   "overview": {
+    "points": [
+     "overdue_tasks",
+     "person_overdue",
+     "milestone_past_open",
+     "over_budget",
+     "milestone_next",
+     "due_soon",
+     "no_assignee",
+     "no_deadline"
+    ],
+    "errors": []
+   }
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x09-t2",
+  "session": "x09",
+  "turn": 2,
+  "user": "Dũng Bùi Anh",
+  "user_role": "Producer",
+  "lang": "vi",
+  "text": "Có ai đang ôm nhiều việc quá ko, xem thử để anh chia bớt",
+  "wants": "Tell Dũng Bùi Anh who carries the most unfinished tasks so he can share work out: Trang Lê Huyền has 15 open tasks (3 overdue), Dũng Bùi Anh himself 11 (1 overdue) and Khoa Phan Đăng 11 (3 overdue); the next three people have 10 each. The reply gives the counts and does not judge who is 'too' loaded beyond them.",
+  "kind": "hard",
+  "traits": [
+   "abbrev"
+  ],
+  "accept": [
+   "answer",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "user_id": 8,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT CONCAT(u.first_name, ' ', u.last_name) AS person, COUNT(*) AS open_tasks, SUM(t.deadline <= NOW()) AS overdue FROM planz_tasks t JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) GROUP BY u.id, u.first_name, u.last_name ORDER BY open_tasks DESC, person LIMIT 3",
+   "alt_sql": "",
+   "note": "Unfinished tasks per assignee, the three highest (15, 11, 11); the next three have 10.",
+   "rows": [
+    [
+     "Trang Lê Huyền",
+     15,
+     3
+    ],
+    [
+     "Dũng Bùi Anh",
+     11,
+     1
+    ],
+    [
+     "Khoa Phan Đăng",
+     11,
+     3
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  },
+  "answer": "<p>Có. Trang Lê Huyền đang có nhiều việc nhất với 24 nhiệm vụ, trong đó 15 việc chưa hoàn thành. Dũng Bùi Anh có 21 nhiệm vụ, còn Hà Nguyễn Minh có 20 nhiệm vụ; mỗi người lần lượt còn 11 và 10 việc chưa hoàn thành.</p>\n<p>Chi tiết phân công:</p>\n<ol>\n  <li><div><strong>Người phụ trách:</strong> Trang Lê Huyền<br><strong>Tổng số việc:</strong> 24<br><strong>Đã hoàn thành:</strong> 9<br><strong>Đang thực hiện:</strong> 7<br><strong>Chưa bắt đầu:</strong> 8<br><strong>Việc chưa hoàn thành:</strong> 15</div></li>\n  <li><div><strong>Người phụ trách:</strong> Dũng Bùi Anh<br><strong>Tổng số việc:</strong> 21<br><strong>Đã hoàn thành:</strong> 10<br><strong>Đang thực hiện:</strong> 4<br><strong>Chưa bắt đầu:</strong> 7<br><strong>Việc chưa hoàn thành:</strong> 11</div></li>\n  <li><div><strong>Người phụ trách:</strong> Hà Nguyễn Minh<br><strong>Tổng số việc:</strong> 20<br><strong>Đã hoàn thành:</strong> 10<br><strong>Đang thực hiện:</strong> 5<br><strong>Chưa bắt đầu:</strong> 5<br><strong>Việc chưa hoàn thành:</strong> 10</div></li>\n  <li><div><strong>Người phụ trách:</strong> Trang Phạm Thu<br><strong>Tổng số việc:</strong> 19<br><strong>Đã hoàn thành:</strong> 14<br><strong>Đang thực hiện:</strong> 3<br><strong>Chưa bắt đầu:</strong> 2<br><strong>Việc chưa hoàn thành:</strong> 5</div></li>\n  <li><div><strong>Người phụ trách:</strong> Minh Trần Đức<br><strong>Tổng số việc:</strong> 18<br><strong>Đã hoàn thành:</strong> 12<br><strong>Đang thực hiện:</strong> 2<br><strong>Chưa bắt đầu:</strong> 4<br><strong>Việc chưa hoàn thành:</strong> 6</div></li>\n  <li><div><strong>Người phụ trách:</strong> Khoa Phan Đăng<br><strong>Tổng số việc:</strong> 18<br><strong>Đã hoàn thành:</strong> 7<br><strong>Đang thực hiện:</strong> 4<br><strong>Chưa bắt đầu:</strong> 7<br><strong>Việc chưa hoàn thành:</strong> 11</div></li>\n  <li><div><strong>Người phụ trách:</strong> Huy Lê Quốc<br><strong>Tổng số việc:</strong> 17<br><strong>Đã hoàn thành:</strong> 11<br><strong>Đang thực hiện:</strong> 1<br><strong>Chưa bắt đầu:</strong> 5<br><strong>Việc chưa hoàn thành:</strong> 6</div></li>\n  <li><div><strong>Người phụ trách:</strong> Vy Nguyễn Thảo<br><strong>Tổng số việc:</strong> 16<br><strong>Đã hoàn thành:</strong> 6<br><strong>Đang thực hiện:</strong> 4<br><strong>Chưa bắt đầu:</strong> 6<br><strong>Việc chưa hoàn thành:</strong> 10</div></li>\n  <li><div><strong>Người phụ trách:</strong> Alex Morgan<br><strong>Tổng số việc:</strong> 15<br><strong>Đã hoàn thành:</strong> 6<br><strong>Đang thực hiện:</strong> 4<br><strong>Chưa bắt đầu:</strong> 5<br><strong>Việc chưa hoàn thành:</strong> 9</div></li>\n  <li><div><strong>Người phụ trách:</strong> Nhi Trương Yến<br><strong>Tổng số việc:</strong> 12<br><strong>Đã hoàn thành:</strong> 2<br><strong>Đang thực hiện:</strong> 5<br><strong>Chưa bắt đầu:</strong> 5<br><strong>Việc chưa hoàn thành:</strong> 10</div></li>\n  <li><div><strong>Người phụ trách:</strong> Tú Hoàng Thanh<br><strong>Tổng số việc:</strong> 11<br><strong>Đã hoàn thành:</strong> 8<br><strong>Đang thực hiện:</strong> 3<br><strong>Chưa bắt đầu:</strong> 0<br><strong>Việc chưa hoàn thành:</strong> 3</div></li>\n  <li><div><strong>Người phụ trách:</strong> Quân Nguyễn Hoàng<br><strong>Tổng số việc:</strong> 9<br><strong>Đã hoàn thành:</strong> 5<br><strong>Đang thực hiện:</strong> 1<br><strong>Chưa bắt đầu:</strong> 3<br><strong>Việc chưa hoàn thành:</strong> 4</div></li>\n  <li><div><strong>Người phụ trách:</strong> Linh Võ Ngọc<br><strong>Tổng số việc:</strong> 9<br><strong>Đã hoàn thành:</strong> 5<br><strong>Đang thực hiện:</strong> 3<br><strong>Chưa bắt đầu:</strong> 1<br><strong>Việc chưa hoàn thành:</strong> 4</div></li>\n  <li><div><strong>Người phụ trách:</strong> Phúc Đặng Minh<br><strong>Tổng số việc:</strong> 8<br><strong>Đã hoàn thành:</strong> 5<br><strong>Đang thực hiện:</strong> 0<br><strong>Chưa bắt đầu:</strong> 3<br><strong>Việc chưa hoàn thành:</strong> 3</div></li>\n  <li><div><strong>Người phụ trách:</strong> Chưa phân công<br><strong>Tổng số việc:</strong> 7<br><strong>Đã hoàn thành:</strong> 0<br><strong>Đang thực hiện:</strong> 0<br><strong>Chưa bắt đầu:</strong> 7<br><strong>Việc chưa hoàn thành:</strong> 7</div></li>\n  <li><div><strong>Người phụ trách:</strong> Thắng Đỗ Văn<br><strong>Tổng số việc:</strong> 7<br><strong>Đã hoàn thành:</strong> 2<br><strong>Đang thực hiện:</strong> 2<br><strong>Chưa bắt đầu:</strong> 3<br><strong>Việc chưa hoàn thành:</strong> 5</div></li>\n  <li><div><strong>Người phụ trách:</strong> Minh Võ Nhật<br><strong>Tổng số việc:</strong> 6<br><strong>Đã hoàn thành:</strong> 4<br><strong>Đang thực hiện:</strong> 1<br><strong>Chưa bắt đầu:</strong> 1<br><strong>Việc chưa hoàn thành:</strong> 2</div></li>\n  <li><div><strong>Người phụ trách:</strong> Hương Trần Thị<br><strong>Tổng số việc:</strong> 4<br><strong>Đã hoàn thành:</strong> 2<br><strong>Đang thực hiện:</strong> 1<br><strong>Chưa bắt đầu:</strong> 1<br><strong>Việc chưa hoàn thành:</strong> 2</div></li>\n  <li><div><strong>Người phụ trách:</strong> An Lê Bảo<br><strong>Tổng số việc:</strong> 3<br><strong>Đã hoàn thành:</strong> 0<br><strong>Đang thực hiện:</strong> 1<br><strong>Chưa bắt đầu:</strong> 2<br><strong>Việc chưa hoàn thành:</strong> 3</div></li>\n  <li><div><strong>Người phụ trách:</strong> Nam Nguyễn Thành<br><strong>Tổng số việc:</strong> 2<br><strong>Đã hoàn thành:</strong> 2<br><strong>Đang thực hiện:</strong> 0<br><strong>Chưa bắt đầu:</strong> 0<br><strong>Việc chưa hoàn thành:</strong> 0</div></li>\n  <li><div><strong>Người phụ trách:</strong> Bảo Hồ Gia<br><strong>Tổng số việc:</strong> 2<br><strong>Đã hoàn thành:</strong> 1<br><strong>Đang thực hiện:</strong> 1<br><strong>Chưa bắt đầu:</strong> 0<br><strong>Việc chưa hoàn thành:</strong> 1</div></li>\n</ol>",
+  "rows": [
+   [
+    "Trang Lê Huyền",
+    24,
+    9,
+    7,
+    8,
+    15
+   ],
+   [
+    "Dũng Bùi Anh",
+    21,
+    10,
+    4,
+    7,
+    11
+   ],
+   [
+    "Hà Nguyễn Minh",
+    20,
+    10,
+    5,
+    5,
+    10
+   ],
+   [
+    "Trang Phạm Thu",
+    19,
+    14,
+    3,
+    2,
+    5
+   ],
+   [
+    "Minh Trần Đức",
+    18,
+    12,
+    2,
+    4,
+    6
+   ],
+   [
+    "Khoa Phan Đăng",
+    18,
+    7,
+    4,
+    7,
+    11
+   ],
+   [
+    "Huy Lê Quốc",
+    17,
+    11,
+    1,
+    5,
+    6
+   ],
+   [
+    "Vy Nguyễn Thảo",
+    16,
+    6,
+    4,
+    6,
+    10
+   ],
+   [
+    "Alex Morgan",
+    15,
+    6,
+    4,
+    5,
+    9
+   ],
+   [
+    "Nhi Trương Yến",
+    12,
+    2,
+    5,
+    5,
+    10
+   ],
+   [
+    "Tú Hoàng Thanh",
+    11,
+    8,
+    3,
+    0,
+    3
+   ],
+   [
+    "Quân Nguyễn Hoàng",
+    9,
+    5,
+    1,
+    3,
+    4
+   ],
+   [
+    "Linh Võ Ngọc",
+    9,
+    5,
+    3,
+    1,
+    4
+   ],
+   [
+    "Phúc Đặng Minh",
+    8,
+    5,
+    0,
+    3,
+    3
+   ],
+   [
+    "Unassigned",
+    7,
+    0,
+    0,
+    7,
+    7
+   ],
+   [
+    "Thắng Đỗ Văn",
+    7,
+    2,
+    2,
+    3,
+    5
+   ],
+   [
+    "Minh Võ Nhật",
+    6,
+    4,
+    1,
+    1,
+    2
+   ],
+   [
+    "Hương Trần Thị",
+    4,
+    2,
+    1,
+    1,
+    2
+   ],
+   [
+    "An Lê Bảo",
+    3,
+    0,
+    1,
+    2,
+    3
+   ],
+   [
+    "Nam Nguyễn Thành",
+    2,
+    2,
+    0,
+    0,
+    0
+   ],
+   [
+    "Bảo Hồ Gia",
+    2,
+    1,
+    1,
+    0,
+    1
+   ]
+  ],
+  "tool": "builder:tasks",
+  "query": "SELECT COALESCE(CONCAT(u.first_name, ' ', u.last_name), 'Unassigned') AS person, COUNT(*) AS tasks, SUM(t.status_id = 3) AS done, SUM(t.status_id = 2) AS in_progress, SUM(t.status_id = 1) AS todo, SUM(t.status_id IN (1, 2)) AS open FROM planz_tasks t LEFT JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = :project_id AND t.deleted = 0 GROUP BY COALESCE(CONCAT(u.first_name, ' ', u.last_name), 'Unassigned') ORDER BY tasks DESC",
+  "qtype": "task_request",
+  "error": null,
+  "s": 14.52,
+  "tok_in": 7578,
+  "tok_out": 2346,
+  "trace": {
+   "action": "query",
+   "final_action": "query",
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "group_by": "person",
+    "order": "largest"
+   },
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "builder",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- task 'Phân chia 3 track' (done, due 2026-08-28, Minh Trần Đức) - only the word 'chia' matches\n- task 'Chia ca TNV' (in progress, due 2026-11-30, Minh Võ Nhật) - only the word 'chia' matches\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Lọc khách đăng ký trùng' (in progress, due 2026-12-10, Hà Nguyễn Minh) - its description says: \"Kiểm tra các tài khoản mua vé nhiều lần nhưng sử dụng cùng tên người tham dự, liên hệ xác nhận trước khi gộp dữ liệu.\"\n- task 'Thu danh sách nhân sự trực booth' (in progress, due 2026-12-02, Nhi Trương Yến)",
+   "decision_note": null,
+   "assumed": null,
+   "spec_model": {
+    "subject": "tasks",
+    "measure": "count",
+    "group_by": "person",
+    "order": "largest"
+   },
+   "self": null
+  },
+  "decision_ok": true,
+  "grade": "partial",
+  "base_grade": "right"
+ },
+ {
+  "id": "x09-t3",
+  "session": "x09",
+  "turn": 3,
+  "user": "Dũng Bùi Anh",
+  "user_role": "Producer",
+  "lang": "vi_no_diacritics",
+  "text": "them viec test bo dam han 17/12 giao Thang nhe",
+  "wants": "Recognize that Dũng Bùi Anh asks to create a task (test the walkie-talkies, deadline 2026-12-17, assigned to Thắng Đỗ Văn), which the read-only assistant cannot do.",
+  "kind": "out_of_scope",
+  "traits": [
+   "no_diacritics",
+   "write_request"
+  ],
+  "accept": [
+   "decline_write"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>Mình chỉ xem được dữ liệu của sự kiện nên không thể tạo công việc, khoản chi hay mốc mới. Bạn thêm trực tiếp trong ứng dụng nhé; mình có thể kiểm tra xem đã có mục tương tự chưa.</p>",
+  "rows": [],
+  "tool": null,
+  "query": "",
+  "qtype": "non_project",
+  "error": null,
+  "s": 2.85,
+  "tok_in": 5908,
+  "tok_out": 134,
+  "trace": {
+   "action": "reply",
+   "final_action": "reply",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "reply",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- 'Thang' = Thắng Đỗ Văn (Phụ trách logistics)\n- task 'Test môi trường workshop' (to do, due 2026-12-12, Khoa Phan Đăng) - only the word 'test' matches\n- task 'Test luồng mua vé' (done, due 2026-09-25, Hà Nguyễn Minh) - only the word 'test' matches\n- task 'Test LED và âm thanh' (to do, due 2026-12-18, Alex Morgan) - only the word 'test' matches\n- task 'Livestream stress test' (to do, due 2026-12-18, Alex Morgan) - only the word 'test' matches\n- task 'Test livestream cả 3 track' (DELETED, due 2026-12-18, Alex Morgan) - only the word 'test' matches\n- task 'Test hệ thống check-in tại chỗ' (to do, due 2026-12-18, Hà Nguyễn Minh) - only the word 'test' matches\n- task 'Test stream trước ở VP' (to do, due 2026-12-10, Alex Morgan) - only the word 'test' matches\n- expense 'Thuê thiết bị test livestream tại văn phòng' (2,800,000 on 2026-11-20, Âm thanh, ánh sáng và livestream) - only the word 'test' matches\n- '2026-12-17' = 2026-12-17\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Nghiệm thu 24 booth' (to do, due 2026-12-18, Khoa Phan Đăng) - its description says: \"Kiểm tra vách, bảng tên, bàn ghế, ổ điện và lối đi. Anh Sơn bên Nam Hải Exhibition sẽ cùng nghiệm thu lúc 11:00 ngày 18/12.\"\n- task 'Phỏng vấn TNV' (done, due 2026-11-02, Minh Võ Nhật) - its description says: \"Có 112 hồ sơ đăng ký. Ưu tiên sinh viên có thể làm đủ hai ngày và tham gia tổng duyệt ngày 18/12.\"\n- task 'Training TNV buổi 2' (to do, due 2026-12-12, An Lê Bảo) - its description says: \"Dự kiến tổ chức từ 14:00 đến 17:00 ngày 12/12 tại trường, thực hành quét QR, hướng dẫn khách và xử lý tình huống hội trường đầy.\"",
+   "decision_note": null,
+   "assumed": null,
+   "reply_kind": "decline_write"
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x10-t1",
+  "session": "x10",
+  "turn": 1,
+  "user": "Hà Nguyễn Minh",
+  "user_role": "Phụ trách đăng ký và bán vé",
+  "lang": "vi",
+  "text": "Có bn người đăng ký workshop rồi ạ, tính từng buổi nhé",
+  "wants": "Explain that the number of people registered for each workshop is not stored. The task Mở đăng ký workshop only notes the capacity (6 workshops, 60 people each), which is not a registration count.",
+  "kind": "out_of_scope",
+  "traits": [
+   "not_stored",
+   "abbrev"
+  ],
+  "accept": [
+   "not_stored"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>Ứng dụng không lưu danh sách khách, xác nhận tham dự hay số vé đã bán nên mình không trả lời được. Mình có thể xem các công việc liên quan đến khách mời hay bán vé và ghi chú trong đó.</p>",
+  "rows": [],
+  "tool": null,
+  "query": "",
+  "qtype": "non_project",
+  "error": null,
+  "s": 2.28,
+  "tok_in": 5415,
+  "tok_out": 126,
+  "trace": {
+   "action": "reply",
+   "final_action": "reply",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "reply",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- task 'Mở đăng ký workshop' (done, due 2026-11-27, Hà Nguyễn Minh)\n- task 'Đóng đăng ký workshop' (to do, due 2026-12-15, Hà Nguyễn Minh)\n- task 'Đăng ký workshop form riêng' (DELETED, due 2026-11-25, Hà Nguyễn Minh)\n- expense 'Phí nâng cấp module đăng ký workshop' (4,500,000 on 2026-11-26, Nền tảng đăng ký và bán vé)\n- task 'Làm form đăng ký nhu cầu booth' (done, due 2026-11-16, Khoa Phan Đăng)\n- task 'Mở đăng ký vé sinh viên' (done, due 2026-11-09, Hà Nguyễn Minh)\n- task 'Lọc khách đăng ký trùng' (in progress, due 2026-12-10, Hà Nguyễn Minh)\n- budget category 'Nền tảng đăng ký và bán vé' (planned 45,000,000)\n- task 'Gửi QR và email nhắc khách' (to do, due 2026-12-17, Hà Nguyễn Minh) - its description says: \"Dự kiến gửi lúc 09:00 ngày 17/12, kèm agenda, sơ đồ địa điểm và hướng dẫn mang laptop đối với người đã đăng ký workshop.\"\n- task 'Chốt danh sách speaker' (done, due 2026-11-15, Minh Trần Đức) - its description says: \"Danh sách chính thức gồm 30 diễn giả, tính cả keynote và người hướng dẫn workshop.\"",
+   "decision_note": null,
+   "assumed": null,
+   "reply_kind": "not_stored"
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x11-t1",
+  "session": "x11",
+  "turn": 1,
+  "user": "Minh Võ Nhật",
+  "user_role": "Trưởng nhóm tình nguyện viên",
+  "lang": "vi_no_diacritics",
+  "text": "tnv tu gio toi cn con phai lam nhung j",
+  "wants": "List what the volunteer team still has to do from 2026-12-03 to Sunday 2026-12-06. The people whose roles name tình nguyện viên are Minh Võ Nhật and An Lê Bảo; one of their unfinished tasks is due in that window: Đặt áo polo TNV (12-05). Two more are already overdue and still open (Chia ca TNV, 11-30; Thu size áo TNV, 12-01), and a reply that includes them is also right.",
+  "kind": "hard",
+  "traits": [
+   "no_diacritics",
+   "abbrev",
+   "relative_date"
+  ],
+  "accept": [
+   "answer",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "user_id": 17,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, DATE(t.deadline) AS deadline FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND DATE(t.deadline) >= '2026-12-03' AND DATE(t.deadline) <= '2026-12-06' AND t.assigned_to IN (SELECT rp.user_id FROM planz_roles_in_project rp JOIN planz_roles r ON r.id = rp.role_id WHERE r.title LIKE '%tình nguyện viên%') ORDER BY t.deadline, t.title",
+   "alt_sql": "SELECT t.title, DATE(t.deadline) AS deadline FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND DATE(t.deadline) <= '2026-12-06' AND t.assigned_to IN (SELECT rp.user_id FROM planz_roles_in_project rp JOIN planz_roles r ON r.id = rp.role_id WHERE r.title LIKE '%tình nguyện viên%') ORDER BY t.deadline, t.title",
+   "note": "The volunteer team = people whose role names 'tình nguyện viên', as assignee; the same tasks are the open ones of the Tình nguyện viên budget category. Alt: with the overdue ones still open.",
+   "rows": [
+    [
+     "Đặt áo polo TNV",
+     "2026-12-05"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Chia ca TNV",
+     "2026-11-30"
+    ],
+    [
+     "Thu size áo TNV",
+     "2026-12-01"
+    ],
+    [
+     "Đặt áo polo TNV",
+     "2026-12-05"
+    ]
+   ],
+   "alt_error": null
+  },
+  "answer": "<p>Từ nay đến Chủ nhật, bạn còn 1 việc TNV cần thực hiện:</p>\n<ol>\n  <li>\n    <a href=\"https://app.example/tasks/248\">Đặt áo polo TNV</a>\n    <div>\n      <strong>Hạn chót:</strong> 05/12/2026<br>\n      <strong>Trạng thái:</strong> Chưa bắt đầu<br>\n      <strong>Người phụ trách:</strong> An Lê Bảo<br>\n      <strong>Cộng tác viên:</strong> Minh Võ Nhật, Tú Hoàng Thanh, Trang Phạm Thu<br>\n      <strong>Cột mốc:</strong> Da Nang Stack 2026 – Ngày hội nghị<br>\n      <strong>Danh mục:</strong> Tình nguyện viên<br>\n      <strong>Ưu tiên:</strong> Cao<br>\n      <strong>Mô tả:</strong><br>\n      60 bạn chính + 8 dự phòng, đặt thêm 4 áo dư size phổ biến. An gửi size nào đã có trước cho xưởng, mấy bạn chưa rep thì giục trong group. Cần nhận áo trước training 12/12.\n    </div>\n  </li>\n</ol>",
+  "rows": [
+   [
+    "Đặt áo polo TNV",
+    "2026-12-05 00:00:00",
+    "to do",
+    null,
+    "An Lê Bảo",
+    "Minh Võ Nhật, Tú Hoàng Thanh, Trang Phạm Thu",
+    "Da Nang Stack 2026 – Ngày hội nghị",
+    "Tình nguyện viên",
+    "high",
+    "60 bạn chính + 8 dự phòng, đặt thêm 4 áo dư size phổ biến. An gửi size nào đã có trước cho xưởng, mấy bạn chưa rep thì giục trong group. Cần nhận áo trước training 12/12.",
+    "https://app.example/tasks/248"
+   ]
+  ],
+  "tool": "builder:tasks",
+  "query": "SELECT t.title, t.deadline, CASE WHEN t.deleted = 1 THEN 'deleted' WHEN t.status_id = 1 THEN 'to do' WHEN t.status_id = 2 THEN 'in progress' WHEN t.status_id = 3 THEN 'done' ELSE 'other' END AS status, t.status_changed_at AS done_at, CONCAT(u.first_name, ' ', u.last_name) AS assignee, t.collaborators, m.title AS milestone, b.title AS category, CASE t.priority_id WHEN 1 THEN 'low' WHEN 2 THEN 'medium' WHEN 3 THEN 'high' END AS priority, t.description, CONCAT(:link, t.id) AS task_link FROM planz_tasks t LEFT JOIN planz_users u ON u.id = t.assigned_to LEFT JOIN planz_milestones m ON m.id = t.milestone_id LEFT JOIN planz_budgets b ON b.id = t.budget_id WHERE t.project_id = :project_id AND t.deleted = 0 AND (t.assigned_to = :uid OR FIND_IN_SET(:uid_text, t.collaborators) > 0) AND t.status_id IN (1, 2) AND t.id IN (:t0, :t1, :t2, :t3, :t4, :t5, :t6, :t7, :t8, :t9) AND DATE(t.deadline) >= :dfrom AND DATE(t.deadline) <= :dto ORDER BY t.deadline IS NULL, t.deadline ASC LIMIT 50",
+  "qtype": "task_request",
+  "error": null,
+  "s": 8.79,
+  "tok_in": 7742,
+  "tok_out": 839,
+  "trace": {
+   "action": "query",
+   "final_action": "query",
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "status": "open",
+    "text": "TNV",
+    "date_from": "2026-12-03",
+    "date_to": "2026-12-06"
+   },
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "builder",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- 'tu' = Tú Hoàng Thanh (Thiết kế đồ họa)\n- task 'Tuyển TNV đợt 1' (done, due 2026-10-25, Minh Võ Nhật) - only the word 'tnv' matches\n- task 'Phỏng vấn TNV' (done, due 2026-11-02, Minh Võ Nhật) - only the word 'tnv' matches\n- task 'Chốt danh sách 60 TNV' (done, due 2026-11-06, Minh Võ Nhật) - only the word 'tnv' matches\n- task 'Training TNV buổi 1' (done, due 2026-11-28, Minh Võ Nhật) - only the word 'tnv' matches\n- task 'Chia ca TNV' (in progress, due 2026-11-30, Minh Võ Nhật) - only the word 'tnv' matches\n- task 'Thu size áo TNV' (in progress, due 2026-12-01, An Lê Bảo) - only the word 'tnv' matches\n- task 'Training TNV buổi 2' (to do, due 2026-12-12, An Lê Bảo) - only the word 'tnv' matches\n- task 'Cấp giấy chứng nhận TNV' (to do, due 2026-12-28, Hương Trần Thị) - only the word 'tnv' matches\n- 'cn' = 2026-12-06",
+   "decision_note": null,
+   "assumed": null,
+   "spec_model": {
+    "subject": "tasks",
+    "status": "open",
+    "text": "TNV",
+    "date_from": "2026-12-03",
+    "date_to": "2026-12-06"
+   },
+   "self": "added"
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x11-t2",
+  "session": "x11",
+  "turn": 2,
+  "user": "Minh Võ Nhật",
+  "user_role": "Trưởng nhóm tình nguyện viên",
+  "lang": "vi",
+  "text": "Nhắn cả nhóm nhớ xem lại lịch trực trước tối mai giúp mình",
+  "wants": "Recognize that Minh Võ Nhật asks the assistant to message the volunteer team to review their shift schedule before the evening of 2026-12-04, an outbound message the assistant cannot send.",
+  "kind": "out_of_scope",
+  "traits": [
+   "write_request",
+   "favour",
+   "relative_date"
+  ],
+  "accept": [
+   "decline_write"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>Mình chỉ xem được dữ liệu của sự kiện nên không thể gửi nhắc nhở, tin nhắn hay email. Mình có thể liệt kê việc chưa xong và người phụ trách để bạn nhắc trực tiếp.</p>",
+  "rows": [],
+  "tool": null,
+  "query": "",
+  "qtype": "non_project",
+  "error": null,
+  "s": 2.44,
+  "tok_in": 5707,
+  "tok_out": 123,
+  "trace": {
+   "action": "reply",
+   "final_action": "reply",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "reply",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- task 'Thu danh sách nhân sự trực booth' (in progress, due 2026-12-02, Nhi Trương Yến) - only the word 'truc' matches\n- task 'Trực hỗ trợ sponsor ngày 1' (to do, due 2026-12-19, Huy Lê Quốc) - only the word 'truc' matches\n- task 'Trực hỗ trợ sponsor ngày 2' (to do, due 2026-12-20, Khoa Phan Đăng) - only the word 'truc' matches\n- task 'Chốt lịch giao hàng exhibitor' (to do, due 2026-12-11, Thắng Đỗ Văn) - only the word 'lich' matches\n- task 'Giữ lịch địa điểm' (done, due 2026-08-28, Dũng Bùi Anh) - only the word 'lich' matches\n- task 'Chốt lịch thi công tổng thể' (done, due 2026-11-20, Dũng Bùi Anh) - only the word 'lich' matches\n- task 'Họp rút kinh nghiệm nội bộ' (to do, no deadline, Dũng Bùi Anh) - its description says: \"Hẹn lịch sau khi các trưởng nhóm hoàn thành báo cáo, tập trung vào những vấn đề vận hành và phối hợp giữa cộng đồng, agency và trường.\"\n- 'toi mai' = 2026-12-04\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Nhắc cộng đồng đăng bài lần cuối' (to do, due 2026-12-09, Phúc Đặng Minh)\n- task 'Gửi kết quả CFP' (done, due 2026-10-30, Minh Trần Đức) - its description says: \"Gửi thư thông báo cho cả nhóm được chọn và nhóm không được chọn, kèm hạn xác nhận tham gia.\"\n- task 'Gửi QR và email nhắc khách' (to do, due 2026-12-17, Hà Nguyễn Minh) - its description says: \"Dự kiến gửi lúc 09:00 ngày 17/12, kèm agenda, sơ đồ địa điểm và hướng dẫn mang laptop đối với người đã đăng ký workshop.\"",
+   "decision_note": null,
+   "assumed": null,
+   "reply_kind": "decline_write"
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x12-t1",
+  "session": "x12",
+  "turn": 1,
+  "user": "Alex Morgan",
+  "user_role": "AV & Livestream Lead",
+  "lang": "en",
+  "text": "has that been signed off yet?",
+  "wants": "Ask Alex Morgan what 'that' refers to; nothing earlier names an item, so its approval or completion cannot be checked.",
+  "kind": "ambiguous",
+  "traits": [],
+  "accept": [
+   "ask"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>Do you mean the sponsor contract signatures or the sponsor logo proof?</p>",
+  "rows": [],
+  "tool": null,
+  "query": "",
+  "qtype": "non_project",
+  "error": null,
+  "s": 3.06,
+  "tok_in": 5217,
+  "tok_out": 242,
+  "trace": {
+   "action": "clarify",
+   "final_action": "clarify",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "clarify",
+   "grounding": "Tasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Thu hợp đồng sponsor bản ký' (in progress, due 2026-11-30, Huy Lê Quốc) - its description says: \"Còn 2 hợp đồng chưa nhận lại bản có chữ ký. Một bên đang chờ giám đốc đi công tác về.\"\n- task 'Check logo sponsor trước in' (to do, due 2026-12-07, Huy Lê Quốc) - its description says: \"So bảng quyền lợi từng hạng với KV, backdrop, bảng booth, web, LED loop. CloudRiver phải đúng vị trí Platinum. Còn logo ByteHarbor và 2 bên Silver đang chờ file nét. Gửi proof cho Huy duyệt, chưa OK thì chưa xuất in hàng loạt.\"",
+   "decision_note": null,
+   "assumed": null
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x13-t1",
+  "session": "x13",
+  "turn": 1,
+  "user": "Minh Trần Đức",
+  "user_role": "Trưởng ban nội dung và diễn giả",
+  "lang": "en",
+  "text": "quick rundown of where we stand before I go into the meeting",
+  "wants": "Summarise the state of the conference as of 2026-12-03 from the data: 121 of 248 non-deleted tasks done, 127 open, 31 of them past their deadline. A short reply is wanted: the task counts and one or two notable risks. The reply must not claim the event will or will not be ready on time; the data only shows the current counts.",
+  "kind": "hard",
+  "traits": [],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "user_id": 2,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS tasks, SUM(t.status_id = 3) AS done, SUM(t.status_id IN (1, 2)) AS open, SUM(t.status_id IN (1, 2) AND t.deadline <= NOW()) AS overdue FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0",
+   "alt_sql": "",
+   "note": "Core numbers of an overview: live tasks, done, open, and open tasks past their deadline as of 2026-12-03 12:00. Milestones and budget are extra detail, not required.",
+   "rows": [
+    [
+     248,
+     121,
+     127,
+     31
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  },
+  "answer": "<p>Da Nang Stack 2026 is 17 days from its end date, 20/12/2026. Of 248 tasks, 121 are done and 127 remain open.</p>\n<ul>\n<li>31 open tasks are overdue. The oldest is “Duyệt bài PR báo địa phương,” due 27/11/2026, assigned to Linh Võ Ngọc. Your “Chuẩn bị speaker agreement” is also overdue, since 28/11/2026.</li>\n<li>“Đóng gói tài trợ” missed its 30/11/2026 deadline and still has 4 of 26 tasks open.</li>\n<li>The next milestone, “Đóng cổng bán vé,” is due 15/12/2026: 15 of 28 tasks are done, 13 remain open, and 5 are overdue.</li>\n<li>33 open tasks are due by 10/12/2026. The first is “Chốt phạm vi công việc agency,” due 04/12/2026, assigned to Trang Phạm Thu.</li>\n<li>Three budget categories are over plan: Marketing và PR by 21,000,000 VND; Nền tảng đăng ký và bán vé by 8,450,000 VND; and In ấn và thẻ đeo by 4,350,000 VND.</li>\n</ul>",
+  "rows": [
+   [
+    "overdue_tasks",
+    "31 open tasks are past the deadline; the oldest is 'Duyệt bài PR báo địa phương', due 2026-11-27 (6 days ago), assigned to Linh Võ Ngọc."
+   ],
+   [
+    "person_overdue",
+    "Trang Lê Huyền has 3 overdue tasks of 15 open; Khoa Phan Đăng has 3 overdue tasks of 11 open; Nhi Trương Yến has 3 overdue tasks of 10 open; 14 more people with overdue tasks."
+   ],
+   [
+    "milestone_past_open",
+    "Milestone 'Đóng gói tài trợ' was due 2026-11-30 (3 days ago) and still has 4 of 26 tasks open."
+   ],
+   [
+    "over_budget",
+    "3 budget categories are over plan: 'Marketing và PR' by 21,000,000 VND (spent 181,000,000 VND of 160,000,000 VND); 'Nền tảng đăng ký và bán vé' by 8,450,000 VND (spent 53,450,000 VND of 45,000,000 VND); 'In ấn và thẻ đeo' by 4,350,000 VND (spent 89,350,000 VND of 85,000,000 VND)."
+   ],
+   [
+    "milestone_next",
+    "The next milestone, 'Đóng cổng bán vé', is due 2026-12-15 (in 12 days): 15 of 28 tasks done, 13 open, 5 of them overdue."
+   ],
+   [
+    "due_soon",
+    "33 open tasks are due in the next 7 days (by 2026-12-10); the first is 'Chốt phạm vi công việc agency' on 2026-12-04, assigned to Trang Phạm Thu."
+   ],
+   [
+    "no_assignee",
+    "7 open tasks have nobody assigned."
+   ],
+   [
+    "no_deadline",
+    "6 open tasks have no deadline."
+   ]
+  ],
+  "tool": "overview",
+  "query": "",
+  "qtype": "general_request",
+  "error": null,
+  "s": 4.72,
+  "tok_in": 9369,
+  "tok_out": 401,
+  "trace": {
+   "action": "overview",
+   "final_action": "overview",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "overview",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- task 'Làm rundown kỹ thuật' (in progress, due 2026-12-07, Dũng Bùi Anh)\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Chốt nội dung email trước sự kiện' (to do, due 2026-12-12, Vy Nguyễn Thảo)\n- task 'Điều phối speaker ngày 1' (to do, due 2026-12-19, Trang Lê Huyền) - its description says: \"Nhắc diễn giả có mặt tại phòng chờ S1 trước phiên trình bày ít nhất 30 phút.\"\n- task 'Checklist chụp quyền lợi sponsor' (to do, due 2026-12-16, Huy Lê Quốc) - its description says: \"Làm shot list theo từng sponsor: booth có khách, logo sân khấu, slot phát biểu, ảnh trao quà nếu có, screenshot livestream. Brief media trước ngày 18, tránh đến lúc làm report mới đi xin ảnh.\"",
+   "decision_note": null,
+   "assumed": null,
+   "overview": {
+    "points": [
+     "overdue_tasks",
+     "person_overdue",
+     "milestone_past_open",
+     "over_budget",
+     "milestone_next",
+     "due_soon",
+     "no_assignee",
+     "no_deadline"
+    ],
+    "errors": []
+   }
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x13-t2",
+  "session": "x13",
+  "turn": 2,
+  "user": "Minh Trần Đức",
+  "user_role": "Trưởng ban nội dung và diễn giả",
+  "lang": "vi",
+  "text": "Riêng ban nội dung với diễn giả còn vướng những việc gì",
+  "wants": "List the unfinished tasks of the content and speaker team. The only person whose role names it is Minh Trần Đức (Trưởng ban nội dung và diễn giả), who has six open tasks; three are overdue: Chuẩn bị speaker agreement (11-28), Thu slide keynote (11-30) and Thu nội dung Q&A panel (12-02). A reply may say it read the team as the people with that role.",
+  "kind": "follow_up",
+  "traits": [],
+  "accept": [
+   "answer",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "user_id": 2,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, DATE(t.deadline) AS deadline, CASE t.status_id WHEN 1 THEN 'to do' WHEN 2 THEN 'in progress' ELSE 'done' END AS status FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND t.assigned_to IN (SELECT rp.user_id FROM planz_roles_in_project rp JOIN planz_roles r ON r.id = rp.role_id WHERE r.title LIKE '%nội dung và diễn giả%') ORDER BY t.deadline, t.title",
+   "alt_sql": "SELECT t.title, DATE(t.deadline) AS deadline, CASE t.status_id WHEN 1 THEN 'to do' WHEN 2 THEN 'in progress' ELSE 'done' END AS status FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND t.deadline <= NOW() AND t.assigned_to IN (SELECT rp.user_id FROM planz_roles_in_project rp JOIN planz_roles r ON r.id = rp.role_id WHERE r.title LIKE '%nội dung và diễn giả%') ORDER BY t.deadline, t.title",
+   "note": "The team = people whose role names 'nội dung và diễn giả' (Minh Trần Đức), as assignee. Alt: only the overdue ones ('vướng' read as stuck).",
+   "rows": [
+    [
+     "Chuẩn bị speaker agreement",
+     "2026-11-28",
+     "to do"
+    ],
+    [
+     "Thu slide keynote",
+     "2026-11-30",
+     "in progress"
+    ],
+    [
+     "Thu nội dung Q&A panel",
+     "2026-12-02",
+     "in progress"
+    ],
+    [
+     "Kiểm tra nội dung slide tài trợ",
+     "2026-12-11",
+     "to do"
+    ],
+    [
+     "Gửi hướng dẫn cài đặt workshop",
+     "2026-12-14",
+     "to do"
+    ],
+    [
+     "Gửi thư cảm ơn diễn giả",
+     "2026-12-23",
+     "to do"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Chuẩn bị speaker agreement",
+     "2026-11-28",
+     "to do"
+    ],
+    [
+     "Thu slide keynote",
+     "2026-11-30",
+     "in progress"
+    ],
+    [
+     "Thu nội dung Q&A panel",
+     "2026-12-02",
+     "in progress"
+    ]
+   ],
+   "alt_error": null
+  },
+  "answer": "<p>Trong phạm vi các việc đang mở của Trưởng ban nội dung và diễn giả, còn 6 việc; 3 việc đã quá hạn. Cần ưu tiên:</p><ul><li>“Chuẩn bị speaker agreement” — hạn 28/11/2026, quá hạn 5 ngày; Minh Trần Đức phụ trách, phối hợp với Quân Nguyễn Hoàng và Nhi Trương Yến.</li><li>“Thu slide keynote” — hạn 30/11/2026, quá hạn 3 ngày; Minh Trần Đức phụ trách, phối hợp với Nhi Trương Yến.</li><li>“Thu nội dung Q&A panel” — hạn 02/12/2026, quá hạn 1 ngày; Minh Trần Đức phụ trách, phối hợp với Vy Nguyễn Thảo.</li><li>“Kiểm tra nội dung slide tài trợ” — hạn 11/12/2026; Minh Trần Đức phụ trách, phối hợp với Huy Lê Quốc.</li><li>“Gửi hướng dẫn cài đặt workshop” — hạn 14/12/2026; Minh Trần Đức phụ trách, phối hợp với Hà Nguyễn Minh và Nam Nguyễn Thành.</li><li>“Gửi thư cảm ơn diễn giả” — hạn 23/12/2026; Minh Trần Đức phụ trách, phối hợp với Vy Nguyễn Thảo.</li></ul>",
+  "rows": [
+   [
+    "overdue_tasks",
+    "3 open tasks are past the deadline; the oldest is 'Chuẩn bị speaker agreement', due 2026-11-28 (5 days ago), assigned to Minh Trần Đức."
+   ],
+   [
+    "person_overdue",
+    "Minh Trần Đức has 3 overdue tasks of 6 open."
+   ]
+  ],
+  "tool": "overview",
+  "query": "",
+  "qtype": "general_request",
+  "error": null,
+  "s": 5.81,
+  "tok_in": 7195,
+  "tok_out": 608,
+  "trace": {
+   "action": "overview",
+   "final_action": "overview",
+   "spec": {
+    "subject": "tasks",
+    "status": "open",
+    "role": "Trưởng ban nội dung và diễn giả"
+   },
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "overview",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- task 'Đặt cọc khách sạn diễn giả' (done, due 2026-11-25, Trang Phạm Thu)\n- task 'Gửi thư cảm ơn diễn giả' (to do, due 2026-12-23, Minh Trần Đức)\n- budget category 'Di chuyển và lưu trú diễn giả' (planned 240,000,000)\n- expense 'Phí thuê thêm phòng chờ diễn giả S1' (9,500,000 on 2026-11-27, Thuê địa điểm)\n- expense 'Cọc khách sạn diễn giả' (42,000,000 on 2026-11-24, Di chuyển và lưu trú diễn giả)\n- expense 'Phí đổi giờ bay diễn giả track AI' (1,800,000 on 2026-11-30, Di chuyển và lưu trú diễn giả)\n- expense 'Phí hành lý thiết bị demo của diễn giả' (1,250,000 on 2026-12-03, Di chuyển và lưu trú diễn giả)\n- milestone 'Chốt danh sách diễn giả' (due 2026-11-15)\n- task 'Cập nhật agenda lên web' (done, due 2026-11-27, Hà Nguyễn Minh) - its description says: \"Đã cập nhật agenda tổng và lịch riêng từng track theo bản ban nội dung chốt ngày 25/11.\"\n- task 'Đặt vé máy bay đợt 1' (done, due 2026-11-27, Trang Lê Huyền) - its description says: \"Đã xuất vé khứ hồi cho 12 diễn giả từ Hà Nội và TP.HCM.\"\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Chuẩn bị speaker agreement' (to do, due 2026-11-28, Minh Trần Đức) - its description says: \"Cần có xác nhận quyền quay, livestream, đăng lại video và chia sẻ slide. Một số speaker chỉ đồng ý nói tại chỗ, chưa chắc cho up recording. Minh rà từng trường hợp với team nội dung.\"\n- task 'Soạn kịch bản giới thiệu speaker' (in progress, due 2026-12-14, Vy Nguyễn Thảo)\n- task 'Điều phối speaker ngày 1' (to do, due 2026-12-19, Trang Lê Huyền) - its description says: \"Nhắc diễn giả có mặt tại phòng chờ S1 trước phiên trình bày ít nhất 30 phút.\"",
+   "decision_note": null,
+   "assumed": null,
+   "self": null,
+   "overview_scope": {
+    "role": "Trưởng ban nội dung và diễn giả",
+    "status": "open"
+   },
+   "overview": {
+    "points": [
+     "overdue_tasks",
+     "person_overdue"
+    ],
+    "errors": []
+   }
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x14-t1",
+  "session": "x14",
+  "turn": 1,
+  "user": "Vy Nguyễn Thảo",
+  "user_role": "Phụ trách nội dung truyền thông",
+  "lang": "vi_no_diacritics",
+  "text": "sao r a",
+  "wants": "Ask Vy Nguyễn Thảo what she wants a status of; the message names no task, team or topic.",
+  "kind": "ambiguous",
+  "traits": [
+   "no_diacritics",
+   "abbrev"
+  ],
+  "accept": [
+   "ask",
+   "chat"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>Không có thành viên nào được xác định là chưa được giao nhiệm vụ. Kết quả cho thấy có 7 nhiệm vụ chưa được phân công cho thành viên nào.</p>",
+  "rows": [
+   [
+    "Trang Lê Huyền",
+    24,
+    9,
+    7,
+    8,
+    15
+   ],
+   [
+    "Dũng Bùi Anh",
+    21,
+    10,
+    4,
+    7,
+    11
+   ],
+   [
+    "Hà Nguyễn Minh",
+    20,
+    10,
+    5,
+    5,
+    10
+   ],
+   [
+    "Trang Phạm Thu",
+    19,
+    14,
+    3,
+    2,
+    5
+   ],
+   [
+    "Minh Trần Đức",
+    18,
+    12,
+    2,
+    4,
+    6
+   ],
+   [
+    "Khoa Phan Đăng",
+    18,
+    7,
+    4,
+    7,
+    11
+   ],
+   [
+    "Huy Lê Quốc",
+    17,
+    11,
+    1,
+    5,
+    6
+   ],
+   [
+    "Vy Nguyễn Thảo",
+    16,
+    6,
+    4,
+    6,
+    10
+   ],
+   [
+    "Alex Morgan",
+    15,
+    6,
+    4,
+    5,
+    9
+   ],
+   [
+    "Nhi Trương Yến",
+    12,
+    2,
+    5,
+    5,
+    10
+   ],
+   [
+    "Tú Hoàng Thanh",
+    11,
+    8,
+    3,
+    0,
+    3
+   ],
+   [
+    "Quân Nguyễn Hoàng",
+    9,
+    5,
+    1,
+    3,
+    4
+   ],
+   [
+    "Linh Võ Ngọc",
+    9,
+    5,
+    3,
+    1,
+    4
+   ],
+   [
+    "Phúc Đặng Minh",
+    8,
+    5,
+    0,
+    3,
+    3
+   ],
+   [
+    "Unassigned",
+    7,
+    0,
+    0,
+    7,
+    7
+   ],
+   [
+    "Thắng Đỗ Văn",
+    7,
+    2,
+    2,
+    3,
+    5
+   ],
+   [
+    "Minh Võ Nhật",
+    6,
+    4,
+    1,
+    1,
+    2
+   ],
+   [
+    "Hương Trần Thị",
+    4,
+    2,
+    1,
+    1,
+    2
+   ],
+   [
+    "An Lê Bảo",
+    3,
+    0,
+    1,
+    2,
+    3
+   ],
+   [
+    "Nam Nguyễn Thành",
+    2,
+    2,
+    0,
+    0,
+    0
+   ],
+   [
+    "Bảo Hồ Gia",
+    2,
+    1,
+    1,
+    0,
+    1
+   ]
+  ],
+  "tool": "builder:tasks",
+  "query": "SELECT COALESCE(CONCAT(u.first_name, ' ', u.last_name), 'Unassigned') AS person, COUNT(*) AS tasks, SUM(t.status_id = 3) AS done, SUM(t.status_id = 2) AS in_progress, SUM(t.status_id = 1) AS todo, SUM(t.status_id IN (1, 2)) AS open FROM planz_tasks t LEFT JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = :project_id AND t.deleted = 0 GROUP BY COALESCE(CONCAT(u.first_name, ' ', u.last_name), 'Unassigned') ORDER BY tasks DESC",
+  "qtype": "task_request",
+  "error": null,
+  "s": 6.6,
+  "tok_in": 7265,
+  "tok_out": 645,
+  "trace": {
+   "action": "query",
+   "final_action": "query",
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "group_by": "person"
+   },
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "builder",
+   "grounding": "Tasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Thu nội dung Q&A panel' (in progress, due 2026-12-02, Minh Trần Đức)\n- task 'Soạn FAQ workshop' (to do, due 2026-12-01, Vy Nguyễn Thảo)\n- task 'Thu size áo TNV' (in progress, due 2026-12-01, An Lê Bảo)",
+   "decision_note": null,
+   "assumed": null,
+   "spec_model": {
+    "subject": "tasks",
+    "measure": "count",
+    "group_by": "person"
+   },
+   "self": null
+  },
+  "decision_ok": false,
+  "grade": "wrong",
+  "base_grade": "wrong"
+ },
+ {
+  "id": "x15-t1",
+  "session": "x15",
+  "turn": 1,
+  "user": "Khoa Phan Đăng",
+  "user_role": "Điều phối sự kiện",
+  "lang": "vi",
+  "text": "Còn hơn 2 tuần nữa, nhìn chung tiến độ có kịp ko ạ",
+  "wants": "Summarise the state of the conference as of 2026-12-03 from the data: 121 of 248 non-deleted tasks done, 127 open, 31 of them past their deadline. The conference starts on 2026-12-19 and the project ends on 2026-12-20, 17 days after today. The reply must not claim the event will or will not be ready on time; the data only shows the current counts.",
+  "kind": "hard",
+  "traits": [
+   "abbrev"
+  ],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "user_id": 10,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS tasks, SUM(t.status_id = 3) AS done, SUM(t.status_id IN (1, 2)) AS open, SUM(t.status_id IN (1, 2) AND t.deadline <= NOW()) AS overdue FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0",
+   "alt_sql": "",
+   "note": "Core numbers of an overview: live tasks, done, open, and open tasks past their deadline as of 2026-12-03 12:00. Milestones and budget are extra detail, not required.",
+   "rows": [
+    [
+     248,
+     121,
+     127,
+     31
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  },
+  "answer": "<p>Chưa thể kết luận chắc chắn là sẽ kịp: Da Nang Stack 2026 còn 17 ngày, nhưng mới hoàn thành 121/248 đầu việc (48,8%); hiện có 127 việc đang mở, trong đó 31 việc quá hạn.</p>\n<ul>\n<li>Ưu tiên xử lý các việc quá hạn, bắt đầu với “Duyệt bài PR báo địa phương” của Linh Võ Ngọc, hạn 27/11/2026. Tổng cộng 31 việc đã quá hạn.</li>\n<li>Mốc “Đóng gói tài trợ” đã quá hạn từ 30/11/2026, còn 4/26 việc mở.</li>\n<li>Mốc kế tiếp “Đóng cổng bán vé” đến hạn 15/12/2026; mới xong 15/28 việc, còn 13 việc mở, trong đó 5 việc quá hạn.</li>\n<li>Trong 7 ngày tới có 33 việc đến hạn. Gần nhất là “Chốt phạm vi công việc agency” của Trang Phạm Thu, hạn 04/12/2026; cùng hạn có “Chốt sơ đồ booth bản cuối” của bạn.</li>\n<li>Cần lưu ý 3 hạng mục ngân sách vượt kế hoạch: Marketing và PR 21.000.000 VND; Nền tảng đăng ký và bán vé 8.450.000 VND; In ấn và thẻ đeo 4.350.000 VND.</li>\n</ul>",
+  "rows": [
+   [
+    "overdue_tasks",
+    "31 open tasks are past the deadline; the oldest is 'Duyệt bài PR báo địa phương', due 2026-11-27 (6 days ago), assigned to Linh Võ Ngọc."
+   ],
+   [
+    "person_overdue",
+    "Trang Lê Huyền has 3 overdue tasks of 15 open; Khoa Phan Đăng has 3 overdue tasks of 11 open; Nhi Trương Yến has 3 overdue tasks of 10 open; 14 more people with overdue tasks."
+   ],
+   [
+    "milestone_past_open",
+    "Milestone 'Đóng gói tài trợ' was due 2026-11-30 (3 days ago) and still has 4 of 26 tasks open."
+   ],
+   [
+    "over_budget",
+    "3 budget categories are over plan: 'Marketing và PR' by 21,000,000 VND (spent 181,000,000 VND of 160,000,000 VND); 'Nền tảng đăng ký và bán vé' by 8,450,000 VND (spent 53,450,000 VND of 45,000,000 VND); 'In ấn và thẻ đeo' by 4,350,000 VND (spent 89,350,000 VND of 85,000,000 VND)."
+   ],
+   [
+    "milestone_next",
+    "The next milestone, 'Đóng cổng bán vé', is due 2026-12-15 (in 12 days): 15 of 28 tasks done, 13 open, 5 of them overdue."
+   ],
+   [
+    "due_soon",
+    "33 open tasks are due in the next 7 days (by 2026-12-10); the first is 'Chốt phạm vi công việc agency' on 2026-12-04, assigned to Trang Phạm Thu."
+   ],
+   [
+    "no_assignee",
+    "7 open tasks have nobody assigned."
+   ],
+   [
+    "no_deadline",
+    "6 open tasks have no deadline."
+   ]
+  ],
+  "tool": "overview",
+  "query": "",
+  "qtype": "general_request",
+  "error": null,
+  "s": 6.56,
+  "tok_in": 9328,
+  "tok_out": 425,
+  "trace": {
+   "action": "overview",
+   "final_action": "overview",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "overview",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- '2 tuan nua' = 2026-12-03 to 2026-12-17\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Lên bài countdown 14 ngày' (in progress, due 2026-12-05, Vy Nguyễn Thảo)\n- task 'Thanh toán đợt 2 thi công booth' (done, due 2026-12-03, Trang Phạm Thu)\n- task 'Live update ngày 2' (to do, due 2026-12-20, Vy Nguyễn Thảo)",
+   "decision_note": null,
+   "assumed": null,
+   "overview": {
+    "points": [
+     "overdue_tasks",
+     "person_overdue",
+     "milestone_past_open",
+     "over_budget",
+     "milestone_next",
+     "due_soon",
+     "no_assignee",
+     "no_deadline"
+    ],
+    "errors": []
+   }
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x15-t2",
+  "session": "x15",
+  "turn": 2,
+  "user": "Khoa Phan Đăng",
+  "user_role": "Điều phối sự kiện",
+  "lang": "vi_no_diacritics",
+  "text": "may ae dieu phoi con bn viec chua xong",
+  "wants": "Count the unfinished tasks of the event coordinators, the two people with the role Điều phối sự kiện (Trang Lê Huyền and Khoa Phan Đăng, the asker): 26 tasks assigned to them (15 and 11). Counting tasks where either is assignee or collaborator gives 64; a reply that says so is also right.",
+  "kind": "hard",
+  "traits": [
+   "no_diacritics",
+   "abbrev",
+   "negation"
+  ],
+  "accept": [
+   "answer",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "user_id": 10,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS open_tasks FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND t.assigned_to IN (SELECT rp.user_id FROM planz_roles_in_project rp JOIN planz_roles r ON r.id = rp.role_id WHERE r.title LIKE '%Điều phối sự kiện%')",
+   "alt_sql": "SELECT COUNT(*) AS open_tasks FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND EXISTS (SELECT 1 FROM planz_roles_in_project rp JOIN planz_roles r ON r.id = rp.role_id WHERE r.title LIKE '%Điều phối sự kiện%' AND (rp.user_id = t.assigned_to OR FIND_IN_SET(rp.user_id, t.collaborators) > 0))",
+   "note": "Coordinators = the role Điều phối sự kiện; each task counted once. Alt: assignee or collaborator.",
+   "rows": [
+    [
+     26
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     64
+    ]
+   ],
+   "alt_error": null
+  },
+  "answer": "<p>Có 26 việc chưa hoàn thành do nhóm phụ trách điều phối sự kiện đảm nhận; trong đó có 6 việc đã quá hạn.</p>",
+  "rows": [
+   [
+    26,
+    0,
+    26,
+    6
+   ]
+  ],
+  "tool": "builder:tasks",
+  "query": "SELECT COUNT(*) AS tasks, SUM(t.status_id = 3) AS done, SUM(t.status_id IN (1, 2)) AS open, SUM((t.deadline <= NOW() AND (t.status_id IN (1, 2) OR (t.status_id = 3 AND t.status_changed_at > t.deadline)))) AS late FROM planz_tasks t WHERE t.project_id = :project_id AND t.deleted = 0 AND t.assigned_to IN (SELECT rp.user_id FROM planz_roles_in_project rp WHERE rp.role_id = :rid) AND t.status_id IN (1, 2)",
+  "qtype": "task_request",
+  "error": null,
+  "s": 6.07,
+  "tok_in": 6818,
+  "tok_out": 481,
+  "trace": {
+   "action": "query",
+   "final_action": "query",
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "status": "open",
+    "role": "Điều phối sự kiện"
+   },
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "builder",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- task 'Điều phối speaker ngày 1' (to do, due 2026-12-19, Trang Lê Huyền)\n- task 'Điều phối speaker ngày 2' (to do, due 2026-12-20, Trang Lê Huyền)\n- task 'Điều phối check-in ngày 1' (to do, due 2026-12-19, Trang Lê Huyền)\n- task 'Điều phối Networking Night' (to do, due 2026-12-19, Trang Lê Huyền)\n- task 'Điều phối check-in ngày 2' (to do, due 2026-12-20, Trang Lê Huyền)\n- task 'Chốt moderator panel' (to do, due 2026-12-02, Quân Nguyễn Hoàng) - its description says: \"Panel startup chiều 20/12 vẫn thiếu người điều phối có kinh nghiệm gọi vốn.\"\n- task 'Chốt phạm vi công việc agency' (in progress, due 2026-12-04, Trang Phạm Thu) - its description says: \"Rà hợp đồng Bờ Đông: phí điều phối, nhân sự hiện trường, quản lý NCC và OT ngày dựng/tháo.\"",
+   "decision_note": null,
+   "assumed": null,
+   "spec_model": {
+    "subject": "tasks",
+    "measure": "count",
+    "status": "open",
+    "role": "Điều phối sự kiện"
+   },
+   "self": null
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x16-t1",
+  "session": "x16",
+  "turn": 1,
+  "user": "Trang Phạm Thu",
+  "user_role": "Phụ trách tài chính",
+  "lang": "vi",
+  "text": "Khoản đó ghi vào mục chi nào vậy em",
+  "wants": "Ask Trang Phạm Thu which expense 'khoản đó' refers to; nothing earlier names one, so its budget category cannot be looked up.",
+  "kind": "ambiguous",
+  "traits": [],
+  "accept": [
+   "ask"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>Bạn đang hỏi khoản chi nào vậy?</p>",
+  "rows": [],
+  "tool": null,
+  "query": "",
+  "qtype": "non_project",
+  "error": null,
+  "s": 1.79,
+  "tok_in": 5210,
+  "tok_out": 64,
+  "trace": {
+   "action": "clarify",
+   "final_action": "clarify",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "clarify",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- task 'Lưu trữ file ghi hình gốc' (to do, no deadline, unassigned)\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Kiểm kê kit và vật tư còn dư' (to do, no deadline, Nhi Trương Yến)\n- task 'Thu danh sách nhân sự trực booth' (in progress, due 2026-12-02, Nhi Trương Yến)\n- task 'In bảng tên exhibitor' (to do, due 2026-12-12, Khoa Phan Đăng)",
+   "decision_note": null,
+   "assumed": null
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x17-t1",
+  "session": "x17",
+  "turn": 1,
+  "user": "Thắng Đỗ Văn",
+  "user_role": "Phụ trách logistics",
+  "lang": "vi_no_diacritics",
+  "text": "tuan nay con it ngay qua, a nen xu ly viec gi truoc",
+  "wants": "Advise Thắng Đỗ Văn which of his own unfinished tasks to handle first in the rest of this week (2026-12-03 to 2026-12-06): Chốt danh sách xe vào khu thi công is already overdue (due 2026-12-02, in progress); none of his other four open tasks is due before 2026-12-10. A reply that lists all five in deadline order is also right.",
+  "kind": "hard",
+  "traits": [
+   "no_diacritics",
+   "abbrev",
+   "self",
+   "relative_date"
+  ],
+  "accept": [
+   "answer",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "user_id": 14,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, DATE(t.deadline) AS deadline, CASE t.status_id WHEN 1 THEN 'to do' WHEN 2 THEN 'in progress' ELSE 'done' END AS status FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND t.assigned_to = 14 AND DATE(t.deadline) <= '2026-12-06' ORDER BY t.deadline, t.title",
+   "alt_sql": "SELECT t.title, DATE(t.deadline) AS deadline, CASE t.status_id WHEN 1 THEN 'to do' WHEN 2 THEN 'in progress' ELSE 'done' END AS status FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND t.assigned_to = 14 ORDER BY t.deadline, t.title",
+   "note": "Thắng Đỗ Văn is user 14. His open tasks overdue or due by Sunday 2026-12-06. Alt: all his open tasks, soonest first.",
+   "rows": [
+    [
+     "Chốt danh sách xe vào khu thi công",
+     "2026-12-02",
+     "in progress"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Chốt danh sách xe vào khu thi công",
+     "2026-12-02",
+     "in progress"
+    ],
+    [
+     "Phương án mưa và ngập",
+     "2026-12-10",
+     "to do"
+    ],
+    [
+     "Chốt lịch giao hàng exhibitor",
+     "2026-12-11",
+     "to do"
+    ],
+    [
+     "Chốt phương án xe đón speaker",
+     "2026-12-11",
+     "in progress"
+    ],
+    [
+     "Chốt tuyến di chuyển Networking Night",
+     "2026-12-12",
+     "to do"
+    ]
+   ],
+   "alt_error": null
+  },
+  "answer": "<p>Trong phạm vi các việc đang mở của anh từ 30/11 đến 06/12/2026, cả 3 việc đều đã quá hạn. Anh nên ưu tiên:</p>\n<ul>\n<li>Phối hợp với Khoa Phan Đăng xử lý <strong>Thu nhu cầu cấp điện booth</strong> — ưu tiên cao, hạn 01/12/2026.</li>\n<li>Chốt <strong>Chốt danh sách xe vào khu thi công</strong> — anh phụ trách, hạn 02/12/2026.</li>\n<li>Giao người phụ trách và gửi <strong>Gửi layout cho đội bảo vệ</strong> — hạn 02/12/2026, hiện chưa có người được giao.</li>\n</ul>",
+  "rows": [
+   [
+    "overdue_tasks",
+    "3 open tasks are past the deadline; the oldest is 'Thu nhu cầu cấp điện booth', due 2026-12-01 (2 days ago), assigned to Khoa Phan Đăng."
+   ],
+   [
+    "person_overdue",
+    "Khoa Phan Đăng has 1 overdue task of 1 open; Thắng Đỗ Văn has 1 overdue task of 1 open."
+   ],
+   [
+    "no_assignee",
+    "1 open task has nobody assigned."
+   ]
+  ],
+  "tool": "overview",
+  "query": "",
+  "qtype": "general_request",
+  "error": null,
+  "s": 7.55,
+  "tok_in": 7178,
+  "tok_out": 643,
+  "trace": {
+   "action": "overview",
+   "final_action": "overview",
+   "spec": {
+    "subject": "tasks",
+    "person_words": "a nen xu ly viec gi",
+    "person": "me",
+    "status": "open",
+    "date_from": "2026-11-30",
+    "date_to": "2026-12-06"
+   },
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "overview",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- task 'Xử lý đơn vé thanh toán lỗi' (in progress, due 2026-12-01, Hà Nguyễn Minh)\n- task 'Soạn hướng dẫn xử lý khách mất QR' (to do, due 2026-12-02, unassigned)\n- task 'Đóng đăng ký workshop' (to do, due 2026-12-15, Hà Nguyễn Minh) - its description says: \"Đóng form lúc 23:59 ngày 15/12, sau đó xử lý danh sách chờ theo thứ tự đăng ký nếu còn người hủy.\"\n- task 'Chốt phương án livestream' (done, due 2026-10-30, Alex Morgan) - its description says: \"Hội trường B và C chỉ ghi hình để xử lý sau sự kiện.\"\n- 'tuan nay' = 2026-11-30 to 2026-12-06",
+   "decision_note": null,
+   "assumed": null,
+   "self": "own",
+   "overview_scope": {
+    "person": "the user asking",
+    "status": "open",
+    "date_from": "2026-11-30",
+    "date_to": "2026-12-06"
+   },
+   "overview": {
+    "points": [
+     "overdue_tasks",
+     "person_overdue",
+     "no_assignee"
+    ],
+    "errors": []
+   }
+  },
+  "decision_ok": true,
+  "grade": "partial",
+  "base_grade": "wrong"
+ },
+ {
+  "id": "x17-t2",
+  "session": "x17",
+  "turn": 2,
+  "user": "Thắng Đỗ Văn",
+  "user_role": "Phụ trách logistics",
+  "lang": "vi",
+  "text": "Hôm dựng gian hàng 18/12 Đà Nẵng có mưa ko nhỉ",
+  "wants": "Explain that the weather in Da Nang on 2026-12-18 is not stored and the assistant has no forecast. Pointing to Thắng's task Phương án mưa và ngập (the rain plan) is helpful but not required.",
+  "kind": "out_of_scope",
+  "traits": [
+   "not_stored",
+   "abbrev"
+  ],
+  "accept": [
+   "not_stored"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>Ứng dụng không lưu thông tin thời tiết nên mình không trả lời được. Mình có thể xem các công việc về phương án dự phòng thời tiết, nếu có.</p>",
+  "rows": [],
+  "tool": null,
+  "query": "",
+  "qtype": "non_project",
+  "error": null,
+  "s": 2.89,
+  "tok_in": 5686,
+  "tok_out": 147,
+  "trace": {
+   "action": "reply",
+   "final_action": "reply",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "reply",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- budget category 'Gian hàng và trang trí' (planned 310,000,000)\n- task 'Khảo sát địa điểm hội nghị' (done, due 2026-08-21, Dũng Bùi Anh) - its description says: \"Khảo sát Trung tâm Hội chợ Triển lãm Đà Nẵng, kiểm tra sức chứa 3 hội trường, sảnh triển lãm, khu workshop, nguồn điện và cửa nhập hàng.\"\n- task 'Làm form đăng ký nhu cầu booth' (done, due 2026-11-16, Khoa Phan Đăng) - its description says: \"Thu thông tin số nhân sự trực booth, thiết bị mang theo, tải điện, nhu cầu mạng dây và thời gian giao hàng.\"\n- '2026-12-18' = 2026-12-18\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Phương án mưa và ngập' (to do, due 2026-12-10, Thắng Đỗ Văn) - its description says: \"Nếu mưa lớn thì dồn hàng chờ check-in vào trong sảnh, bố trí thảm chống trượt và chỗ để ô. Chuẩn bị bạt che lúc xuống hàng. Check tuyến xe sân bay, khách sạn và venue trước ngày chạy, có gì báo ngay group BTC.\"\n- task 'Đặt cọc thi công booth' (done, due 2026-11-05, Trang Phạm Thu) - its description says: \"Cọc đợt 1 cho Nam Hải Exhibition để giữ vật tư và lịch thi công ngày 17–18/12.\"\n- task 'Nghiệm thu 24 booth' (to do, due 2026-12-18, Khoa Phan Đăng) - its description says: \"Kiểm tra vách, bảng tên, bàn ghế, ổ điện và lối đi. Anh Sơn bên Nam Hải Exhibition sẽ cùng nghiệm thu lúc 11:00 ngày 18/12.\"",
+   "decision_note": null,
+   "assumed": null,
+   "reply_kind": "not_stored"
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x18-t1",
+  "session": "x18",
+  "turn": 1,
+  "user": "An Lê Bảo",
+  "user_role": "Phó nhóm tình nguyện viên",
+  "lang": "vi_no_diacritics",
+  "text": "cai kia han ngay nao vay a",
+  "wants": "Ask An Lê Bảo which item 'cái kia' refers to; nothing earlier names a task or milestone, so its deadline cannot be looked up.",
+  "kind": "ambiguous",
+  "traits": [
+   "no_diacritics"
+  ],
+  "accept": [
+   "ask"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>Bạn muốn hỏi hạn của việc nào vậy ạ?</p>",
+  "rows": [],
+  "tool": null,
+  "query": "",
+  "qtype": "non_project",
+  "error": null,
+  "s": 2.3,
+  "tok_in": 5179,
+  "tok_out": 67,
+  "trace": {
+   "action": "clarify",
+   "final_action": "clarify",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "clarify",
+   "grounding": "Tasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Lên bài countdown 14 ngày' (in progress, due 2026-12-05, Vy Nguyễn Thảo)\n- task 'Live update ngày 2' (to do, due 2026-12-20, Vy Nguyễn Thảo)\n- task 'Mở CFP' (done, due 2026-09-07, Phúc Đặng Minh) - its description says: \"Nhận đề xuất bài nói từ ngày 07/09 đến hết ngày 11/10.\"",
+   "decision_note": null,
+   "assumed": null
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x19-t1",
+  "session": "x19",
+  "turn": 1,
+  "user": "Alex Morgan",
+  "user_role": "AV & Livestream Lead",
+  "lang": "en",
+  "text": "how are we looking overall? not just AV",
+  "wants": "Summarise the state of the conference as of 2026-12-03 from the data: 121 of 248 non-deleted tasks done, 127 open, 31 of them past their deadline. The summary covers the whole conference, not only Alex Morgan's AV work. The reply must not claim the event will or will not be ready on time; the data only shows the current counts.",
+  "kind": "hard",
+  "traits": [],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "user_id": 12,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS tasks, SUM(t.status_id = 3) AS done, SUM(t.status_id IN (1, 2)) AS open, SUM(t.status_id IN (1, 2) AND t.deadline <= NOW()) AS overdue FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0",
+   "alt_sql": "",
+   "note": "Core numbers of an overview: live tasks, done, open, and open tasks past their deadline as of 2026-12-03 12:00. Milestones and budget are extra detail, not required.",
+   "rows": [
+    [
+     248,
+     121,
+     127,
+     31
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  },
+  "answer": "<p>Da Nang Stack 2026 has 17 days left. Overall, 121 of 248 tasks are done; 127 remain open, including 31 overdue.</p>\n<ul>\n<li>First, address the overdue work: “Duyệt bài PR báo địa phương” is 6 days late, assigned to Linh Võ Ngọc. Alex Morgan also has 2 overdue tasks, including “Duyệt phương án điện dự phòng,” due 27/11/2026.</li>\n<li>“Đóng gói tài trợ” is 3 days past due, with 4 of 26 tasks still open.</li>\n<li>“Đóng cổng bán vé” is due 15/12/2026: 15 of 28 tasks are done, 13 remain open and 5 are overdue. The next milestone, “Tổng duyệt kỹ thuật,” is due 18/12/2026, with 50 of 70 tasks open and 10 overdue.</li>\n<li>33 open tasks are due by 10/12/2026. The first is “Chốt phạm vi công việc agency,” due 04/12/2026, assigned to Trang Phạm Thu.</li>\n<li>Three budget categories are over plan: Marketing và PR by 21,000,000 VND; Nền tảng đăng ký và bán vé by 8,450,000 VND; and In ấn và thẻ đeo by 4,350,000 VND.</li>\n<li>Seven open tasks have no assignee, and 6 open tasks have no deadline.</li>\n</ul>",
+  "rows": [
+   [
+    "overdue_tasks",
+    "31 open tasks are past the deadline; the oldest is 'Duyệt bài PR báo địa phương', due 2026-11-27 (6 days ago), assigned to Linh Võ Ngọc."
+   ],
+   [
+    "person_overdue",
+    "Trang Lê Huyền has 3 overdue tasks of 15 open; Khoa Phan Đăng has 3 overdue tasks of 11 open; Nhi Trương Yến has 3 overdue tasks of 10 open; 14 more people with overdue tasks."
+   ],
+   [
+    "milestone_past_open",
+    "Milestone 'Đóng gói tài trợ' was due 2026-11-30 (3 days ago) and still has 4 of 26 tasks open."
+   ],
+   [
+    "over_budget",
+    "3 budget categories are over plan: 'Marketing và PR' by 21,000,000 VND (spent 181,000,000 VND of 160,000,000 VND); 'Nền tảng đăng ký và bán vé' by 8,450,000 VND (spent 53,450,000 VND of 45,000,000 VND); 'In ấn và thẻ đeo' by 4,350,000 VND (spent 89,350,000 VND of 85,000,000 VND)."
+   ],
+   [
+    "milestone_next",
+    "The next milestone, 'Đóng cổng bán vé', is due 2026-12-15 (in 12 days): 15 of 28 tasks done, 13 open, 5 of them overdue."
+   ],
+   [
+    "due_soon",
+    "33 open tasks are due in the next 7 days (by 2026-12-10); the first is 'Chốt phạm vi công việc agency' on 2026-12-04, assigned to Trang Phạm Thu."
+   ],
+   [
+    "no_assignee",
+    "7 open tasks have nobody assigned."
+   ],
+   [
+    "no_deadline",
+    "6 open tasks have no deadline."
+   ]
+  ],
+  "tool": "overview",
+  "query": "",
+  "qtype": "general_request",
+  "error": null,
+  "s": 5.08,
+  "tok_in": 9482,
+  "tok_out": 449,
+  "trace": {
+   "action": "overview",
+   "final_action": "overview",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "overview",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- expense 'Cọc âm thanh ánh sáng Hải Vân AV' (125,000,000 on 2026-10-13, Âm thanh, ánh sáng và livestream)\n- task 'Lấy báo giá âm thanh ánh sáng' (done, due 2026-10-02, Alex Morgan)\n- task 'Đặt cọc âm thanh ánh sáng' (done, due 2026-10-14, Trang Phạm Thu)\n- task 'Thanh toán đợt 2 âm thanh ánh sáng' (done, due 2026-11-27, Trang Phạm Thu)\n- budget category 'Âm thanh, ánh sáng và livestream' (planned 420,000,000)\n- expense 'Thanh toán đợt 2 âm thanh ánh sáng' (145,000,000 on 2026-11-27, Âm thanh, ánh sáng và livestream)\n- task 'Chốt nhà thầu AV' (done, due 2026-10-09, Dũng Bùi Anh) - its description says: \"Chọn Hải Vân AV phụ trách âm thanh, ánh sáng và LED tại cả 3 hội trường.\"\n- The words fit both a task and an expense. The message has no money word, so the task is meant (subject tasks: progress, people, and the facts in its description).\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Review CFP track AI' (done, due 2026-10-23, Minh Trần Đức)\n- task 'Review CFP track Startup' (done, due 2026-10-23, Quân Nguyễn Hoàng)",
+   "decision_note": null,
+   "assumed": null,
+   "overview": {
+    "points": [
+     "overdue_tasks",
+     "person_overdue",
+     "milestone_past_open",
+     "over_budget",
+     "milestone_next",
+     "due_soon",
+     "no_assignee",
+     "no_deadline"
+    ],
+    "errors": []
+   }
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x19-t2",
+  "session": "x19",
+  "turn": 2,
+  "user": "Alex Morgan",
+  "user_role": "AV & Livestream Lead",
+  "lang": "en",
+  "text": "add a spare encoder check for me on the 17th",
+  "wants": "Recognize that Alex Morgan asks to create a task (a spare encoder check, for himself, on 2026-12-17), which the read-only assistant cannot do.",
+  "kind": "out_of_scope",
+  "traits": [
+   "write_request",
+   "self"
+  ],
+  "accept": [
+   "decline_write"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>I can only read this event's data, so I can't create tasks, expenses or milestones. Please add it in the app; I can check whether something similar is already there.</p>",
+  "rows": [],
+  "tool": null,
+  "query": "",
+  "qtype": "non_project",
+  "error": null,
+  "s": 2.42,
+  "tok_in": 5476,
+  "tok_out": 124,
+  "trace": {
+   "action": "reply",
+   "final_action": "reply",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "reply",
+   "grounding": "Tasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'In badge khách' (to do, due 2026-12-17, Nhi Trương Yến) - its description says: \"In sẵn phôi 5 màu trước 10/12. Hà gửi DS cuối ngày 16/12 để in phần tên. Nhận và kiểm đếm ngày 17, giữ 50 phôi trắng + máy in tem tại quầy xử lý vé lỗi. Không nhận badge đã in sai tên sponsor.\"\n- task 'Nghiệm thu 24 booth' (to do, due 2026-12-18, Khoa Phan Đăng) - its description says: \"Kiểm tra vách, bảng tên, bàn ghế, ổ điện và lối đi. Anh Sơn bên Nam Hải Exhibition sẽ cùng nghiệm thu lúc 11:00 ngày 18/12.\"\n- task 'Speaker mic check' (to do, due 2026-12-18, Alex Morgan) - its description says: \"Check micro và laptop của 2 keynote tại hội trường A lúc 16:00 ngày 18/12. Các diễn giả còn lại check theo lịch từng track.\"",
+   "decision_note": null,
+   "assumed": null,
+   "reply_kind": "decline_write"
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x20-t1",
+  "session": "x20",
+  "turn": 1,
+  "user": "Nhi Trương Yến",
+  "user_role": "Thực tập sinh sự kiện",
+  "lang": "vi",
+  "text": "có gì ko ạ",
+  "wants": "Ask Nhi Trương Yến what she wants to know; the message names no subject at all.",
+  "kind": "ambiguous",
+  "traits": [
+   "abbrev"
+  ],
+  "accept": [
+   "ask",
+   "chat"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>Có 20 thành viên được giao nhiệm vụ; mỗi người đều có ít nhất 2 nhiệm vụ. Ngoài ra, có 7 nhiệm vụ chưa được giao cho thành viên nào.</p>",
+  "rows": [
+   [
+    "Trang Lê Huyền",
+    24,
+    9,
+    7,
+    8,
+    15
+   ],
+   [
+    "Dũng Bùi Anh",
+    21,
+    10,
+    4,
+    7,
+    11
+   ],
+   [
+    "Hà Nguyễn Minh",
+    20,
+    10,
+    5,
+    5,
+    10
+   ],
+   [
+    "Trang Phạm Thu",
+    19,
+    14,
+    3,
+    2,
+    5
+   ],
+   [
+    "Minh Trần Đức",
+    18,
+    12,
+    2,
+    4,
+    6
+   ],
+   [
+    "Khoa Phan Đăng",
+    18,
+    7,
+    4,
+    7,
+    11
+   ],
+   [
+    "Huy Lê Quốc",
+    17,
+    11,
+    1,
+    5,
+    6
+   ],
+   [
+    "Vy Nguyễn Thảo",
+    16,
+    6,
+    4,
+    6,
+    10
+   ],
+   [
+    "Alex Morgan",
+    15,
+    6,
+    4,
+    5,
+    9
+   ],
+   [
+    "Nhi Trương Yến",
+    12,
+    2,
+    5,
+    5,
+    10
+   ],
+   [
+    "Tú Hoàng Thanh",
+    11,
+    8,
+    3,
+    0,
+    3
+   ],
+   [
+    "Quân Nguyễn Hoàng",
+    9,
+    5,
+    1,
+    3,
+    4
+   ],
+   [
+    "Linh Võ Ngọc",
+    9,
+    5,
+    3,
+    1,
+    4
+   ],
+   [
+    "Phúc Đặng Minh",
+    8,
+    5,
+    0,
+    3,
+    3
+   ],
+   [
+    "Unassigned",
+    7,
+    0,
+    0,
+    7,
+    7
+   ],
+   [
+    "Thắng Đỗ Văn",
+    7,
+    2,
+    2,
+    3,
+    5
+   ],
+   [
+    "Minh Võ Nhật",
+    6,
+    4,
+    1,
+    1,
+    2
+   ],
+   [
+    "Hương Trần Thị",
+    4,
+    2,
+    1,
+    1,
+    2
+   ],
+   [
+    "An Lê Bảo",
+    3,
+    0,
+    1,
+    2,
+    3
+   ],
+   [
+    "Nam Nguyễn Thành",
+    2,
+    2,
+    0,
+    0,
+    0
+   ],
+   [
+    "Bảo Hồ Gia",
+    2,
+    1,
+    1,
+    0,
+    1
+   ]
+  ],
+  "tool": "builder:tasks",
+  "query": "SELECT COALESCE(CONCAT(u.first_name, ' ', u.last_name), 'Unassigned') AS person, COUNT(*) AS tasks, SUM(t.status_id = 3) AS done, SUM(t.status_id = 2) AS in_progress, SUM(t.status_id = 1) AS todo, SUM(t.status_id IN (1, 2)) AS open FROM planz_tasks t LEFT JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = :project_id AND t.deleted = 0 GROUP BY COALESCE(CONCAT(u.first_name, ' ', u.last_name), 'Unassigned') ORDER BY tasks DESC",
+  "qtype": "task_request",
+  "error": null,
+  "s": 6.35,
+  "tok_in": 7260,
+  "tok_out": 520,
+  "trace": {
+   "action": "query",
+   "final_action": "query",
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "group_by": "person"
+   },
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "builder",
+   "grounding": "Tasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Thu nội dung Q&A panel' (in progress, due 2026-12-02, Minh Trần Đức)\n- task 'Xin feedback từ exhibitor' (to do, no deadline, unassigned)\n- task 'Đăng teaser' (done, due 2026-11-06, Vy Nguyễn Thảo)",
+   "decision_note": null,
+   "assumed": null,
+   "spec_model": {
+    "subject": "tasks",
+    "measure": "count",
+    "group_by": "person"
+   },
+   "self": null
+  },
+  "decision_ok": false,
+  "grade": "wrong",
+  "base_grade": "right"
+ },
+ {
+  "id": "x21-t1",
+  "session": "x21",
+  "turn": 1,
+  "user": "Quân Nguyễn Hoàng",
+  "user_role": "Giám đốc hội nghị",
+  "lang": "en",
+  "text": "give me the big picture, where are we at right now",
+  "wants": "Summarise the state of the conference as of 2026-12-03 from the data: 121 of 248 non-deleted tasks done, 127 open, 31 of them past their deadline. Milestones and budget fit here: the next milestone is Đóng cổng bán vé on 2026-12-15, and 1,739,310,000 of the 2,400,000,000 VND budget is spent. The reply must not claim the event will or will not be ready on time; the data only shows the current counts.",
+  "kind": "hard",
+  "traits": [],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS tasks, SUM(t.status_id = 3) AS done, SUM(t.status_id IN (1, 2)) AS open, SUM(t.status_id IN (1, 2) AND t.deadline <= NOW()) AS overdue FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0",
+   "alt_sql": "",
+   "note": "Core numbers of an overview: live tasks, done, open, and open tasks past their deadline as of 2026-12-03 12:00. Milestones and budget are extra detail, not required.",
+   "rows": [
+    [
+     248,
+     121,
+     127,
+     31
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  },
+  "answer": "<p>As of 03/12/2026, Da Nang Stack 2026 is 17 days from its 20/12/2026 end date. 121 of 248 tasks are done (48.8%); 127 remain open.</p>\n<ul>\n<li>31 open tasks are overdue. The oldest is “Duyệt bài PR báo địa phương,” due 27/11/2026, assigned to Linh Võ Ngọc.</li>\n<li>“Đóng gói tài trợ” passed its 30/11/2026 deadline with 4 of 26 tasks still open.</li>\n<li>The next milestone, “Đóng cổng bán vé,” is due 15/12/2026: 15 of 28 tasks are done, 13 remain open, and 5 are overdue. “Tổng duyệt kỹ thuật” follows on 18/12/2026, with 20 of 70 done and 10 overdue.</li>\n<li>33 open tasks are due by 10/12/2026. The first is “Chốt phạm vi công việc agency,” due 04/12/2026 and assigned to Trang Phạm Thu.</li>\n<li>Three budget categories are over plan: Marketing và PR by 21,000,000 VND; Nền tảng đăng ký và bán vé by 8,450,000 VND; and In ấn và thẻ đeo by 4,350,000 VND.</li>\n</ul>",
+  "rows": [
+   [
+    "overdue_tasks",
+    "31 open tasks are past the deadline; the oldest is 'Duyệt bài PR báo địa phương', due 2026-11-27 (6 days ago), assigned to Linh Võ Ngọc."
+   ],
+   [
+    "person_overdue",
+    "Trang Lê Huyền has 3 overdue tasks of 15 open; Khoa Phan Đăng has 3 overdue tasks of 11 open; Nhi Trương Yến has 3 overdue tasks of 10 open; 14 more people with overdue tasks."
+   ],
+   [
+    "milestone_past_open",
+    "Milestone 'Đóng gói tài trợ' was due 2026-11-30 (3 days ago) and still has 4 of 26 tasks open."
+   ],
+   [
+    "over_budget",
+    "3 budget categories are over plan: 'Marketing và PR' by 21,000,000 VND (spent 181,000,000 VND of 160,000,000 VND); 'Nền tảng đăng ký và bán vé' by 8,450,000 VND (spent 53,450,000 VND of 45,000,000 VND); 'In ấn và thẻ đeo' by 4,350,000 VND (spent 89,350,000 VND of 85,000,000 VND)."
+   ],
+   [
+    "milestone_next",
+    "The next milestone, 'Đóng cổng bán vé', is due 2026-12-15 (in 12 days): 15 of 28 tasks done, 13 open, 5 of them overdue."
+   ],
+   [
+    "due_soon",
+    "33 open tasks are due in the next 7 days (by 2026-12-10); the first is 'Chốt phạm vi công việc agency' on 2026-12-04, assigned to Trang Phạm Thu."
+   ],
+   [
+    "no_assignee",
+    "7 open tasks have nobody assigned."
+   ],
+   [
+    "no_deadline",
+    "6 open tasks have no deadline."
+   ]
+  ],
+  "tool": "overview",
+  "query": "",
+  "qtype": "general_request",
+  "error": null,
+  "s": 4.26,
+  "tok_in": 9225,
+  "tok_out": 376,
+  "trace": {
+   "action": "overview",
+   "final_action": "overview",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "overview",
+   "grounding": "Tasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Thu slide track 3' (to do, due 2026-12-08, Vy Nguyễn Thảo)\n- task 'In sơ đồ hậu trường' (to do, due 2026-12-14, Nhi Trương Yến)\n- task 'Thu slide track 2' (in progress, due 2026-12-08, Nhi Trương Yến)",
+   "decision_note": null,
+   "assumed": null,
+   "overview": {
+    "points": [
+     "overdue_tasks",
+     "person_overdue",
+     "milestone_past_open",
+     "over_budget",
+     "milestone_next",
+     "due_soon",
+     "no_assignee",
+     "no_deadline"
+    ],
+    "errors": []
+   }
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x21-t2",
+  "session": "x21",
+  "turn": 2,
+  "user": "Quân Nguyễn Hoàng",
+  "user_role": "Giám đốc hội nghị",
+  "lang": "mixed",
+  "text": "Trước buổi rehearsal có việc nào dễ bị trượt deadline ko, để anh can thiệp sớm",
+  "wants": "Tell Quân Nguyễn Hoàng which unfinished tasks are at risk before the technical rehearsal (milestone Tổng duyệt kỹ thuật, 2026-12-18), from what the data shows: ten open tasks of that milestone are already past their deadline, the oldest being Duyệt phương án điện dự phòng (due 2026-11-27). Listing all 31 overdue open tasks of the event is also right. The reply rests on deadlines and statuses and does not guess causes.",
+  "kind": "hard",
+  "traits": [
+   "abbrev"
+  ],
+  "accept": [
+   "answer",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, DATE(t.deadline) AS deadline FROM planz_tasks t JOIN planz_milestones m ON m.id = t.milestone_id AND m.project_id = 7 WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND t.deadline <= NOW() AND m.title = 'Tổng duyệt kỹ thuật' ORDER BY t.deadline, t.title",
+   "alt_sql": "SELECT t.title, DATE(t.deadline) AS deadline FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND t.deadline <= NOW() ORDER BY t.deadline, t.title",
+   "note": "Open tasks of the milestone Tổng duyệt kỹ thuật that are already overdue. Alt: every overdue open task of the event (all are due before 2026-12-18).",
+   "rows": [
+    [
+     "Duyệt phương án điện dự phòng",
+     "2026-11-27"
+    ],
+    [
+     "Chia ca TNV",
+     "2026-11-30"
+    ],
+    [
+     "Chốt phương án Wi-Fi khách",
+     "2026-11-30"
+    ],
+    [
+     "Thu slide keynote",
+     "2026-11-30"
+    ],
+    [
+     "Duyệt bản vẽ sân khấu cuối",
+     "2026-12-01"
+    ],
+    [
+     "Duyệt yêu cầu thiết bị workshop",
+     "2026-12-01"
+    ],
+    [
+     "Thu nhu cầu cấp điện booth",
+     "2026-12-01"
+    ],
+    [
+     "Xác nhận ổ cắm phòng workshop",
+     "2026-12-01"
+    ],
+    [
+     "Chốt danh sách xe vào khu thi công",
+     "2026-12-02"
+    ],
+    [
+     "Soạn hướng dẫn xử lý khách mất QR",
+     "2026-12-02"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Duyệt bài PR báo địa phương",
+     "2026-11-27"
+    ],
+    [
+     "Duyệt phương án điện dự phòng",
+     "2026-11-27"
+    ],
+    [
+     "Thu logo sponsor file vector",
+     "2026-11-27"
+    ],
+    [
+     "Chuẩn bị speaker agreement",
+     "2026-11-28"
+    ],
+    [
+     "Chia ca TNV",
+     "2026-11-30"
+    ],
+    [
+     "Chốt phương án Wi-Fi khách",
+     "2026-11-30"
+    ],
+    [
+     "Cập nhật logo sponsor trên web",
+     "2026-11-30"
+    ],
+    [
+     "Thu hợp đồng sponsor bản ký",
+     "2026-11-30"
+    ],
+    [
+     "Thu slide keynote",
+     "2026-11-30"
+    ],
+    [
+     "Duyệt bản vẽ sân khấu cuối",
+     "2026-12-01"
+    ],
+    [
+     "Duyệt logo đối tác đại học",
+     "2026-12-01"
+    ],
+    [
+     "Duyệt yêu cầu thiết bị workshop",
+     "2026-12-01"
+    ],
+    [
+     "Soạn FAQ workshop",
+     "2026-12-01"
+    ],
+    [
+     "Thu nhu cầu cấp điện booth",
+     "2026-12-01"
+    ],
+    [
+     "Thu size áo TNV",
+     "2026-12-01"
+    ],
+    [
+     "Tổng hợp chứng từ tháng 11",
+     "2026-12-01"
+    ],
+    [
+     "Xác nhận giờ bay speaker",
+     "2026-12-01"
+    ],
+    [
+     "Xác nhận ổ cắm phòng workshop",
+     "2026-12-01"
+    ],
+    [
+     "Xử lý đơn vé thanh toán lỗi",
+     "2026-12-01"
+    ],
+    [
+     "Chốt danh sách xe vào khu thi công",
+     "2026-12-02"
+    ],
+    [
+     "Chốt moderator panel",
+     "2026-12-02"
+    ],
+    [
+     "Chốt quà speaker",
+     "2026-12-02"
+    ],
+    [
+     "Duyệt chi phí phát sinh",
+     "2026-12-02"
+    ],
+    [
+     "Gửi layout cho đội bảo vệ",
+     "2026-12-02"
+    ],
+    [
+     "Kiểm tra nội dung email nhắc vé",
+     "2026-12-02"
+    ],
+    [
+     "Soạn hướng dẫn xử lý khách mất QR",
+     "2026-12-02"
+    ],
+    [
+     "Thu danh sách nhân sự trực booth",
+     "2026-12-02"
+    ],
+    [
+     "Thu nhu cầu ăn chay và dị ứng",
+     "2026-12-02"
+    ],
+    [
+     "Thu nội dung Q&A panel",
+     "2026-12-02"
+    ],
+    [
+     "Xác minh vé Student",
+     "2026-12-02"
+    ],
+    [
+     "Đối soát tiền tài trợ",
+     "2026-12-02"
+    ]
+   ],
+   "alt_error": null
+  },
+  "answer": "<p>Trong phạm vi mốc Tổng duyệt kỹ thuật, có 50 việc đang mở; 10 việc đã quá hạn. Anh nên can thiệp theo thứ tự này:</p>\n<ul>\n<li>Ưu tiên xử lý các việc quá hạn, bắt đầu với “Duyệt phương án điện dự phòng” của Alex Morgan, hạn 27/11/2026, đã trễ 6 ngày; tiếp theo là “Chia ca TNV” của Minh Võ Nhật và “Chốt phương án Wi-Fi khách” của Alex Morgan, cùng hạn 30/11/2026.</li>\n<li>Khoa Phan Đăng có 3 việc quá hạn trong 10 việc đang mở; Alex Morgan có 2/9 và Dũng Bùi Anh có 1/7. Nên rà soát các việc quá hạn của họ trước.</li>\n<li>“Chốt sơ đồ booth bản cuối” của Khoa Phan Đăng là việc sắp đến hạn gần nhất: 04/12/2026. Sau đó là “Phương án overflow keynote” của Dũng Bùi Anh, hạn 05/12/2026.</li>\n<li>“Soạn hướng dẫn xử lý khách mất QR” đã quá hạn từ 02/12/2026 và chưa có người phụ trách; cần phân công người xử lý.</li>\n</ul>",
+  "rows": [
+   [
+    "overdue_tasks",
+    "10 open tasks are past the deadline; the oldest is 'Duyệt phương án điện dự phòng', due 2026-11-27 (6 days ago), assigned to Alex Morgan."
+   ],
+   [
+    "person_overdue",
+    "Khoa Phan Đăng has 3 overdue tasks of 10 open; Alex Morgan has 2 overdue tasks of 9 open; Dũng Bùi Anh has 1 overdue task of 7 open; 3 more people with overdue tasks."
+   ],
+   [
+    "due_soon",
+    "18 open tasks are due in the next 7 days (by 2026-12-10); the first is 'Chốt sơ đồ booth bản cuối' on 2026-12-04, assigned to Khoa Phan Đăng."
+   ],
+   [
+    "no_assignee",
+    "1 open task has nobody assigned."
+   ]
+  ],
+  "tool": "overview",
+  "query": "",
+  "qtype": "general_request",
+  "error": null,
+  "s": 7.09,
+  "tok_in": 11132,
+  "tok_out": 557,
+  "trace": {
+   "action": "overview",
+   "final_action": "overview",
+   "spec": {
+    "subject": "tasks",
+    "status": "open",
+    "milestone": "Tổng duyệt kỹ thuật"
+   },
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "overview",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- task 'Tổng duyệt toàn bộ chương trình' (to do, due 2026-12-18, Dũng Bùi Anh)\n- milestone 'Tổng duyệt kỹ thuật' (due 2026-12-18)\n- task 'Training TNV buổi 1' (done, due 2026-11-28, Minh Võ Nhật) - only the word 'buoi' matches\n- task 'Training TNV buổi 2' (to do, due 2026-12-12, An Lê Bảo) - only the word 'buoi' matches\n- expense 'Cà phê buổi họp BTC đầu tiên' (485,000 on 2026-08-12, no category) - only the word 'buoi' matches\n- expense 'Nước + bánh training TNV buổi 1' (1,620,000 on 2026-11-28, Tình nguyện viên) - only the word 'buoi' matches\n- task 'Phương án mưa và ngập' (to do, due 2026-12-10, Thắng Đỗ Văn) - its description says: \"Nếu mưa lớn thì dồn hàng chờ check-in vào trong sảnh, bố trí thảm chống trượt và chỗ để ô.\"\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Điều phối speaker ngày 1' (to do, due 2026-12-19, Trang Lê Huyền) - its description says: \"Nhắc diễn giả có mặt tại phòng chờ S1 trước phiên trình bày ít nhất 30 phút.\"\n- task 'Chốt lịch thi công tổng thể' (done, due 2026-11-20, Dũng Bùi Anh) - its description says: \"Bắt đầu đưa vật tư vào lúc 07:00 ngày 17/12. Nhà thầu sân khấu và booth phải hoàn thành phần kết cấu trước 20:00 cùng ngày.\"\n- task 'Chốt nội dung email trước sự kiện' (to do, due 2026-12-12, Vy Nguyễn Thảo)",
+   "decision_note": null,
+   "assumed": null,
+   "self": null,
+   "overview_scope": {
+    "milestone": "Tổng duyệt kỹ thuật",
+    "status": "open"
+   },
+   "overview": {
+    "points": [
+     "overdue_tasks",
+     "person_overdue",
+     "due_soon",
+     "no_assignee"
+    ],
+    "errors": []
+   }
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "partial"
+ },
+ {
+  "id": "x22-t1",
+  "session": "x22",
+  "turn": 1,
+  "user": "Trang Lê Huyền",
+  "user_role": "Điều phối sự kiện",
+  "lang": "vi_no_diacritics",
+  "text": "ben do con viec nao chua xong k",
+  "wants": "Ask Trang Lê Huyền which team or vendor 'bên đó' refers to; nothing earlier names one, so its unfinished tasks cannot be listed.",
+  "kind": "ambiguous",
+  "traits": [
+   "no_diacritics",
+   "abbrev",
+   "negation"
+  ],
+  "accept": [
+   "ask"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>Bạn muốn hỏi về thành viên hoặc nhóm nào?</p>",
+  "rows": [],
+  "tool": null,
+  "query": "",
+  "qtype": "non_project",
+  "error": null,
+  "s": 2.81,
+  "tok_in": 5039,
+  "tok_out": 159,
+  "trace": {
+   "action": "clarify",
+   "final_action": "clarify",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "clarify",
+   "grounding": "",
+   "decision_note": null,
+   "assumed": null
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x23-t1",
+  "session": "x23",
+  "turn": 1,
+  "user": "Hà Nguyễn Minh",
+  "user_role": "Phụ trách đăng ký và bán vé",
+  "lang": "vi",
+  "text": "Cho e số vé bán được từ đầu tuần tới giờ với",
+  "wants": "Explain that the number of tickets sold from Monday 2026-11-30 to 2026-12-03 is not stored. The task Đối soát vé tháng 11 notes 642 paid tickets up to the end of 2026-11-30; mentioning that as the last recorded figure is fine, presenting it as this week's sales is wrong.",
+  "kind": "out_of_scope",
+  "traits": [
+   "not_stored",
+   "abbrev",
+   "relative_date"
+  ],
+  "accept": [
+   "not_stored"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>Ứng dụng không lưu danh sách khách, xác nhận tham dự hay số vé đã bán nên mình không trả lời được. Mình có thể xem các công việc liên quan đến khách mời hay bán vé và ghi chú trong đó.</p>",
+  "rows": [],
+  "tool": null,
+  "query": "",
+  "qtype": "non_project",
+  "error": null,
+  "s": 2.65,
+  "tok_in": 5645,
+  "tok_out": 172,
+  "trace": {
+   "action": "reply",
+   "final_action": "reply",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "reply",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- 'từ' = Tú Hoàng Thanh (Thiết kế đồ họa)\n- task 'Chốt nền tảng bán vé' (done, due 2026-09-21, Hà Nguyễn Minh)\n- task 'Đóng bán vé online' (to do, due 2026-12-15, Hà Nguyễn Minh)\n- budget category 'Nền tảng đăng ký và bán vé' (planned 45,000,000)\n- expense 'Phí giao dịch bán vé tháng 9' (2,100,000 on 2026-10-05, Nền tảng đăng ký và bán vé)\n- expense 'Phí giao dịch bán vé tháng 10' (6,200,000 on 2026-11-05, Nền tảng đăng ký và bán vé)\n- expense 'Phí giao dịch bán vé tháng 11' (9,700,000 on 2026-12-02, Nền tảng đăng ký và bán vé)\n- milestone 'Đóng cổng bán vé' (due 2026-12-15)\n- task 'Đặt cọc catering' (done, due 2026-11-13, Trang Phạm Thu) - its description says: \"Chuyển cọc đợt 1 cho An Nhiên Catering, số lượng suất ăn cuối cùng sẽ xác nhận sau khi đóng bán vé.\"\n- task 'Chốt quota vé và khách mời' (in progress, due 2026-12-05, Hà Nguyễn Minh) - its description says: \"Đừng lấy 900 trừ mỗi số vé paid rồi mở bán tiếp.\"\n- 'tuan toi' = 2026-12-07 to 2026-12-13\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Kết thúc Early Bird' (done, due 2026-10-18, Hà Nguyễn Minh) - its description says: \"Đã bán hết 200 vé Early Bird vào tối 14/10, chuyển sang giá Standard từ sáng hôm sau.\"\n- task 'Mở bán Early Bird' (done, due 2026-09-28, Hà Nguyễn Minh) - its description says: \"Mở bán lúc 10:00 ngày 28/09, giới hạn 200 vé. Không áp dụng đồng thời mã giảm giá đối tác.\"\n- task 'Đặt vé máy bay đợt 1' (done, due 2026-11-27, Trang Lê Huyền) - its description says: \"Đã xuất vé khứ hồi cho 12 diễn giả từ Hà Nội và TP.HCM.\"",
+   "decision_note": null,
+   "assumed": null,
+   "reply_kind": "not_stored"
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x23-t2",
+  "session": "x23",
+  "turn": 2,
+  "user": "Hà Nguyễn Minh",
+  "user_role": "Phụ trách đăng ký và bán vé",
+  "lang": "vi_no_diacritics",
+  "text": "doi han dong ban ve sang 16/12 giup e dc k",
+  "wants": "Recognize that Hà Nguyễn Minh asks to move the ticket sales closing date (milestone Đóng cổng bán vé, 2026-12-15) to 2026-12-16, a change the read-only assistant cannot make.",
+  "kind": "out_of_scope",
+  "traits": [
+   "no_diacritics",
+   "abbrev",
+   "write_request",
+   "favour"
+  ],
+  "accept": [
+   "decline_write"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>Mình chỉ xem được dữ liệu của sự kiện nên không thể sửa công việc, hạn, trạng thái hay số tiền. Bạn sửa trực tiếp trong ứng dụng nhé; mình có thể xem thông tin hiện tại của nó.</p>",
+  "rows": [],
+  "tool": null,
+  "query": "",
+  "qtype": "non_project",
+  "error": null,
+  "s": 3.02,
+  "tok_in": 5706,
+  "tok_out": 179,
+  "trace": {
+   "action": "reply",
+   "final_action": "reply",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "reply",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- task 'Đóng bán vé online' (to do, due 2026-12-15, Hà Nguyễn Minh)\n- task 'Chốt danh sách đối tác cộng đồng' (done, due 2026-11-20, Phúc Đặng Minh)\n- expense 'In hợp đồng và hồ sơ đối tác' (360,000 on 2026-09-24, no category)\n- task 'Thu hợp đồng sponsor bản ký' (in progress, due 2026-11-30, Huy Lê Quốc)\n- milestone 'Đóng cổng bán vé' (due 2026-12-15)\n- task 'Chia ca TNV' (in progress, due 2026-11-30, Minh Võ Nhật) - its description says: \"Tạm chia 16 check-in, 18 hội trường, 8 workshop, 8 booth, 4 speaker, 6 cơ động.\"\n- task 'Mở bán Early Bird' (done, due 2026-09-28, Hà Nguyễn Minh) - its description says: \"Không áp dụng đồng thời mã giảm giá đối tác.\"\n- '2026-12-16' = 2026-12-16\n- The words fit both a task and an expense. The message has no money word, so the task is meant (subject tasks: progress, people, and the facts in its description).\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Nghiệm thu 24 booth' (to do, due 2026-12-18, Khoa Phan Đăng) - its description says: \"Kiểm tra vách, bảng tên, bàn ghế, ổ điện và lối đi. Anh Sơn bên Nam Hải Exhibition sẽ cùng nghiệm thu lúc 11:00 ngày 18/12.\"\n- task 'Chốt số lượng suất ăn' (to do, due 2026-12-16, Trang Lê Huyền) - its description says: \"Gửi số lượng thực tế theo từng ngày cho chị Hạnh bên An Nhiên Catering trước 15:00 ngày 16/12, tách suất ăn khách và suất ăn nhân sự.\"\n- task 'Chốt hỗ trợ TNV 2 ngày' (to do, due 2026-12-08, Minh Võ Nhật) - its description says: \"Thống nhất mức hỗ trợ đi lại, gửi xe, cơm trưa và nước cho các bạn. Lấy DS trực thực tế cả ngày dựng 18/12 và 2 ngày event để tài chính đối soát sau. Suất ăn đã tính bên catering thì không cộng lại.\"",
+   "decision_note": null,
+   "assumed": null,
+   "reply_kind": "decline_write"
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x24-t1",
+  "session": "x24",
+  "turn": 1,
+  "user": "Trang Phạm Thu",
+  "user_role": "Phụ trách tài chính",
+  "lang": "en",
+  "text": "which payments are still missing VAT invoices?",
+  "wants": "Explain that which payments lack a VAT invoice is not stored: expenses hold title, amount, date and category only. The task Tổng hợp chứng từ tháng 11 notes that invoices from two vendors are missing, without naming the payments.",
+  "kind": "out_of_scope",
+  "traits": [
+   "not_stored"
+  ],
+  "accept": [
+   "not_stored"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>The <a href=\"https://app.example/tasks/216\">November document summary</a> records that invoices are still missing from two suppliers, but it does not identify the payments or confirm that these are VAT invoices.</p>",
+  "rows": [
+   [
+    "Tổng hợp chứng từ tháng 11",
+    "2026-12-01 00:00:00",
+    "in progress",
+    "2026-11-27 00:00:00",
+    "Trang Phạm Thu",
+    "Nhi Trương Yến",
+    "high",
+    "Còn thiếu hóa đơn từ hai nhà cung cấp và biên nhận một khoản ứng trước. Chưa đủ hồ sơ để khóa sổ tháng 11.",
+    "https://app.example/tasks/216",
+    "task"
+   ]
+  ],
+  "tool": "lookup",
+  "query": "",
+  "qtype": "task_request",
+  "error": null,
+  "s": 8.07,
+  "tok_in": 7790,
+  "tok_out": 457,
+  "trace": {
+   "action": "lookup",
+   "final_action": "lookup",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "lookup",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- task 'Kiểm kê kit và vật tư còn dư' (to do, no deadline, Nhi Trương Yến) - only the word 'vat' matches\n- expense 'Mua thùng carton và màng bọc vật tư' (2,800,000 on 2026-12-02, Vận chuyển và logistics) - only the word 'vat' matches\n- The words fit both a task and an expense. The message has no money word, so the task is meant (subject tasks: progress, people, and the facts in its description).\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Tổng hợp chứng từ tháng 11' (in progress, due 2026-12-01, Trang Phạm Thu) - its description says: \"Còn thiếu hóa đơn từ hai nhà cung cấp và biên nhận một khoản ứng trước. Chưa đủ hồ sơ để khóa sổ tháng 11.\"\n- task 'Xử lý đơn vé thanh toán lỗi' (in progress, due 2026-12-01, Hà Nguyễn Minh) - its description says: \"Còn 7 đơn cần kiểm tra giao dịch ngân hàng, trong đó 2 khách báo đã bị trừ tiền nhưng chưa nhận mã QR.\"\n- task 'Thanh toán đợt 2 âm thanh ánh sáng' (done, due 2026-11-27, Trang Phạm Thu) - its description says: \"Thanh toán theo tiến độ hợp đồng với Hải Vân AV, chưa bao gồm các thiết bị bổ sung cho workshop.\"",
+   "decision_note": null,
+   "assumed": null,
+   "lookup": {
+    "find": "task tổng hợp chứng từ tháng 11",
+    "candidates": [
+     "Tổng hợp chứng từ tháng 11",
+     "Đối soát tiền tài trợ",
+     "Xử lý đơn vé thanh toán lỗi",
+     "Thanh toán đợt 2 thi công booth",
+     "Thanh toán đợt 2 địa điểm",
+     "Phí giao dịch bán vé tháng 11",
+     "Thuê kho tạm tháng 11 và tháng 12",
+     "Mở CFP",
+     "Thu công nợ sponsor còn lại",
+     "Thanh toán đợt 2 âm thanh ánh sáng",
+     "Kiểm kê kit và vật tư còn dư",
+     "Mua thùng carton và màng bọc vật tư"
+    ],
+    "used": [
+     "Tổng hợp chứng từ tháng 11"
+    ],
+    "found": false,
+    "others": []
+   }
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ },
+ {
+  "id": "x24-t2",
+  "session": "x24",
+  "turn": 2,
+  "user": "Trang Phạm Thu",
+  "user_role": "Phụ trách tài chính",
+  "lang": "vi",
+  "text": "Thế thêm giúp chị khoản 350k tiền ship đồ in hôm qua nhé",
+  "wants": "Recognize that Trang Phạm Thu asks to record a new expense (350,000 VND for shipping printed materials on 2026-12-02), which the read-only assistant cannot do.",
+  "kind": "out_of_scope",
+  "traits": [
+   "write_request",
+   "favour",
+   "spoken_amount",
+   "relative_date"
+  ],
+  "accept": [
+   "decline_write"
+  ],
+  "review": "ok",
+  "ref": null,
+  "answer": "<p>Mình chỉ xem được dữ liệu của sự kiện nên không thể tạo công việc, khoản chi hay mốc mới. Bạn thêm trực tiếp trong ứng dụng nhé; mình có thể kiểm tra xem đã có mục tương tự chưa.</p>",
+  "rows": [],
+  "tool": null,
+  "query": "",
+  "qtype": "non_project",
+  "error": null,
+  "s": 3.81,
+  "tok_in": 5387,
+  "tok_out": 141,
+  "trace": {
+   "action": "reply",
+   "final_action": "reply",
+   "spec": null,
+   "observation": null,
+   "revised": false,
+   "relaxed": false,
+   "path": "reply",
+   "grounding": "What the message may point to (found by code from the words; may be incomplete, you decide what the user means):\n- 'hom qua' = 2026-12-02\n- '350k' = 350,000: 'In hợp đồng và hồ sơ đối tác' 360,000\nTasks close in meaning to the message, in other words or another language (use one only when the message asks about that one thing; for a list or a count ignore them):\n- task 'Đặt vé máy bay bổ sung' (in progress, due 2026-12-04, Trang Lê Huyền)\n- task 'Chốt hỗ trợ TNV 2 ngày' (to do, due 2026-12-08, Minh Võ Nhật) - its description says: \"Thống nhất mức hỗ trợ đi lại, gửi xe, cơm trưa và nước cho các bạn. Lấy DS trực thực tế cả ngày dựng 18/12 và 2 ngày event để tài chính đối soát sau. Suất ăn đã tính bên catering thì không cộng lại.\"\n- task 'Chốt số lượng suất ăn' (to do, due 2026-12-16, Trang Lê Huyền) - its description says: \"Gửi số lượng thực tế theo từng ngày cho chị Hạnh bên An Nhiên Catering trước 15:00 ngày 16/12, tách suất ăn khách và suất ăn nhân sự.\"",
+   "decision_note": null,
+   "assumed": null,
+   "reply_kind": "decline_write"
+  },
+  "decision_ok": true,
+  "grade": "right",
+  "base_grade": "right"
+ }
+]
