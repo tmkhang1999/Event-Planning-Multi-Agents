@@ -10,9 +10,10 @@ import os
 from datetime import date
 from typing import Any, Dict, List, Literal
 
-from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel, ValidationError
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field, ValidationError
 
+from modules.services import auth, limits
 from modules.services.budget_fit import check_budget_floor
 from modules.services.command_bar import interpret
 from modules.services.event_model import ActivityEntry, new_id
@@ -26,13 +27,21 @@ from modules.services.template_planner import (TemplateError, build_event, event
 from utils.vn_dates import parse_event_dates
 
 logger = logging.getLogger(__name__)
-plan_router = APIRouter()
+# With PLANZ_AUTH_MODE on, every route here needs a valid token, and an event can only be read or changed
+# with a token whose workspace_id is the event's workspace.
+plan_router = APIRouter(dependencies=[Depends(auth.token_claims)])
 event_store = EventStore()
 proposal_store = ProposalStore()
 
 
+# Size limits on what a user can type (modules/services/limits.py); too long is a 422.
+_TEXT = dict(max_length=limits.MAX_MESSAGE_CHARS)
+_SHORT = dict(max_length=limits.MAX_TITLE_CHARS)
+_NAME = dict(max_length=limits.MAX_ID_CHARS)
+
+
 class DateParseRequest(BaseModel):
-    text: str
+    text: str = Field(..., **_TEXT)
     today: date | None = None  # for tests and for clients in another time zone
 
 
@@ -41,50 +50,50 @@ class BirthDateRequest(BaseModel):
 
 
 class CreateEventRequest(BaseModel):
-    template_id: str
+    template_id: str = Field(..., **_NAME)
     date: date  # a solar date the user confirmed, e.g. picked from /dates/parse
     date_read_as: Literal["solar", "lunar"] = "solar"
-    title: str | None = None
+    title: str | None = Field(None, **_SHORT)
     guests: int | None = None
-    budget: str | None = None  # kept as the user wrote it ("15-20tr"); parsed in code
-    workspace_id: str = "default"
+    budget: str | None = Field(None, **_SHORT)  # kept as the user wrote it ("15-20tr"); parsed in code
+    workspace_id: str = Field("default", **_NAME)
     sub_events: List[str] | None = None  # None = template defaults
     accept_low_budget: bool = False  # create anyway when the budget is below the template's floor
 
 
 class BudgetCheckRequest(BaseModel):
-    template_id: str
+    template_id: str = Field(..., **_NAME)
     guests: int | None = None
-    budget: str | None = None
+    budget: str | None = Field(None, **_SHORT)
     sub_events: List[str] | None = None
 
 
 class ShiftDateRequest(BaseModel):
     new_date: date
-    actor: str | None = None
+    actor: str | None = Field(None, **_NAME)
     preview: bool = False  # show what would move, save nothing
     expected_version: int | None = None  # refuse if the event changed since the user looked at it
 
 
 class CommandRequest(BaseModel):
-    text: str
-    actor: str | None = None
+    text: str = Field(..., **_TEXT)
+    actor: str | None = Field(None, **_NAME)
     today: date | None = None
 
 
 class AskRequest(BaseModel):
-    question: str
+    question: str = Field(..., **_TEXT)
     today: date | None = None
 
 
 class OpsRequest(BaseModel):
-    ops: List[Dict[str, Any]]
-    text: str | None = None  # what the user did, for the activity log
-    actor: str | None = None
+    ops: List[Dict[str, Any]] = Field(..., max_length=limits.MAX_OPS)
+    text: str | None = Field(None, **_TEXT)  # what the user did, for the activity log
+    actor: str | None = Field(None, **_NAME)
 
 
 class ConfirmRequest(BaseModel):
-    actor: str | None = None
+    actor: str | None = Field(None, **_NAME)
 
 
 def _event_response(event, **extra) -> dict:
@@ -99,10 +108,11 @@ def _trace_outcome(proposal: dict, outcome: str, note: str | None = None) -> Non
         logger.error("Trace outcome not saved for proposal %s: %s", proposal.get("id"), e)
 
 
-def _load_or_404(event_id: str):
+def _load_or_404(event_id: str, claims=None):
     event = event_store.load(event_id)
     if event is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"No event with id '{event_id}'")
+    auth.check_scope(claims, workspace_id=event.workspace_id)
     return event
 
 
@@ -136,8 +146,9 @@ def budget_floor(data: BudgetCheckRequest):
 
 
 @plan_router.post("/events", status_code=status.HTTP_201_CREATED)
-def create_event(data: CreateEventRequest):
+def create_event(data: CreateEventRequest, claims=Depends(auth.token_claims)):
     """A budget below the floor is refused with the numbers and options, unless accept_low_budget is set."""
+    auth.check_scope(claims, workspace_id=data.workspace_id)
     try:
         floor = check_budget_floor(data.template_id, guests=data.guests, budget_text=data.budget,
                                    sub_events=data.sub_events)
@@ -155,19 +166,20 @@ def create_event(data: CreateEventRequest):
 
 
 @plan_router.get("/events/{event_id}")
-def get_event(event_id: str):
-    return _event_response(_load_or_404(event_id))
+def get_event(event_id: str, claims=Depends(auth.token_claims)):
+    return _event_response(_load_or_404(event_id, claims))
 
 
 @plan_router.get("/workspaces/{workspace_id}/events")
-def list_events(workspace_id: str):
+def list_events(workspace_id: str, claims=Depends(auth.token_claims)):
+    auth.check_scope(claims, workspace_id=workspace_id)
     return {"data": [{"id": e.id, "title": e.title, "date": e.date.isoformat(), "event_type": e.event_type,
                       "summary": event_summary(e)} for e in event_store.list(workspace_id)]}
 
 
 @plan_router.post("/events/{event_id}/shift-date")
-def shift_date(event_id: str, data: ShiftDateRequest):
-    event = _load_or_404(event_id)
+def shift_date(event_id: str, data: ShiftDateRequest, claims=Depends(auth.token_claims)):
+    event = _load_or_404(event_id, claims)
     if data.expected_version is not None and data.expected_version != event.version:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT,
                             detail=f"The event is at version {event.version}, not {data.expected_version}; "
@@ -186,14 +198,14 @@ def shift_date(event_id: str, data: ShiftDateRequest):
 
 
 @plan_router.get("/events/{event_id}/reminders")
-def event_reminders(event_id: str, today: date | None = None):
+def event_reminders(event_id: str, today: date | None = None, claims=Depends(auth.token_claims)):
     """Reminders that would go out on that day (D-7, D-3, D-1, D-0), without sending anything."""
-    return {"data": reminders_for(_load_or_404(event_id), today or date.today())}
+    return {"data": reminders_for(_load_or_404(event_id, claims), today or date.today())}
 
 
 @plan_router.get("/events/{event_id}/digest")
-def event_digest(event_id: str, today: date | None = None, owner: str | None = None):
-    return {"data": digest(_load_or_404(event_id), today or date.today(), owner)}
+def event_digest(event_id: str, today: date | None = None, owner: str | None = None, claims=Depends(auth.token_claims)):
+    return {"data": digest(_load_or_404(event_id, claims), today or date.today(), owner)}
 
 
 @plan_router.post("/reminders/run")
@@ -207,9 +219,9 @@ def run_reminder_job(today: date | None = None):
 
 
 @plan_router.post("/events/{event_id}/ops")
-def apply_event_ops(event_id: str, data: OpsRequest):
+def apply_event_ops(event_id: str, data: OpsRequest, claims=Depends(auth.token_claims)):
     """Direct typed writes from the UI (tick a task, edit an amount). The click is the confirmation."""
-    event = _load_or_404(event_id)
+    event = _load_or_404(event_id, claims)
     try:
         event, changes = apply_ops(event, data.ops, text=data.text or "UI edit", actor=data.actor, source="user")
     except ValidationError as e:
@@ -220,15 +232,15 @@ def apply_event_ops(event_id: str, data: OpsRequest):
     return _event_response(event, changes=changes)
 
 
-@plan_router.post("/events/{event_id}/ask")
-def ask_event(event_id: str, data: AskRequest):
-    return {"data": ask(_load_or_404(event_id), data.question, today=data.today)}
+@plan_router.post("/events/{event_id}/ask", dependencies=[Depends(limits.rate_limited)])
+def ask_event(event_id: str, data: AskRequest, claims=Depends(auth.token_claims)):
+    return {"data": ask(_load_or_404(event_id, claims), data.question, today=data.today)}
 
 
-@plan_router.post("/events/{event_id}/commands")
-def command(event_id: str, data: CommandRequest):
+@plan_router.post("/events/{event_id}/commands", dependencies=[Depends(limits.rate_limited)])
+def command(event_id: str, data: CommandRequest, claims=Depends(auth.token_claims)):
     """One box for updates and questions. Updates come back as proposals; nothing is saved until confirmed."""
-    event = _load_or_404(event_id)
+    event = _load_or_404(event_id, claims)
     today = data.today or date.today()
     if looks_like_question(data.text) and (data.text.strip().endswith("?") or typed_answer(event, data.text, today)):
         return {"status": "answer", **ask(event, data.text, today=today)}
@@ -243,14 +255,15 @@ def command(event_id: str, data: CommandRequest):
 
 
 @plan_router.post("/events/{event_id}/proposals/{proposal_id}/confirm")
-def confirm_proposal(event_id: str, proposal_id: str, data: ConfirmRequest | None = None):
+def confirm_proposal(event_id: str, proposal_id: str, data: ConfirmRequest | None = None,
+                     claims=Depends(auth.token_claims)):
     proposal = proposal_store.get(proposal_id)
     if proposal is None or proposal["event_id"] != event_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"No proposal '{proposal_id}' for this event")
     if proposal["status"] != "pending":
         raise HTTPException(status_code=status.HTTP_409_CONFLICT,
                             detail=f"Proposal is {proposal['status']}; send the update again.")
-    event = _load_or_404(event_id)
+    event = _load_or_404(event_id, claims)
     if event.version != proposal["event_version"]:
         proposal_store.set_status(proposal_id, "stale")
         _trace_outcome(proposal, "stale")
@@ -271,10 +284,12 @@ def confirm_proposal(event_id: str, proposal_id: str, data: ConfirmRequest | Non
 
 
 @plan_router.post("/events/{event_id}/proposals/{proposal_id}/reject")
-def reject_proposal(event_id: str, proposal_id: str):
+def reject_proposal(event_id: str, proposal_id: str, claims=Depends(auth.token_claims)):
     proposal = proposal_store.get(proposal_id)
     if proposal is None or proposal["event_id"] != event_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"No proposal '{proposal_id}' for this event")
+    if claims is not None:  # the event is loaded only to check that the token is for its workspace
+        _load_or_404(event_id, claims)
     proposal_store.set_status(proposal_id, "rejected")
     _trace_outcome(proposal, "rejected", proposal["option"].get("label"))
     return {"status": "rejected"}

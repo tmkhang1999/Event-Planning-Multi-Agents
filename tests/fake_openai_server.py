@@ -24,9 +24,11 @@ class FakeOpenAIServer:
                 if self.path.endswith("/embeddings") and server.embed_status:
                     status, out = server.embed_status, {"error": {"code": "invalid_api_key", "message": "bad key"}}
                 elif self.path.endswith("/embeddings"):
+                    # one text or a list of texts; a local server is sent one text per request
+                    texts = body["input"] if isinstance(body["input"], list) else [body["input"]]
                     out = {"object": "list", "model": body["model"], "usage": {"prompt_tokens": 1, "total_tokens": 1},
                            "data": [{"object": "embedding", "index": i, "embedding": [0.1, 0.2, 0.3]}
-                                    for i, _ in enumerate(body["input"])]}
+                                    for i, _ in enumerate(texts)]}
                 elif "status" in (answer := server.reply(body)):
                     status, out = answer["status"], {"error": answer["error"]}
                 else:

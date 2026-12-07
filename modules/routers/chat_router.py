@@ -1,17 +1,40 @@
-from fastapi import APIRouter, HTTPException
+import logging
+
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from modules.routers.models import ChatRequest, ReportRequest
-from modules.services import llm
+from modules.services import auth, limits, llm
 from modules.services.chain.base_chain import StreamingConversationChain
+from modules.services.trace_store import default_store
 
+logger = logging.getLogger(__name__)
 chat_router = APIRouter()
 base_chain = StreamingConversationChain()
 
 
+def _last_trace_id() -> int:
+    try:
+        return default_store().last_id()
+    except Exception:  # traces are optional; the lookup below then finds nothing
+        return 0
+
+
+def _turn_trace_id(conversation_id: str, after_id: int) -> int | None:
+    """The id of the newest trace this turn wrote, for POST /chat/feedback. None when traces are off."""
+    try:
+        return default_store().latest_id("chat", conversation_id, after_id)
+    except Exception as e:
+        logger.error("Trace id of the chat turn not found, the answer has no trace_id: %s: %s", type(e).__name__, e)
+        return None
+
+
 @chat_router.post("/chat")
-def generate_chat_response(data: ChatRequest):  # plain def: a slow model call must not block other requests
-    """Handles chat requests, generating responses based on the provided ChatRequest data."""
+def generate_chat_response(data: ChatRequest, request: Request, claims=Depends(auth.token_claims)):
+    """Handles chat requests, generating responses based on the provided ChatRequest data.
+    Plain def: a slow model call must not block other requests."""
+    auth.check_scope(claims, project_id=data.project_id, user_id=data.user_id)
+    limits.check_rate(limits.caller_key(request, claims, data.user_id))
     print(f"Input: {data}")
     try:
         # Assign a unique conversation_id if it's not provided
@@ -19,14 +42,16 @@ def generate_chat_response(data: ChatRequest):  # plain def: a slow model call m
             data.conversation_id = base_chain.generate_id()
 
         # Generate a response based on the provided message or use a default prompt
+        traces_before = _last_trace_id()
         response_message = base_chain.generate_response(
             data.conversation_id, data.project_id, data.user_id, data.workspace_link, data.message
         ) if data.message else "What can I help you with today?"
 
         content = {
             "conversation_id": data.conversation_id,
-            "message": ' '.join(response_message.split())
-
+            "message": ' '.join(response_message.split()),
+            # Send conversation_id and trace_id back with POST /chat/feedback to rate this answer.
+            "trace_id": _turn_trace_id(data.conversation_id, traces_before) if data.message else None,
         }
         return JSONResponse(status_code=200, content=content)
 
@@ -36,9 +61,12 @@ def generate_chat_response(data: ChatRequest):  # plain def: a slow model call m
         raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {str(e).splitlines()[0][:200] if str(e) else ''}")
 
 
-@chat_router.post("/report")
-def generate_report_response(data: ReportRequest):
+@chat_router.post("/report", dependencies=[Depends(limits.rate_limited)])
+def generate_report_response(data: ReportRequest, claims=Depends(auth.token_claims)):
     """Handles report requests and provides a summary or report based on the ReportRequest data."""
+    auth.check_scope(claims, project_id=data.project_id)
+    if data.project_id is None:
+        raise HTTPException(status_code=400, detail="project_id is required")
     try:
         content = {
             "data": base_chain.report(data.project_id)

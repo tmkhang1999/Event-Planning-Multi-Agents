@@ -13,6 +13,7 @@ provider: OpenAI by default, or any OpenAI-compatible server (Ollama, LM Studio,
   PLANZ_LLM_TIMEOUT     seconds before one call gives up (default 120). A thinking model under a JSON
                         schema once ran for 4 hours; OpenAI's own default is 600 s with two retries.
   PLANZ_LLM_MAX_RETRIES retries after a failed call (default 1; the client's own default is 2).
+  PLANZ_EMBED_TIMEOUT   seconds before one embedding call gives up (default 30); it has the same retries.
   PLANZ_LLM_REASONING_EFFORT   sent as reasoning_effort when set; 'none' turns thinking off on Ollama
                         (qwen3.5 and other thinking models answer JSON in about a second instead of never).
                         OpenAI models get what they accept (see _model_params): none for gpt-5.x,
@@ -32,6 +33,14 @@ provider: OpenAI by default, or any OpenAI-compatible server (Ollama, LM Studio,
                         (timeout, 5xx, rate limit) uses it for that call only. A 400 is our bug and is raised.
   PLANZ_EMBED_FALLBACK_MODEL   embedding model on the fallback server (default bge-m3). Embeddings pick
                         their provider on the first call and keep it, since an index cannot mix the two.
+
+  PLANZ_LLM_PRICES      USD per million tokens, input/output, per model: "gpt-6-luna=0.10/0.40,gemma4:12b=0/0"
+                        (the numbers are an example; take the real ones from the provider's price page).
+                        Every chat model built here reports its token counts to the trace span it runs in
+                        (trace_store.traced), with the cost when its model has a price. A dated name such as
+                        gpt-4o-mini-2024-07-18 uses the price of gpt-4o-mini. No price: tokens are still
+                        counted and the cost stays empty. Cached-input discounts are not applied, so the
+                        figure is an upper estimate.
 
 Small local models break structured output more often than gpt-4o-mini; their scores test the harness,
 not production quality.
@@ -53,6 +62,7 @@ STRUCTURED_METHODS = ("json_schema", "function_calling", "json_mode")
 ROLES = ("fast", "sql", "main")
 DEFAULT_LOCAL_TIMEOUT = 120.0
 DEFAULT_TIMEOUT = 120.0  # OpenAI's client default is 600 s with two retries
+DEFAULT_EMBED_TIMEOUT = 30.0  # an embedding answers in about a second; the client's default is 600 s
 _PLACEHOLDER_KEY = "not-needed-for-local-server"
 
 
@@ -194,6 +204,99 @@ def _model_params(model: str, temperature: float) -> tuple:
     return temperature, effort
 
 
+# ---------- token usage and cost ----------
+
+_prices_cache = {"raw": None, "prices": {}}
+_unpriced_logged = set()
+
+
+def _prices() -> dict:
+    """{model name in lower case: (USD per million input tokens, per million output tokens)}."""
+    raw = (os.getenv("PLANZ_LLM_PRICES") or "").strip()
+    if raw == _prices_cache["raw"]:
+        return _prices_cache["prices"]
+    prices = {}
+    for entry in filter(None, (part.strip() for part in raw.split(","))):
+        name, _, pair = entry.rpartition("=")  # a model name may hold ':' (gemma4:12b) but not '='
+        try:
+            price_in, price_out = (float(x) for x in pair.split("/"))
+            if not name.strip() or price_in < 0 or price_out < 0:
+                raise ValueError(entry)
+            prices[name.strip().lower()] = (price_in, price_out)
+        except ValueError:
+            logger.error("PLANZ_LLM_PRICES entry %r ignored; write it as model=input/output in USD per million "
+                         "tokens, e.g. gpt-6-luna=0.10/0.40", entry)
+    _prices_cache.update(raw=raw, prices=prices)
+    return prices
+
+
+def estimate_cost(model: str | None, prompt_tokens: int, completion_tokens: int) -> float | None:
+    """USD for one call, or None when the model has no price in PLANZ_LLM_PRICES."""
+    prices, name = _prices(), (model or "").lower()
+    price = prices.get(name)
+    if price is None:  # the API answers with a dated name: gpt-4o-mini-2024-07-18
+        prefixes = [known for known in prices if name.startswith(known)]
+        price = prices[max(prefixes, key=len)] if prefixes else None
+    if price is None:
+        if prices and name not in _unpriced_logged:
+            _unpriced_logged.add(name)
+            logger.warning("No price for model %r in PLANZ_LLM_PRICES; its calls are traced without a cost", model)
+        return None
+    return (prompt_tokens * price[0] + completion_tokens * price[1]) / 1_000_000
+
+
+def _read_usage(response) -> tuple:
+    """(model, prompt tokens, completion tokens) from a chat result; tokens are None when the server sent none."""
+    output = getattr(response, "llm_output", None) or {}
+    usage = output.get("token_usage") or {}
+    prompt, completion = usage.get("prompt_tokens"), usage.get("completion_tokens")
+    if prompt is None and completion is None:
+        # Some servers put the counts on the message only.
+        for generations in getattr(response, "generations", None) or []:
+            for generation in generations:
+                meta = getattr(getattr(generation, "message", None), "usage_metadata", None) or {}
+                if meta:
+                    prompt = (prompt or 0) + (meta.get("input_tokens") or 0)
+                    completion = (completion or 0) + (meta.get("output_tokens") or 0)
+    return output.get("model_name"), prompt, completion
+
+
+_usage_handler = None
+
+
+def _usage_callback():
+    """One handler shared by every chat model: after each call it adds the tokens to the current trace span."""
+    global _usage_handler
+    if _usage_handler is not None:
+        return _usage_handler
+    from langchain_core.callbacks import BaseCallbackHandler
+
+    class UsageCallback(BaseCallbackHandler):
+        def on_chat_model_start(self, *args, **kwargs):
+            return None  # defined so the default does not turn the messages into text for nothing
+
+        def on_llm_end(self, response, **kwargs):
+            try:  # counting must never break the call it counts
+                from modules.services.trace_store import current_span
+                span = current_span()
+                if span is None:
+                    return
+                model, prompt, completion = _read_usage(response)
+                cost = None if prompt is None and completion is None else \
+                    estimate_cost(model, prompt or 0, completion or 0)
+                span.add_usage(prompt, completion, cost)
+            except Exception as e:
+                logger.error("Token usage not recorded: %s: %s", type(e).__name__, e)
+
+    _usage_handler = UsageCallback()
+    return _usage_handler
+
+
+def _with_usage(kwargs: dict) -> dict:
+    """The caller's keyword arguments plus the usage callback, keeping any callbacks the caller passed."""
+    return {**kwargs, "callbacks": [*(kwargs.get("callbacks") or []), _usage_callback()]}
+
+
 # ---------- fallback to a second (local) server ----------
 
 class FallbackFailed(RuntimeError):
@@ -285,7 +388,7 @@ def _fallback_chat(temperature: float, **kwargs):
     # Local thinking models need thinking off under a JSON schema; non-thinking models ignore it.
     return _chat_cls()(model=model, temperature=temperature, structured_method="json_schema", base_url=base_url,
                        request_timeout=DEFAULT_LOCAL_TIMEOUT, api_key=os.getenv("PLANZ_LLM_API_KEY") or _PLACEHOLDER_KEY,
-                       extra_body={"reasoning_effort": "none"}, **kwargs)
+                       extra_body={"reasoning_effort": "none"}, **_with_usage(kwargs))
 
 
 def chat_model(model_name: str, temperature: float = 0, role: str = "main", **kwargs):
@@ -301,7 +404,17 @@ def chat_model(model_name: str, temperature: float = 0, role: str = "main", **kw
     if effort:
         extra["extra_body"] = {"reasoning_effort": effort}
     return _chat_cls()(model=model, temperature=temperature, structured_method=_structured_method(base_url),
-                       **extra, **_key(base_url), **kwargs)
+                       **extra, **_key(base_url), **_with_usage(kwargs))
+
+
+def _embed_limits() -> dict:
+    """Without these one embedding call can hang for 600 s, three times over."""
+    raw = (os.getenv("PLANZ_EMBED_TIMEOUT") or "").strip()
+    try:
+        timeout = float(raw) if raw else DEFAULT_EMBED_TIMEOUT
+    except ValueError:
+        raise ValueError(f"PLANZ_EMBED_TIMEOUT={raw!r} is not a number of seconds") from None
+    return {"request_timeout": timeout, "max_retries": _max_retries()}
 
 
 def schema_reasoning_model(model_name: str, effort: str, role: str = "fast", **kwargs):
@@ -314,17 +427,18 @@ def schema_reasoning_model(model_name: str, effort: str, role: str = "fast", **k
     if base_url is not None or effort in ("", "none", "off") or not re.match(r"gpt-6", model.lower().split("/")[-1]):
         return None
     return _chat_cls()(model=model, temperature=1, structured_method=None, max_retries=_max_retries(),
-                       extra_body={"reasoning_effort": effort}, **_timeout(base_url), **kwargs)
+                       extra_body={"reasoning_effort": effort}, **_timeout(base_url), **_with_usage(kwargs))
 
 
 def _primary_embeddings():
     from langchain_openai import OpenAIEmbeddings
     base_url = _embed_base_url()
     if base_url is None:
-        return OpenAIEmbeddings(model=os.getenv("PLANZ_EMBED_MODEL") or DEFAULT_OPENAI_EMBED_MODEL)
+        return OpenAIEmbeddings(model=os.getenv("PLANZ_EMBED_MODEL") or DEFAULT_OPENAI_EMBED_MODEL, **_embed_limits())
     model = os.getenv("PLANZ_EMBED_MODEL") or DEFAULT_LOCAL_EMBED_MODEL
     # Token-length checks use OpenAI's tokenizer and would send token ids a local server cannot read.
-    return OpenAIEmbeddings(model=model, base_url=base_url, check_embedding_ctx_length=False, **_key(base_url))
+    return OpenAIEmbeddings(model=model, base_url=base_url, check_embedding_ctx_length=False, **_key(base_url),
+                            **_embed_limits())
 
 
 def _fallback_embeddings():
@@ -334,7 +448,7 @@ def _fallback_embeddings():
         return None
     return OpenAIEmbeddings(model=os.getenv("PLANZ_EMBED_FALLBACK_MODEL") or DEFAULT_LOCAL_EMBED_MODEL,
                             base_url=base_url, check_embedding_ctx_length=False,
-                            api_key=os.getenv("PLANZ_LLM_API_KEY") or _PLACEHOLDER_KEY)
+                            api_key=os.getenv("PLANZ_LLM_API_KEY") or _PLACEHOLDER_KEY, **_embed_limits())
 
 
 def embeddings():

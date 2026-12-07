@@ -1,5 +1,6 @@
-# Default: the app alone, on OpenAI.
-#   docker compose up -d
+# Default: the app alone, on OpenAI. PLANZ_IMAGE_TAG names the image to run (a version or a git sha, never
+# a moving tag such as "latest"), so a restart cannot pull a different build:
+#   PLANZ_IMAGE_TAG=2026-12-07 docker compose up -d
 # With a local model as fallback (about 10 GB of RAM for gemma4:12b):
 #   PLANZ_LLM_FALLBACK_BASE_URL=http://ollama:11434/v1 docker compose --profile local-llm up -d
 # Docker on macOS cannot use the GPU, so a model in this container runs on CPU and is slow there;
@@ -8,7 +9,7 @@
 
 services:
   ai-app:
-    image: tmkhang1999/planz-ai-server:latest
+    image: tmkhang1999/planz-ai-server:${PLANZ_IMAGE_TAG:?set PLANZ_IMAGE_TAG to the image tag to run, e.g. a version or a git sha}
     container_name: ai-app
     environment:
       OPENAI_API_KEY: ${OPENAI_API_KEY}
@@ -23,6 +24,22 @@ services:
       PLANZ_LLM_FALLBACK_MODEL: ${PLANZ_LLM_FALLBACK_MODEL:-gemma4:12b}
       PLANZ_EMBED_FALLBACK_MODEL: ${PLANZ_EMBED_FALLBACK_MODEL:-bge-m3}
       PLANZ_LLM_FALLBACK_MINUTES: ${PLANZ_LLM_FALLBACK_MINUTES:-}
+      # Log files go to the mounted ./app-logs; "stdout" prints them for `docker logs` instead.
+      PLANZ_LOG_DIR: ${PLANZ_LOG_DIR:-/app/logs}
+      # Access control and limits (README, "Access control and limits"); empty values keep the defaults.
+      PLANZ_AUTH_MODE: ${PLANZ_AUTH_MODE:-off}
+      PLANZ_AUTH_SECRET: ${PLANZ_AUTH_SECRET:-}
+      PLANZ_CORS_ORIGINS: ${PLANZ_CORS_ORIGINS:-}
+      PLANZ_MAX_MESSAGE_CHARS: ${PLANZ_MAX_MESSAGE_CHARS:-}
+      PLANZ_MAX_PAYLOAD_CHARS: ${PLANZ_MAX_PAYLOAD_CHARS:-}
+      PLANZ_MAX_DESCRIPTION_TASKS: ${PLANZ_MAX_DESCRIPTION_TASKS:-}
+      PLANZ_REQUEST_TIMEOUT_S: ${PLANZ_REQUEST_TIMEOUT_S:-}
+      PLANZ_RATE_LIMIT_PER_MIN: ${PLANZ_RATE_LIMIT_PER_MIN:-}
+      # Cost, traces and the database pool.
+      PLANZ_LLM_PRICES: ${PLANZ_LLM_PRICES:-}
+      PLANZ_EMBED_TIMEOUT: ${PLANZ_EMBED_TIMEOUT:-}
+      PLANZ_TRACE_RETENTION_DAYS: ${PLANZ_TRACE_RETENTION_DAYS:-}
+      PLANZ_DB_POOL_RECYCLE_S: ${PLANZ_DB_POOL_RECYCLE_S:-}
     ports:
       - "9000:8000"
     restart: unless-stopped
@@ -32,7 +49,8 @@ services:
       - ./app-logs:/app/logs
       - ./app-data:/app/app-data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/healthcheck"]
+      # The slim image has no curl; Python is always there. Exit 0 only on HTTP 200.
+      test: ["CMD", "python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthcheck', timeout=5).status == 200 else 1)"]
       interval: 30s
       timeout: 10s
       retries: 3

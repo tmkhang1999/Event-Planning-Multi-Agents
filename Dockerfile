@@ -20,14 +20,19 @@ RUN apt-get update -y && \
 
 WORKDIR /app
 
-COPY requirements.txt .
+# The lock file holds the exact versions the tests pass with (CI installs the same file). --no-deps: it
+# already lists every package, and pip's resolver refuses one pair in it that works (see .github/workflows).
+COPY requirements-lock.txt .
 RUN pip install --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+    pip install --no-cache-dir --no-deps -r requirements-lock.txt
 
 COPY . .
 
 # Change ownership to non-root user
-RUN chown -R appuser:appuser /app
+# logs and app-data are mount points; made here so they exist and are writable without a volume too.
+RUN mkdir -p /app/logs /app/app-data && chown -R appuser:appuser /app
+
+ENV PLANZ_LOG_DIR=/app/logs
 
 USER appuser
 
