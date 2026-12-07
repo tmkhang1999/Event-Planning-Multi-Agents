@@ -39,6 +39,22 @@ STATUS_SQL = {"todo": "t.status_id = 1", "in_progress": "t.status_id = 2", "done
 MISSING_SQL = {"assignee": "t.assigned_to = 0", "deadline": "t.deadline IS NULL",
                "category": "t.budget_id = 0", "milestone": "t.milestone_id = 0",
                "collaborators": "(t.collaborators IS NULL OR t.collaborators = '')"}
+# The rules above as text for the SQL writer (prompt.QUERY_PROMPT), so text-to-SQL and the builder read the
+# data the same way. It wrote "budget_id IS NOT NULL" for "has a category" and OR for "both of us".
+DATA_RULES = f"""
+Data rules of this database (t = planz_tasks, e = planz_expenses):
+- Not finished (open): {STATUS_SQL['open']}. Done: {STATUS_SQL['done']}.
+- Overdue: {STATUS_SQL['overdue']}. Finished late: {STATUS_SQL['done_late']}.
+- "Not set" is stored as 0, not NULL: nobody assigned is {MISSING_SQL['assignee']}; no category is budget_id = 0
+  (tasks and expenses), so "has a category" is budget_id <> 0; no milestone is {MISSING_SQL['milestone']}.
+  Only a missing deadline is NULL ({MISSING_SQL['deadline']}).
+- A person's tasks are the ones they are assigned to OR collaborate on:
+  (t.assigned_to = <id> OR FIND_IN_SET(<id>, t.collaborators) > 0). "Responsible for / assigned to" is
+  t.assigned_to = <id> alone; "only helping" is FIND_IN_SET(<id>, t.collaborators) > 0 AND t.assigned_to <> <id>.
+- Two people on the same task ("X and I are both on"): one such condition per person, joined with AND.
+- Rows the user leaves out ("not counting the rehearsal"): AND title NOT LIKE '%word%'.
+- Use the user ids given in the context below; do not look a person up by name in a subquery.
+"""
 CURRENCY = ("COALESCE((SELECT currency_symbol FROM planz_currency WHERE project_id = :project_id LIMIT 1), "
             "(SELECT setting_value FROM planz_settings WHERE setting_name = 'currency_symbol'))")
 SELF_VALUES = ("me", "my", "i", "myself", "t\u00f4i", "toi", "tui", "m\u00ecnh", "em")

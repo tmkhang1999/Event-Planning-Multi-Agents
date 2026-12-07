@@ -345,6 +345,10 @@ def route(out_path: str) -> None:
             asked = {}
             done, how = bot._settle_self(a.model_copy(deep=True), m["text"], r["previous_asked_self"], r["asker"],
                                          conv, asked)
+            # as the chat routes it: a spec marked unsupported is text-to-SQL whatever the label
+            row["label"] = a.action
+            if ca.needs_sql(a):
+                a.action = "sql"
             row.update(action=a.action, spec=spec, me=me, find=a.find or "", question=a.question or "",
                        self_how=how, me_kept=how in ("own", "continued", "unchecked", "added"),
                        whose=asked.get("scope"), part=(done.spec.person_part if done.spec is not None else None))

@@ -49,7 +49,7 @@ When generating the query:
 - Dates: use the calendar below for "this month", "thang 11", "hom nay"; never assume another year.
 - Never SUM a budget column after joining planz_expenses (each budget row repeats once per expense). Sum
   expenses in a subquery (per budget_id, or for the whole project) and join or compare the totals.
-- Money spent overall includes expenses with no budget category (budget_id NULL).
+- Money spent overall includes expenses with no budget category (budget_id = 0).
 - Match titles the user typed with LIKE '%word%' on one or two key words, never title = '...'.
 - Ignore deleted rows (deleted = 1) unless the question asks whether something was deleted or still exists.
   Filter on deleted only in tables whose schema above has that column; a column the schema does not list

@@ -2,7 +2,7 @@
 
 Where the PlanZ AI backend came from, what changed in the 2026 rework, and what is left. The README covers how to install and run it; this file covers the history and the plan.
 
-Last updated: 2026-12-05.
+Last updated: 2026-12-07. Every number a report may need is collected in "Numbers for reports" near the end.
 
 ## v1 legacy (2023-11 to 2025-04)
 
@@ -332,6 +332,47 @@ Gate, every answer graded blind in pairs against the previous final run (graders
 - **Rule from now on:** each version is run twice; a message counts as won only when it is right in both runs of the new version and not right in both of the old (and the reverse for lost). The held-out event is scored once at the end.
 - Cost: 0.33 USD (second dev2 run 0.12, three action-stage runs 0.21: a reasoning call is about 0.0006 USD, twice the earlier estimate).
 
+#### A2 and the SQL writer: code routes to text-to-SQL, context, data rules (2026-12-07)
+
+What changed:
+- **Routing by code** (`chat_action.needs_sql`): a query or overview whose spec says what it cannot express (`unsupported`) goes to text-to-SQL whatever the label; the prompt asks for the partial spec in that case. `trace.routed` records it.
+- **A question back about a namesake when the message is about one item** ("does Trang lead the student ticket task?"): `checks.decision_findings` tells the action step to look the item up.
+- **SQL writer:** it now gets a context block (`chat_action.sql_context`: the user's own words, the previous question and its filters, the filters read from this message and what they cannot express, who is asking, user ids); its temperature went from 0.7 to 0; the data rules come from the builder's constants (`query_builder.DATA_RULES`). The SQL prompt said "no category = budget_id NULL"; the data and the builder use 0.
+
+Why the SQL path failed before (the 5 distinct wrong answers of two dev2 runs, read one by one): 3 lost the conversation (the stand-alone question dropped "my late tasks too" or the earlier scope), 1 did not know a data rule (0, not NULL), 1 was a logic slip (OR for "both of us"). None needed a stronger model.
+
+Action step, two runs on the same prompts (dev2, 119 messages; before: 108 messages):
+
+| | before A2 | after A2 |
+|---|---|---|
+| another action in the second run | 6 (6%) | 5 (4%) |
+| of those, builder / text-to-SQL swaps | 2 | 0 |
+| right kind of action per run | 105, 104 of 108 | 112, 113 of 119 |
+| specs that return the reference rows | 26, 26 of 31 | 28, 28 of 33 |
+
+The 5 messages still unstable are all "ask back or answer". The spec is now written for SQL-bound messages too (unsupported filled on 11 to 12 messages, 1 to 2 before), so more specs differ between runs; on the builder path the rows are as stable as before.
+
+End to end on dev2, two runs per version, settled grades (two graders, third on a tie; 2 ties left open at the stricter grade):
+
+| | steps 1 to 3, run 1 / run 2 | A2 + SQL writer, run 1 / run 2 |
+|---|---|---|
+| right of 119 | 102 / 104 (86%, 87%) | 109 / 107 (92%, 90%) |
+| wrong stated as fact | 9 / 10 (8%) | 6 / 6 (5%) |
+| right or safe | 106 / 106 (89%) | 111 / 108 (93%, 91%) |
+| text-to-SQL path, right of n | 8 of 12 / 8 of 12 | 13 of 13 / 13 of 14 |
+| builder path | 28 of 32 / 29 of 33 | 30 of 34 / 28 of 32 |
+| lookup path | 43 of 48 / 43 of 48 | 44 of 48 / 42 of 48 |
+| count_sum leaf (13) | 8 / 9 | 11 / 10 |
+| list leaf (29) | 24 / 25 | 27 / 27 |
+| median / p90 seconds | 5.6 / 11.1 and 5.5 / 11.1 | 5.4 / 11.1 and see the run table |
+
+- Right in both new runs and in neither old run: 3 (c11-t4, c62-t1, c74-t2, all text-to-SQL). The reverse: 1 (c21-t1, the long list of open tasks, same path). Two runs of the new code differ on 6 messages.
+- Never right in the four runs: 7 messages, 6 of them ambiguous (c15-t2, c43-t3, c53-t3, c63-t3, c75-t1, c75-t3) and c25-t3 ("ok de toi xu ly" declined as a write request).
+- The text-to-SQL path is slower: median 8.4 s -> 10.0 s (a longer prompt).
+- Limits: dev2 is the set the failures were read on; the SQL fixes are general rules, but the held-out event has not been scored with them (it is kept for the end). One event, 119 messages.
+- Cost: 0.40 USD (two action-stage runs 0.154, two end-to-end runs 0.126 and 0.125). `e2e_real.py` can now split a run by session (`E2E_SHARD=k/n` and `join`), not yet used.
+- Follow-up specs against the gold specs of dev + dev2 (no API): 56 follow-up specs, 22 with a field off, 50 return the reference rows (first turns: 39, 10, 34). Of about 33 fields off, 3 are filters of the previous turn that were lost and about 17 are filters nobody asked for (status 4, person 3, milestone 2, dates 5). The planned "model gives only the change, code merges" does not fit this; a check on invented filters does.
+
 ### Backend hardening (branch `claude/backend-hardening-fbf9e0`)
 
 Everything outside the chat graph; no model was called to build or test it. Offline suite: 958 -> 1061 passed.
@@ -343,6 +384,137 @@ Everything outside the chat graph; no model was called to build or test it. Offl
 - **Deploy**: the image installs `requirements-lock.txt` like CI, the compose health check runs on Python (the slim image has no `curl`), the image tag must be named (`PLANZ_IMAGE_TAG`), `sql_agent.log` goes to the mounted log directory, and the MySQL pool pings and recycles its connections.
 
 Not verified: the image was not built (no Docker daemon on the dev machine), and `enforce` has not met a real caller.
+
+## Numbers for reports
+
+Everything measured since v1 in one place. The sections above say what each change was; `tests/realistic/run_table.py` prints the per-run table again from the files in `tests/realistic/results/`.
+
+### Prices and models
+
+| Model | Used for | USD per 1M input / output tokens |
+|---|---|---|
+| gpt-4o-mini | v1 everywhere; shuts down 2027-01-14 | 0.15 / 0.60 |
+| gpt-6-luna | `/chat` and the planning agents since Dec 2026 | 0.10 / 0.50 |
+| Claude (Sonnet agents) | grading only, not part of the product | not counted in the API spend below |
+
+One chat message on gpt-6-luna: about 7,500 to 7,900 input and 500 to 540 output tokens over all its model calls, about 0.0010 USD (1.0 USD per 1000 messages); it was 0.0006 to 0.0007 USD before lookup, reasoning and the overview. The small "whose rows" call is about 0.00004 USD; one action-step call with reasoning low about 0.0006 USD.
+
+### Accuracy over time (`/chat`, share of messages graded right)
+
+Graders changed (gpt-5.4 for the first two rows, then Claude with one rubric, then two Claude graders per answer from "Part A" on), so compare neighbours, not the ends.
+
+| Stage (date) | dev, 250 (tuned on) | dev2, 119 (tuned on from Gate A) | held-out, 120 (never tuned on) |
+|---|---|---|---|
+| v1 flow, gpt-4o-mini (2025; scored 2026-12) | 20% | - | - |
+| Query builder, gpt-4o-mini | 37% | - | - |
+| Action flow, gpt-4o-mini | 52% (131) | - | - |
+| Action flow, gpt-6-luna | 79% (198), then 82% (205) after fixes | - | 60% (72) |
+| Harness: grounding + checks (two runs) | 89% (223, 224) | 72% (86, 85) | 68% (81) |
+| + ask-or-answer rule | 88% (218, 221) | - | 69% (83) |
+| Gate A: find then read + whose rows | - | 82% (97; 87 before) | 74% (89; 82 before) |
+| Final gate: reasoning low + capability table + overview | - | 84% (100; 98 before) | 80% (96; 91 before); the same answers graded again later: 102 |
+| Steps 1 to 3 (two runs on dev2) | - | 86%, 87% (102, 104) | 82% (99; 102 before) |
+| A2 + SQL writer (two runs) | - | 92%, 90% (109, 107) | not scored yet |
+
+Other sets: 30 reworded dev messages 70% (21) against 83% (25) for their originals (harness); 40 extra messages (write requests, not stored, overview, advice) 32 then 33 right, advice 1 then 3 of 6.
+
+Targets on unseen events: about 85% right, under 6% wrong stated as fact, questions back on clear messages under 3%.
+
+### Wrong stated as fact, right or safe, questions back
+
+| Stage | dev2 | held-out |
+|---|---|---|
+| Before Gate A | wrong stated as fact about 15% (both sets together) | |
+| Gate A | 7 (6%) | 14 (12%); both sets 9% |
+| Final gate | 8 (7%) | 12 (10%); both sets 8%; right or safe 85% |
+| Steps 1 to 3 | 9, 10 (8%); right or safe 89% | 11 (9%); right or safe 85% |
+| A2 + SQL writer | 6, 6 (5%); right or safe 93%, 91% | not scored yet |
+
+Questions back on clear messages: 16 of 216 before reasoning, 2 of 216 with reasoning low (final gate).
+
+### Speed (seconds per chat message, gpt-6-luna)
+
+| Stage | median | p90 |
+|---|---|---|
+| Action flow / harness (dev) | 2.7 to 3.1 | 5.4 to 6.2 |
+| Harness on dev2 / held-out | 3.3 / 2.8 to 3.4 | 7.5 to 9.5 / 6.7 to 8.7 |
+| Gate A (find then read) | 4.2 / 4.0 | 9.9 / 9.2 |
+| Final gate (reasoning low) | 5.6 / 5.6 | 13.3 / 12.3 |
+| Steps 1 to 3 | 5.6, 5.5 / 5.3 | 11.1 / 10.8 |
+| A2 + SQL writer (dev2) | 5.4 | 11.1 |
+
+By path (dev2, steps 1 to 3): reply 2.6 s, question back 2.9 s, lookup 5.3 s, overview 7.6 s, text-to-SQL 8.4 s (10.0 s after A2), builder 9.3 s. v1 on gpt-4o-mini: median 5.3 s, p90 14.7 s. Reasoning low on the action step costs about 1.5 s at the median and 3 s at p90; `PLANZ_CHAT_ACT_EFFORT=none` turns it off.
+
+### How much a measurement moves on its own
+
+- Two graders (Claude Sonnet) agree on 94% of answers (405 of 433).
+- The same answers graded in two rounds: 96 then 102 right of 120 (held-out), 100 then 98 of 119 (dev2).
+- Two runs of the same code on dev2: 102 and 104 right, 8 messages (7%) right in one and not in the other; A2 code: 109 and 107, 6 messages. On dev (harness): 15 of 250.
+- The action step alone, same prompt twice: another action for 6% of messages before A2, 4% after.
+- Only about a quarter of the answers have the same text in two runs (30 of 119).
+
+### API spend (OpenAI, USD)
+
+| What | USD |
+|---|---|
+| All runs of the chat-quality branch up to the harness results | about 4.5 |
+| Plan "find then read, whose rows, reasoning, capability table" incl. Gate A and the final gate | about 1.76 (of it 0.22 on a damaged run, 0.04 on runs stopped early) |
+| Steps 1 to 3 and their gate | about 0.52 |
+| Part A (second run, action stability) | 0.33 |
+| A2 + SQL writer (stability, two runs) | 0.40 |
+
+Typical run costs on gpt-6-luna: 250 dev messages 0.18; 120 held-out 0.11 to 0.125; 119 dev2 0.12 to 0.126; action step alone on dev2 0.03 (reasoning off) to 0.077 (reasoning low).
+
+### Every saved run
+
+Columns: grades as stored in the file at the time, or from the grade store; cost from the tokens in the file at the prices above. Files named `action-*`, `v1-*` and `heldout-gpt6luna-before` were made before traces existed (path "-").
+
+| run file | messages | right | wrong stated as fact | grades from | median s | p90 s | input tokens / msg | output tokens / msg | run USD | USD per 1000 msgs | paths |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| a2-dev2-run1-gpt6luna.json | 119 | 109 (92%) | 6 (5%) | store | 5.4 | 11.1 | 7895 | 535 | 0.126 | 1.06 | lookup 48, builder 34, reply 19, sql 13, clarify 5 |
+| a2-dev2-run2-gpt6luna.json | 119 | 107 (90%) | 6 (5%) | store | 5.2 | 11.4 | 7823 | 528 | 0.124 | 1.05 | lookup 48, builder 32, reply 20, sql 14, clarify 4, overview 1 |
+| action-gpt4omini.json | 250 | 131 (52%) | 0 (0%) | file | 3.3 | 8.6 | 4536 | 311 | 0.217 | 0.87 | - 250 |
+| action-gpt6luna-v3.json | 250 | - | - | - | 2.6 | 5.5 | 4726 | 259 | 0.151 | 0.60 | - 250 |
+| action-gpt6luna-v4.json | 250 | - | - | - | 2.8 | 5.9 | 4738 | 264 | 0.152 | 0.61 | - 250 |
+| action-gpt6luna.json | 250 | 198 (79%) | 0 (0%) | file | 2.7 | 5.8 | 4766 | 284 | 0.155 | 0.62 | - 250 |
+| askrule-gpt6luna-dev-run1.json | 250 | 218 (87%) | 19 (8%) | file | 3.1 | 5.9 | 5890 | 249 | 0.178 | 0.71 | builder 188, reply 30, sql 18, clarify 14 |
+| askrule-gpt6luna-dev-run2.json | 250 | 221 (88%) | 18 (7%) | file | 3.1 | 6.2 | 5803 | 240 | 0.175 | 0.70 | builder 186, reply 29, clarify 18, sql 16, legacy 1 |
+| dev2-gpt6luna-base-a.json | 119 | 86 (72%) | 20 (17%) | file | 3.3 | 7.5 | 7492 | 418 | 0.114 | 0.96 | builder 86, reply 17, sql 8, clarify 8 |
+| dev2-gpt6luna-base-b.json | 119 | 85 (71%) | 20 (17%) | file | 3.4 | 9.5 | 7677 | 418 | 0.116 | 0.98 | builder 83, reply 18, sql 10, clarify 8 |
+| dev2-gpt6luna-lookup.json | 119 | 50 (42%) | 2 (2%) | file | 4.2 | 7.5 | 7877 | 302 | 0.112 | 0.94 | lookup 46, builder 39, reply 16, clarify 12, sql 6 |
+| final-dev2-gpt6luna.json | 119 | 100 (84%) | 8 (7%) | file | 5.6 | 13.3 | 7403 | 520 | 0.119 | 1.00 | lookup 48, builder 35, reply 20, sql 11, clarify 5 |
+| final-extra-gpt6luna.json | 40 | 32 (80%) | 2 (5%) | file | 4.1 | 13.5 | 7187 | 459 | 0.038 | 0.95 | reply 12, overview 11, clarify 9, builder 6, sql 2 |
+| final-gpt6luna-dev.json | 250 | 223 (89%) | 19 (8%) | file | 2.9 | 5.9 | 6009 | 246 | 0.181 | 0.72 | builder 185, reply 31, sql 19, clarify 15 |
+| final-heldout-gpt6luna.json | 120 | 96 (80%) | 12 (10%) | file | 5.6 | 12.3 | 7506 | 586 | 0.125 | 1.04 | lookup 50, builder 34, reply 21, sql 7, clarify 7, overview 1 |
+| gateA-dev2-gpt6luna.json | 119 | 97 (82%) | 7 (6%) | file | 4.2 | 9.9 | 6713 | 399 | 0.104 | 0.87 | lookup 49, builder 38, reply 15, clarify 11, sql 6 |
+| gateA-heldout-gpt6luna.json | 120 | 89 (74%) | 14 (12%) | file | 4.0 | 9.2 | 6722 | 412 | 0.105 | 0.88 | lookup 48, builder 33, clarify 16, reply 16, sql 7 |
+| harness-gpt6luna-dev-run1.json | 250 | 223 (89%) | 15 (6%) | file | 2.8 | 5.6 | 5800 | 236 | 0.175 | 0.70 | builder 189, reply 30, sql 17, clarify 14 |
+| harness-gpt6luna-dev-run2.json | 250 | 224 (90%) | 19 (8%) | file | 2.7 | 5.4 | 5786 | 232 | 0.174 | 0.69 | builder 186, reply 29, sql 19, clarify 15, legacy 1 |
+| heldout-gpt6luna-askrule.json | 120 | 83 (69%) | 20 (17%) | file | 3.1 | 8.6 | 7513 | 459 | 0.118 | 0.98 | builder 76, clarify 21, reply 15, sql 8 |
+| heldout-gpt6luna-before.json | 120 | 72 (60%) | 0 (0%) | file | 3.4 | 8.7 | 6630 | 471 | 0.108 | 0.90 | - 120 |
+| heldout-gpt6luna-final.json | 120 | 81 (68%) | 18 (15%) | file | 3.1 | 6.7 | 7505 | 380 | 0.113 | 0.94 | builder 75, clarify 21, reply 16, sql 8 |
+| heldout-gpt6luna-harness.json | 120 | 81 (68%) | 21 (18%) | file | 2.8 | 7.3 | 7497 | 370 | 0.112 | 0.93 | builder 76, clarify 21, reply 17, sql 6 |
+| para-gpt6luna-harness.json | 65 | 21 (32%) | 9 (14%) | file | 3.4 | 7.3 | 6418 | 302 | 0.052 | 0.79 | builder 54, sql 4, reply 4, clarify 3 |
+| steps123-dev2-gpt6luna.json | 119 | 103 (87%) | 9 (8%) | file | 5.6 | 11.1 | 7593 | 532 | 0.122 | 1.03 | lookup 48, builder 32, reply 21, sql 12, clarify 5, overview 1 |
+| steps123-dev2-run2-gpt6luna.json | 119 | 104 (87%) | 10 (8%) | store | 5.5 | 11.1 | 7530 | 502 | 0.119 | 1.00 | lookup 48, builder 33, reply 20, sql 12, clarify 4, overview 2 |
+| steps123-extra-gpt6luna.json | 40 | 33 (82%) | 2 (5%) | file | 4.9 | 8.1 | 6945 | 411 | 0.036 | 0.90 | overview 13, reply 11, clarify 8, builder 7, lookup 1 |
+| steps123-heldout-gpt6luna.json | 120 | 99 (82%) | 11 (9%) | file | 5.3 | 10.8 | 7780 | 490 | 0.123 | 1.02 | lookup 50, builder 27, reply 20, sql 11, clarify 8, overview 4 |
+| v1-builder-gpt4omini.json | 250 | 92 (37%) | 0 (0%) | file | 5.3 | 14.7 | 3378 | 319 | 0.175 | 0.70 | - 250 |
+| v1-subset-gpt54-graded.json | 81 | 32 (40%) | 0 (0%) | file | 5.3 | 13.0 | 3565 | 297 | 0.058 | 0.71 | - 81 |
+
+### Experiments that were dropped, and why
+
+| Experiment | Result | Decision |
+|---|---|---|
+| Rule "a message that names nothing continues the previous turn" (first version) | fired on 4 right questions back for 1 wrong | dropped, later back as a product rule with the reading shown |
+| Cue patterns for "my rows" | kept 27 of 35 filters, added 6 unasked | replaced by the small question (34 kept, 1 lost, 0 added) |
+| Asking the action step to quote its evidence for "me" | kept 25, added 2; lost filters the user asked for | replaced by the small question |
+| Small question as a function tool | 33 kept / 2 lost / 1 added | JSON-schema form kept (34 / 1 / 0) |
+| Reasoning low gate run with one embedding failure | search by meaning off for 300 s, half the lookups lost | run discarded (0.22 USD), back-off now 10 s |
+| `other_reading` field on the action step | filled on 0 of 5 open messages, 1 of 69 clear; call cost doubled | removed |
+| Code check "follow-up dropped the earlier scope" | fired on 1 of 119 and 3 of 250, missed its two targets | not built |
+| "Model gives only the change, code merges the spec" for follow-ups | 3 of 33 wrong fields are lost filters, 17 are invented | not built; check invented filters instead |
+| gpt-5.4-nano for the planner | leaves real costs at 0 less often than before but overestimates minimum budgets | kept off the planner |
 
 ## What's next
 
@@ -356,9 +528,10 @@ Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
    - **Text-to-SQL:** 23 messages in both sets, 12 right, and 9 of the 20 wrong-stated-as-fact answers.
    - **Plan, in order (cap 0.8 USD):**
      - **A. Done** (see "Part A"): grade store, two graders, two runs, action stability. Still to do before the next step: a second run of the baseline it will be compared with.
-     - **A2. The action step gives another action for 8% of messages from the same prompt.** This caps what any later step can show and is itself a quality problem (a user asking twice gets two kinds of reply). Look at the 18 unstable dev2 messages: where two actions are both acceptable nothing is lost; where one is wrong (query / clarify, query / sql), make the choice less of a coin flip: the builder as the default for anything it can express (code checks the spec first, `sql` only when the spec is marked unsupported), and a question back only through the code checks.
+     - **A2. Done** (see "A2 and the SQL writer"): no builder / text-to-SQL swaps left; dev2 102, 104 -> 109, 107; text-to-SQL 8 of 12 -> 13 of 13 and 13 of 14. Left of it: 5 messages that are asked back in one run and answered in the next.
      - **B. Fewer messages reach text-to-SQL.** List what the action step sends there on dev + dev2 (two people at once, "not counting X", a difference or a share of two sums) and give the spec those fields: a second person, an excluded title, and a second spec with an operation computed by code. Target: text-to-SQL under 5% of messages, and no `sql` action for a message the builder answered before.
-     - **C. Follow-up lists through the builder.** Check on the gold specs of dev + dev2 which fields a follow-up spec loses or invents; if the cause is rewriting the whole spec each turn, let the model give only the change and let code merge it into the previous spec.
+     - **C. Filters nobody asked for** (about 17 of 33 wrong fields in follow-up specs): keep a filter only when its value is in the message, in the previous spec or in what grounding found; otherwise drop it or send it back once.
+     - **Then the held-out event, once**, with everything above, two runs.
      - **E. Later:** unclear messages on the query path (dev2 5 of 12): run the earlier scope and the whole event and answer both when they differ. "Not stored" against a question back for money coming in.
    - **Known costs:** median reply 5.3 to 5.6 s (builder path 8 to 9 s, lookup 5.4 s, reply 2.6 s).
 2. **Backend, in parallel with the chat work** (no API cost):

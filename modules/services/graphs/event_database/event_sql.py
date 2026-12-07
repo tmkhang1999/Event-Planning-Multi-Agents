@@ -102,7 +102,7 @@ class EventChatbot:
 
         self.classify_llm = chat_model(MODEL_NAME, temperature=0.3, role="fast", verbose=True)
         self.tool_llm = chat_model(MODEL_NAME, temperature=0, role="fast", verbose=True)
-        self.query_llm = chat_model(MODEL_NAME, temperature=0.7, role="sql", verbose=True)
+        self.query_llm = chat_model(MODEL_NAME, temperature=0, role="sql", verbose=True)
         self.schema_llm = chat_model(MODEL_NAME, temperature=0.5, role="fast", verbose=True)
         self.answer_llm = chat_model(MODEL_NAME, temperature=0.5, verbose=True)
         # The action step with a little reasoning (gpt-6 only, as a JSON schema; None elsewhere): it picks
@@ -348,7 +348,10 @@ class EventChatbot:
         else:
             instructions = FIX_PROMPT.format(info=state.get("tables_info") or "unavailable",
                                              error_info=current_query.error_info, table_names=table_names)
-        instructions += self._calendar_text(state.get("milestone_dates"))
+        instructions += query_builder.DATA_RULES + self._calendar_text(state.get("milestone_dates"))
+        if state.get("sql_context"):
+            # Kept out of the question itself: the examples are chosen by the question's wording.
+            instructions += "\nContext of this question:\n" + state["sql_context"] + "\n"
         # The prefix is formatted again with the examples; braces from DB rows or SQL must stay literal.
         instructions = instructions.replace("{", "{{").replace("}", "}}") + EXAMPLE_PROMPT
 
@@ -751,6 +754,11 @@ class EventChatbot:
                     self.logger.warning(f"Small talk still not a reply after the finding; fixed line used: {question!r}")
                     action.action, action.spec, action.reply = "reply", None, checks.small_talk_reply(lang)
                     trace["decision_forced"] = True
+            if chat_action.needs_sql(action):
+                # The spec says what it cannot express: text-to-SQL, whatever action carried the spec. Left to
+                # the label alone, the same message went to the builder in one run and to SQL in the next.
+                self.logger.info(f"Spec marked unsupported ({action.spec.unsupported!r}); text-to-SQL: {question!r}")
+                trace["routed"], action.action = f"{action.action} -> sql", "sql"
             result = looked = None
             if action.action == "lookup":
                 user = values["people"].get(uid) or "a team member not on any task"
@@ -921,11 +929,9 @@ class EventChatbot:
                 qtype = SUBJECT_TYPE.get(spec.subject) if spec else TOPIC_TYPE.get(action.topic or "")
                 state.update(current_question=action.question or question,
                              question_type=qtype or QuestionType.GENERAL_REQUEST)
-                if saved["asked_self"] and whose.get("scope") == "own" and whose.get("part") == "any":
-                    # The small question said "their own tasks, any part": SQL written from the question alone
-                    # kept only the tasks they lead.
-                    state["current_question"] += (f"\n(The person asking is {values['people'].get(uid) or 'a team member'}"
-                                                  "; their tasks are those they are assigned to or collaborate on.)")
+                state["sql_context"] = chat_action.sql_context(
+                    question, last, spec, values["people"], uid,
+                    own=whose.get("part") or "any" if saved["asked_self"] else None)
                 response = self.sql_only_workflow.invoke(state)
                 query = response.get("current_query")
                 asker = values["people"].get(uid)
@@ -943,6 +949,7 @@ class EventChatbot:
                         self.logger.info(f"SQL kept only the asker's rows unasked; retrying: {question!r}")
                         retry = self.sql_only_workflow.invoke({
                             **state, "current_query": None, "attempts": 0, "error_message": None,
+                            "sql_context": chat_action.sql_context(question, last, None, values["people"], None),
                             "current_question": f"{question}\n(Answer for the whole event. The person asking is "
                                                 f"{asker or 'a team member'}; do not filter to them.)"})
                         if retry.get("current_query") and retry["current_query"].is_valid:

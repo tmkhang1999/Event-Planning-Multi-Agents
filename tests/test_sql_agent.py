@@ -852,6 +852,34 @@ def test_me_filter_the_spec_left_out_is_added_when_the_message_asks_for_own_rows
     assert "WhoseRows" not in [k for k, _ in llm.calls]
 
 
+def test_a_spec_marked_unsupported_goes_to_text_to_sql_with_its_context(monkeypatch, tmp_path, planz):
+    """The model chose query but wrote what the spec cannot do: code routes to SQL and passes the filters."""
+    part = _spec(subject="tasks", status="open", unsupported="leave out the venue task")
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Open tasks except the venue one", spec=part)],
+                   "QueryResponse": [_query(GOOD)]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details(
+        "c1", "open tasks, not counting the venue", 7, 5, "")
+    assert out["trace"]["path"] == "sql" and out["trace"]["routed"] == "query -> sql"
+    asked = next(p for k, p in llm.calls if k == "QueryResponse")
+    assert "The user's own words: open tasks, not counting the venue" in asked
+    assert "cannot express and the SQL must do: leave out the venue task" in asked
+    assert "(user id 5)" in asked and "Data rules of this database" in asked and "budget_id <> 0" in asked
+    # "none" in the field is not a reason to leave the builder
+    plain = _spec(subject="tasks", status="open", unsupported="None")
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Open tasks", spec=plain)]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c2", "which tasks are open", 7, 5, "")
+    assert out["trace"]["path"] == "builder" and "routed" not in out["trace"]
+
+
+def test_sql_context_carries_the_previous_turn():
+    ca = import_graph_module("modules.services.graphs.event_database.chat_action")
+    text = ca.sql_context("and mine too?", {"question": "Overdue tasks of the venue milestone",
+                                            "spec": {"subject": "tasks", "milestone": "Venue"}},
+                          None, {5: "An Le", 6: "Binh Vo"}, 5, own="any")
+    assert "Previous question in this chat: Overdue tasks of the venue milestone" in text
+    assert '"milestone": "Venue"' in text and "assigned to or collaborate on" in text and "6 = Binh Vo" in text
+
+
 def test_me_filter_stands_when_the_small_question_fails(monkeypatch, tmp_path, planz):
     """No WhoseRows answer scripted: the call raises, the model's filter is kept and the turn still answers."""
     llm = FakeLLM({"ChatAction": [_action(action="query", question="My tasks", spec=_spec(subject="tasks", person="me"))]})

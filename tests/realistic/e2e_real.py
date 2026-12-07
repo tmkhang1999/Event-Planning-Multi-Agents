@@ -19,6 +19,9 @@ tokens per message, so 250 messages cost about $0.22 on gpt-4o-mini and $0.16 on
   E2E_MODEL    model for /chat (default gpt-4o-mini; gpt-6-luna is the production default)
   E2E_PRICE    "input,output" USD per 1M tokens for the spend counter (default 0.15,0.6)
   E2E_MAX_USD  hard stop once the run has spent this much (default 0.5); partial results are saved
+  E2E_SHARD    "k/n": run only the k-th of n groups of sessions. Start n processes with k = 1..n and
+               out.k.json, then `join <refs.json> out.json out.1.json ... out.n.json`: n times faster
+               (the spend cap is per process)
 Cheaper grading than `judge`: rows_ok.py marks answers whose rows match the reference, grade_dump.py prints
 the rest compactly for a person (or Claude) to grade, and grade_summary.py merges both.
 """
@@ -64,6 +67,15 @@ def decision_ok(o):
     return group in {GROUP_OF[a] for a in accepted(o)}
 
 
+def join(refs_path, out_path, parts):
+    """Put shard files back in the order of the refs; says how many messages are missing."""
+    got = {o["id"]: o for p in parts for o in json.loads(Path(p).read_text(encoding="utf-8"))}
+    ids = [m["id"] for m in json.loads(Path(refs_path).read_text(encoding="utf-8"))]
+    out = [got[i] for i in ids if i in got]
+    Path(out_path).write_text(json.dumps(out, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    print(f"{len(out)} of {len(ids)} messages joined; {len(ids) - len(out)} missing")
+
+
 def run(refs_path, out_path, msgs=None):
     from langchain_community.callbacks import get_openai_callback
     from conftest import import_graph_module
@@ -74,6 +86,11 @@ def run(refs_path, out_path, msgs=None):
     model = os.getenv("E2E_MODEL", "gpt-4o-mini")
     bot = mod.EventChatbot(model, db, memory=memory.ConversationMemory(str(tmp / "m.sqlite")))
     msgs = msgs if msgs is not None else json.loads(Path(refs_path).read_text(encoding="utf-8"))
+    shard = os.getenv("E2E_SHARD")   # "2/4": the second quarter of the sessions; sessions never share state
+    if shard:
+        k, n = (int(x) for x in shard.split("/"))
+        order = {s_: i for i, s_ in enumerate(dict.fromkeys(m["session"] for m in msgs))}
+        msgs = [m for m in msgs if order[m["session"]] % n == k - 1]
     out, spent = [], 0.0
     cap = float(os.getenv("E2E_MAX_USD", "0.5"))  # hard stop on API spend
     p_in, p_out = (float(x) for x in os.getenv("E2E_PRICE", "0.15,0.6").split(","))  # USD per 1M tokens
@@ -261,6 +278,7 @@ def summary(out):
 
 if __name__ == "__main__":
     {"run": lambda: run(sys.argv[2], sys.argv[3]),
+     "join": lambda: join(sys.argv[2], sys.argv[3], sys.argv[4:]),
      "para": lambda: para(sys.argv[2], sys.argv[3], sys.argv[4]),
      "judge": lambda: judge(sys.argv[2], *(sys.argv[3:4])),
      "summary": lambda: summary(json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))),

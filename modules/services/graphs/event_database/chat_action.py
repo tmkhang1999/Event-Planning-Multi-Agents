@@ -77,7 +77,9 @@ For each message choose one action:
 - query: the message asks for the rows that fit filters (a person, a status, dates, a category, a milestone,
   an amount), for a count, a sum or a ranking, or for facts of the event itself. Fill spec.
 - sql: it asks for this event's data but the spec cannot express it (a comparison of two periods, a
-  percentage, arithmetic across categories, a what-if). Another system writes SQL.
+  percentage, arithmetic across categories, a what-if). Another system writes SQL. When only a PART of the
+  request is beyond the spec (a second person, rows to leave out), still fill spec with what applies and
+  write the missing part in spec.unsupported: code sends it to SQL with those filters.
 - clarify: you cannot tell what the user means even with the conversation (e.g. a first name two people
   share, "it" with nothing earlier to refer to). Put a short question in reply. Also clarify when the message
   names no item and nothing earlier does ("has it been paid?", "why are some not done?" as a first message),
@@ -207,6 +209,44 @@ def without_self(spec: QuerySpec) -> QuerySpec:
 # Words a user may call themselves by. They decide nothing: a task spec without a person and a message with
 # one of them only makes code ask the small question (WHOSE_PROMPT), and the model's answer decides.
 _FIRST_PERSON = frozenset("i me my mine myself im toi tui minh em anh chi tao".split())
+
+
+def needs_sql(action) -> bool:
+    """A query or overview whose spec says what it cannot express: code routes it to text-to-SQL."""
+    if action.action not in ("query", "overview") or action.spec is None:
+        return False
+    return re.sub(r"[^a-z]", "", (action.spec.unsupported or "").lower()) not in ("", "none", "null", "na", "no")
+
+
+def sql_context(message: str, last: dict, spec: QuerySpec | None, people: dict, uid, own: str | None = None) -> str:
+    """What the SQL writer needs beyond the stand-alone question: the user's own words, the previous question
+    and its filters, the filters read from this message, who is asking and the ids of the people named.
+    The stand-alone rewording alone lost "my late tasks too" and the scope of the turn before."""
+    last = last or {}
+    lines = [f"- The user's own words: {message.strip()[:400]}"]
+    if last.get("question"):
+        lines.append(f"- Previous question in this chat: {str(last['question'])[:300]}")
+    if last.get("spec"):
+        lines.append("- Filters of the previous answer (a follow-up keeps them unless it changes them): "
+                     + json.dumps(last["spec"], ensure_ascii=False))
+    if spec is not None:
+        fields = spec.model_dump(exclude_defaults=True)
+        fields.pop("person_words", None)
+        missing = fields.pop("unsupported", "")
+        if fields:
+            lines.append("- Filters read from this message: " + json.dumps(fields, ensure_ascii=False))
+        if missing:
+            lines.append(f"- What those filters cannot express and the SQL must do: {missing}")
+    if uid is not None:
+        lines.append(f"- The person asking is {people.get(uid) or 'a team member'} (user id {uid}); 'me' in a filter is them.")
+        if own:
+            part = {"any": "the tasks they are assigned to or collaborate on", "assignee": "the tasks assigned to them",
+                    "collaborator": "the tasks they only collaborate on",
+                    "not_assignee": "tasks that are not assigned to them"}.get(own, "their tasks")
+            lines.append(f"- The message asks about their own rows: {part}.")
+    if people and len(people) <= 60:
+        lines.append("- User ids: " + "; ".join(f"{i} = {n}" for i, n in people.items()))
+    return "\n".join(lines)
 
 
 def overview_scope(spec: QuerySpec | None) -> QuerySpec | None:

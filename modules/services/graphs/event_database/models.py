@@ -77,6 +77,7 @@ class SQLState(TypedDict):
     tool_total: Optional[int]      # rows matching in all, when the builder's row cap cut the list
     tool_sums: Optional[dict]
     language: Optional[str]  # 'vi' / 'en' decided in code from the user's message, or None
+    sql_context: Optional[str]  # what the SQL writer must know beyond the stand-alone question (chat flow)
     milestone_dates: Optional[dict]  # milestone title -> YYYY-MM-DD, for "until the wedding day" in SQL
 
 

@@ -44,6 +44,11 @@ def decision_findings(action: str, message: str, grounded, last: dict) -> str | 
         names = "; ".join(f"'{n}'" for n in likely)
         return (f"The earlier turn already points to {names}. Do not ask back: answer for that one, and write"
                 " in question which one you took it to mean.")
+    named = [h for h in grounded.items if not h.weak()]
+    if grounded.shared_names() and named:
+        # "Does Trang lead the student ticket task?": the item's own row says which Trang, no need to ask.
+        return (f"The message is about one item ('{named[0].row.title}'), and its row says who is on it. Do not"
+                " ask which person is meant: use lookup with find = that item and answer from its row.")
     few = [a for a in grounded.amounts if not a.threshold and 2 <= len(a.expenses) <= ASSUME_MAX_PEOPLE + 1]
     if few:
         a = few[0]
