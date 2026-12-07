@@ -244,7 +244,7 @@ class PersonHit:
     said: str
     candidates: list      # [Person]
     how: str              # first name, full name, last name
-    likely: object = None  # the one candidate the earlier turn named, if exactly one
+    likely: object = None  # the one candidate the earlier turn named or the message's role words fit
 
 
 @dataclass
@@ -261,6 +261,12 @@ class ItemHit:
         match ("loai", "nguoi", "phu"). Shown as such; checks skip it. A word only this title has names it."""
         return (self.where == "title" and len(set(self.matched)) == 1 and not self.unique
                 and len(set(self.row.toks)) > 2)
+
+    def strong(self) -> bool:
+        """The message says this item's title: two or more of its words, at least half of them. A hit that
+        is merely not weak (one rare word, a word in the notes) does not show the message is about it."""
+        said = set(self.matched)
+        return self.where == "title" and len(said) >= 2 and 2 * len(said) >= len(set(self.row.toks))
 
 
 @dataclass
@@ -409,12 +415,18 @@ def find_people(message: str, people: list) -> list:
             continue
         if w in COMMON_WORD_NAMES and not _name_cue(words, norm, i, cands, marked):
             continue
-        # a word of the last name right after narrows it ("Linh Pham", "Linh agency" is left to the model)
+        # a word of the last name right after narrows it ("Linh Pham")
         nxt = set(norm[i + span:i + span + 2])
         narrow = [p for p in cands if nxt & set(tokens(p.last))]
         if narrow:
             cands, said = narrow, " ".join(words[i:i + span + 1])
-        hits.append(PersonHit(said, cands, "first name"))
+        hit = PersonHit(said, cands, "first name")
+        if len(cands) > 1:
+            # and so does a word of one candidate's role ("Linh ben nhan su", "Linh agency")
+            one, reach = _by_role(norm[i + span:], cands)
+            if one is not None:
+                hit = PersonHit(" ".join(words[i:i + span + reach]), [one], "role", likely=one)
+        hits.append(hit)
         used |= set(range(i, i + span))
     out, seen = [], set()
     for h in hits:
@@ -423,6 +435,44 @@ def find_people(message: str, people: list) -> list:
             seen.add(key)
             out.append(h)
     return out
+
+
+# Words that link a name to a team ("Linh ben nhan su", "Tuan from production"), and words of a job title that
+# are also plain verbs or ranks ("Trang phu trach ve nao" asks what Trang is in charge of, it names no role).
+ROLE_LINK = set("ben phong team nhom ban bo phan o cua thuoc tu from in of the".split())
+TITLE_WORDS = set("""phu trach truong pho phong nhom ban bo phan chuyen vien nhan quan ly dieu phoi tro thuc tap sinh
+giam doc tong lead leader manager head coordinator assistant staff specialist intern director officer team""".split())
+
+
+def _by_role(after: list, cands: list) -> tuple:
+    """The one candidate whose role holds the words said right after the name: "Linh ben nhan su", "Linh agency".
+
+    Left to the model, the same reply to "which Linh?" was answered for the right person in one run and asked
+    back in the next. Only words next to the name count (after a linking word at most), as a phrase of the
+    role and never a bare title word; a phrase that fits several roles settles nothing.
+    Returns (person, words used) or (None, 0)."""
+    skip = 0
+    while skip < 2 and skip < len(after) and after[skip] in ROLE_LINK:
+        skip += 1
+    rest = after[skip:skip + 3]
+    if not rest:
+        return None, 0
+    roles = [tokens(p.role) for p in cands]
+    phrases = [(rest[:n], skip + n) for n in (3, 2, 1) if len(rest) >= n]
+    if rest[0] in GLOSSARY:   # "HR" for a role written in Vietnamese
+        phrases.append((tokens(GLOSSARY[rest[0]]), skip + 1))
+    for phrase, used in phrases:
+        # one word must be a real one; two or more in the order of the role are ("ke toan", both filler alone)
+        if not phrase or all(w in TITLE_WORDS for w in phrase) or (
+                len(phrase) == 1 and (phrase[0] in STOP or len(phrase[0]) < 2)):
+            continue
+        fit = [p for p, role in zip(cands, roles)
+               if any(role[k:k + len(phrase)] == phrase for k in range(len(role) - len(phrase) + 1))]
+        if len(fit) == 1:
+            return fit[0], used
+        if fit:
+            return None, 0
+    return None, 0
 
 
 def _name_cue(words, norm, i, cands, marked) -> bool:

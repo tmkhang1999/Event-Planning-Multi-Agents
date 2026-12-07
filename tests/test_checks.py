@@ -72,6 +72,15 @@ def test_question_back_the_earlier_turn_settles(index):
     assert ck.decision_findings("clarify", msg, g(index, msg), {"action": "query"}) is None
 
 
+def test_shared_name_goes_to_the_item_only_when_the_message_says_its_title(index):
+    said = "Linh lo \u0111\u1eb7t kh\u00e1ch s\u1ea1n ch\u01b0a"
+    line = ck.decision_findings("clarify", said, g(index, said), {})
+    assert "use lookup" in line and "\u0110\u1eb7t kh\u00e1ch s\u1ea1n" in line
+    # one word of a title is not the title: the question back stands
+    loose = "Linh c\u00f2n vi\u1ec7c g\u00ec v\u1ec1 xe"
+    assert ck.decision_findings("clarify", loose, g(index, loose), {}) is None
+
+
 # ---------- the coverage table: words that mean one spec field
 
 def test_every_spec_field_is_in_the_coverage_table_or_listed_as_having_no_fixed_words():

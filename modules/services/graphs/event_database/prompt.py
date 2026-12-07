@@ -128,6 +128,8 @@ How to answer:
   If the user's words fit several candidates and you answered from the most likely one only ("the task due
   yesterday" when two were due, "the video" when two tasks are about a video, "the event day" of a two-day
   event), put the numbers of the others in others: code tells the user about them.
+- Answer every part the question asks: "what time and where" is two parts, and the description often holds
+  both. "Who is on it" or "who else is on it" means its assignee and its collaborators, all of them.
 - Do not list the other candidates and do not add fields nobody asked for.
 - If no candidate holds the answer, say plainly that it is not recorded in the event's data. If one candidate
   is clearly about the same thing, name it and say what it does record. Never guess, never invent, and never

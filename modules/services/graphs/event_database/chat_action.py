@@ -199,6 +199,15 @@ def observation(spec: QuerySpec, result: dict) -> str | None:
     if note and "could be" not in note:
         return f"The spec could not run: {note}"
     if not note and spec.measure == "list" and not result.get("rows"):
+        if spec.subject == "tasks" and spec.text.strip():
+            # Words for a kind of work put in text ("the tech side") find no title; said as a fact, "you have
+            # no such tasks" is wrong. The model gets one chance to read them as a category, role or milestone.
+            return (f"The spec ran and returned no rows: no task that fits the other filters has "
+                    f"'{spec.text.strip()}' in its title or notes. If those words name a kind of work, an area "
+                    "or a team rather than one task (\"the catering side\", \"logistics\", \"ben am thanh\"), "
+                    "they are a category, a role or a milestone: use the one from the lists that covers them "
+                    "instead of text, and write in question which one you took. If they do name a task, return "
+                    "the same spec.")
         return "The spec ran and returned no rows."
     return None
 

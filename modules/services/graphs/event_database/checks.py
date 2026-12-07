@@ -42,11 +42,16 @@ def decision_findings(action: str, message: str, grounded, last: dict) -> str | 
     likely = grounded.likely()
     if likely:
         names = "; ".join(f"'{n}'" for n in likely)
-        return (f"The earlier turn already points to {names}. Do not ask back: answer for that one, and write"
-                " in question which one you took it to mean.")
-    named = [h for h in grounded.items if not h.weak()]
-    if grounded.shared_names() and named:
+        return (f"The message or the earlier turn already points to {names}. Do not ask back: answer for that"
+                " one, and write in question which one you took it to mean.")
+    shared = grounded.shared_names()
+    named = [h for h in grounded.items if h.strong()]
+    if shared and len(named) == 1:
         # "Does Trang lead the student ticket task?": the item's own row says which Trang, no need to ask.
+        # Only when the message says the item's title: with any loose hit this sent "what is Linh still
+        # working on" to the lookup of a task nobody asked about. With no such item the question back stands:
+        # a line asking for a query with the bare name instead was tried and the model kept its question on
+        # all 7 messages of the three sets, for one more model call each.
         return (f"The message is about one item ('{named[0].row.title}'), and its row says who is on it. Do not"
                 " ask which person is meant: use lookup with find = that item and answer from its row.")
     few = [a for a in grounded.amounts if not a.threshold and 2 <= len(a.expenses) <= ASSUME_MAX_PEOPLE + 1]

@@ -74,7 +74,8 @@ Budget categories: {categories}
 Task titles: {tasks}
 
 subject: what the answer lists or counts.
-- tasks: tasks, deadlines, who does what, progress. "my tasks" -> person 'me'.
+- tasks: tasks, deadlines, who does what, progress. "my tasks" -> person 'me'. Deleted tasks are never in a
+  list or a count unless status is deleted, so "not counting deleted ones" needs no field.
 - expenses: individual payments (deposits, costs paid). total = sum of amounts.
 - budgets: planned budget per category with spent and remaining; over_budget / unused filters; total = whole
   event budget, spent and remaining.
@@ -94,7 +95,8 @@ Fields (leave the rest null):
 - person_words: whenever person is the user asking, the exact words of the message that say the user means
   their own tasks or rows ("viec cua em", "minh con viec gi", "my tasks", "am I on"), copied as written;
   else empty.
-- person_part: assignee (phu trach, responsible), collaborator (helping, lam cung, phu), not_assignee (tasks
+- person_part: assignee (phu trach, responsible), collaborator (helping, lam cung, phu: on the task but not
+  its assignee, so "helping with but not owning" is this value alone), not_assignee (tasks
   where that person is not the one responsible, "ko phai toi phu trach chinh"), or any (default).
 - also_person (tasks): a second person who must be on the same task as person, as assignee or helper
   ("tasks Khoa and I are both on" -> person me, also_person Khoa).
@@ -103,7 +105,9 @@ Fields (leave the rest null):
   shows them).
 - milestone: one value from the list above.
 - category: one value from the list, or several joined with ' | ' ("venue and decor together"). Also filters
-  tasks and expenses.
+  tasks and expenses. A word for a kind of work or an area of the event ("the tech side", "catering",
+  "ben in an") is a category even when it is not the category's exact name: pick the one whose name covers
+  it. text is only for words of a task's or an expense's own title.
 - priority: low, medium, high.
 - role: one value from Roles. For people: who has that role. For tasks: the tasks of the people with that role
   ("viec cua ben decor", "what is the photo team working on").
@@ -118,7 +122,8 @@ Fields (leave the rest null):
 - order: soonest/latest (by date), largest/smallest (by amount or count), newest/oldest. limit: top N.
 - unsupported: anything the question needs that these fields cannot do even with a second spec (three or
   more figures, an arithmetic what-if, a condition between two columns). Then still fill what you can.
-  Two figures to compare, add up or divide are NOT unsupported: they are two specs (see spec2).
+  Two figures to compare, add up or divide are NOT unsupported: they are two specs (see spec2). Never
+  write here something a field above already does.
 
 Examples (spec fields not shown are null):
 - "what is the biggest payment so far" -> subject expenses, order largest, limit 1
@@ -640,7 +645,9 @@ def build(spec: QuerySpec, values: dict, *, project_id: int, user_id, workspace_
             conds.append(f"{spent} = 0")
         order = {"smallest": "remaining ASC", "largest": "spent DESC"}.get(spec.order, "b.budget DESC")
         limit = f" LIMIT {min(spec.limit, MAX_ROWS)}" if spec.limit > 0 else ""
+        # percent_spent: "which category is further over budget" has two answers, by amount and by share
         sql = (f"SELECT b.title AS category, b.budget, {spent} AS spent, b.budget - {spent} AS remaining,"
+               f" ROUND(100.0 * {spent} / NULLIF(b.budget, 0), 1) AS percent_spent,"
                f" {CURRENCY} AS currency FROM planz_budgets b WHERE {' AND '.join(conds)} ORDER BY {order}{limit}")
         return {"sql": sql, "params": p, "matched": matched}
 
@@ -809,6 +816,8 @@ def run(spec: QuerySpec, db, values: dict, *, project_id: int, user_id, workspac
         rows = rows[:built["top"]] + [r for r in rows[built["top"]:] if r.get("tasks") == last]
     if spec.subject == "tasks" and 0 < len(rows) <= 5 and "title" in rows[0]:
         _add_related_expenses(rows, db, values, project_id)
+    if spec.subject == "event" and len(rows) == 1:
+        _add_milestone_dates(rows[0], db, project_id)
     names = values["people"]
     for r in rows:
         # collaborators are stored as an id list; show names
@@ -818,6 +827,21 @@ def run(spec: QuerySpec, db, values: dict, *, project_id: int, user_id, workspac
         if "description" in r and len(rows) > 5:
             r.pop("description")  # long lists: titles are enough; one task: its notes may hold the answer
     return {**built, "rows": rows, "note": None, "total": behind.get("n"), "total_amount": behind.get("amount")}
+
+
+def _add_milestone_dates(row: dict, db, project_id: int) -> None:
+    """The event row holds the project's start and deadline only; the day of the event is a milestone.
+
+    Asked to confirm the party date, the answer read this row alone and said no date was recorded."""
+    try:
+        found = db._execute("SELECT title, due_date FROM planz_milestones WHERE project_id = :project_id "
+                            f"AND deleted = 0 ORDER BY due_date LIMIT {SMALL_COUNT * 2}",
+                            parameters={"project_id": project_id})
+        dated = [f"{dict(m)['title']} ({str(dict(m)['due_date'])[:10]})" for m in found if dict(m).get("due_date")]
+        if dated:
+            row["milestones"] = "; ".join(dated)
+    except Exception as e:  # the event row is still an answer to "what is this event"
+        logger.warning("Could not add milestone dates to the event row: %s: %s", type(e).__name__, e)
 
 
 def _small_count(spec: QuerySpec, rows: list) -> int:

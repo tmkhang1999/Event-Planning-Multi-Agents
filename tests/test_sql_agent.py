@@ -1029,3 +1029,36 @@ def test_action_prompt_lists_what_is_stored_and_what_the_chat_cannot_do(monkeypa
     _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "hi", 7, 5, "")
     asked = next(p for k, p in llm.calls if k == "ChatAction")
     assert "Not stored (say so plainly" in asked and "The chat is read only" in asked and "- overview:" in asked
+
+
+def test_empty_list_for_title_words_asks_whether_they_are_a_category():
+    ca = import_graph_module("modules.services.graphs.event_database.chat_action")
+    qb = import_graph_module("modules.services.graphs.event_database.query_builder")
+    empty = {"rows": [], "note": None}
+    line = ca.observation(qb.QuerySpec(subject="tasks", text="technical", status="overdue"), empty)
+    assert "'technical'" in line and "category" in line and "milestone" in line
+    assert ca.observation(qb.QuerySpec(subject="tasks", status="overdue"), empty) == "The spec ran and returned no rows."
+
+
+def test_model_written_list_cut_by_the_row_cap_states_the_real_total(monkeypatch, tmp_path, db):
+    bot = _bot(monkeypatch, tmp_path, db, FakeLLM({}))
+    mod = import_graph_module("modules.services.graphs.event_database.event_sql")
+    monkeypatch.setattr(mod, "MAX_ROWS", 1)
+    checked = guard.check_sql(GOOD, project_id=7, allowed_tables=bot.tables, max_rows=1)
+    from types import SimpleNamespace
+    query = SimpleNamespace(statement=checked["sql"], result=bot.database._execute(checked["sql"]))
+    every = len(bot.database._execute(GOOD))
+    assert len(query.result) == 1 < every
+    state = {}
+    bot._count_behind_limit(state, checked, query)
+    assert state["tool_total"] == every and f"{every} rows match in all" in state["tool_note"]
+    # the model's own LIMIT is what the user asked for ("top 2"): nothing is added
+    own = guard.check_sql(GOOD + " LIMIT 1", project_id=7, allowed_tables=bot.tables, max_rows=1)
+    state = {}
+    bot._count_behind_limit(state, own, query)
+    assert state == {}
+    # a count that fails leaves the list and says it may be cut
+    monkeypatch.setattr(bot.database, "_execute", lambda *a, **k: 1 / 0)
+    state = {}
+    bot._count_behind_limit(state, checked, query)
+    assert "may not be complete" in state["tool_note"] and "tool_total" not in state

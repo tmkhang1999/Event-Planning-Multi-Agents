@@ -70,6 +70,17 @@ def test_last_name_after_first_narrows(index):
     assert said_people(g(index, "linh vo xong chua")) == {"linh vo": ["Linh V\u00f5 Ng\u1ecdc"]}
 
 
+def test_role_word_right_after_a_shared_name_says_who(index):
+    both = ["Linh Tr\u1ea7n Th\u1ecb", "Linh V\u00f5 Ng\u1ecdc"]
+    res = g(index, "Linh k\u1ebf to\u00e1n c\u00f2n vi\u1ec7c g\u00ec")
+    assert said_people(res) == {"Linh k\u1ebf to\u00e1n": ["Linh Tr\u1ea7n Th\u1ecb"]}
+    assert res.people[0].how == "role" and res.likely() == ["Linh Tr\u1ea7n Th\u1ecb"] and not res.shared_names()
+    assert said_people(g(index, "linh ben ke toan nhe, xong chua")) == {"linh ben ke toan": ["Linh Tr\u1ea7n Th\u1ecb"]}
+    # a title word alone is also a verb ("has Linh coordinated ..."), and words further on are about something else
+    assert said_people(g(index, "Linh \u0111i\u1ec1u ph\u1ed1i xong ch\u01b0a")) == {"Linh": both}
+    assert said_people(g(index, "Linh c\u00f2n vi\u1ec7c g\u00ec v\u1ec1 k\u1ebf to\u00e1n")) == {"Linh": both}
+
+
 def test_week_is_not_tuan(index):
     res = g(index, "tu\u1ea7n sau c\u00f3 vi\u1ec7c g\u00ec")
     assert res.people == []

@@ -25,7 +25,7 @@ from .examples import sql_examples
 from .memory import ConversationMemory
 from .models import ClassificationOutput, QueryResponse, Query, QuestionType, SQLState, SchemaRelevance
 from .prompt import *
-from .sql_guard import GUARD_CHECKS, check_sql, cut_rows, parse_project_id
+from .sql_guard import GUARD_CHECKS, MAX_ROWS, check_sql, cut_rows, parse_project_id
 from .value_hints import TEXT_COLUMNS, named_values, suggest
 from modules.services.llm import chat_model, embeddings, schema_reasoning_model
 from utils.vn_parsing import detect_language
@@ -401,6 +401,7 @@ class EventChatbot:
                     query.statement = guard["sql"]
                     span.check("runs", True)
                     span.output = {"rows": len(query.result), "added_limit": guard["added_limit"]}
+                    self._count_behind_limit(state, guard, query)
                     hints = self._value_hints(state, query) if not query.result else []
                     span.check("named_values_found", not hints,
                                "; ".join(f"{h['value']} -> {h['closest']}" for h in hints) or None)
@@ -428,6 +429,26 @@ class EventChatbot:
             self.logger.error(f"Giving up after {state['attempts']} attempts; last error: {error}")
             state["error_message"] = self.MAX_ATTEMPTS_ERROR
         return state
+
+    def _count_behind_limit(self, state: SQLState, guard: dict, query: Query) -> None:
+        """When the guard's own LIMIT cut a model-written list, count every matching row so the answer gives
+        the real total. Asked for all tasks of a milestone with 162, the answer said "there are 50"."""
+        rows = query.result if isinstance(query.result, list) else []
+        if not guard.get("added_limit") or len(rows) < MAX_ROWS:
+            return
+        try:
+            whole = guard["sql"].rsplit("\nLIMIT ", 1)[0]
+            counted = self.database._execute(f"SELECT COUNT(*) AS n FROM (\n{whole}\n) AS all_rows")
+            total = int(list(dict(counted[0]).values())[0])
+        except Exception as e:  # the list is still right as far as it goes; the answer says it may be cut
+            self.logger.warning(f"Could not count the rows behind the limit: {type(e).__name__}: {e}")
+            state["tool_note"] = (f"The list stops at {len(rows)} rows, the most that are read at once; more may "
+                                  "match. Say that the list may not be complete.")
+            return
+        if total > len(rows):
+            state["tool_total"] = total
+            state["tool_note"] = (f"{total} rows match in all; only the first {len(rows)} are listed here. State "
+                                  f"the total ({total}) and say that the first {len(rows)} are shown.")
 
     def _value_hints(self, state: SQLState, query: Query) -> list:
         """Closest real values for names in a 0-row query; once per question, and never on the last try."""

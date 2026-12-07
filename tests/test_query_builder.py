@@ -57,11 +57,20 @@ def test_counts_per_person_and_totals(db, values):
 
 
 def test_budgets_people_and_milestones(db, values):
-    assert [r["category"] for r in run(db, values, subject="budgets", over_budget=True)["rows"]] == ["Decoration"]
+    over = run(db, values, subject="budgets", over_budget=True)["rows"]
+    assert [r["category"] for r in over] == ["Decoration"]
+    # an overrun is given by amount and by share of the budget
+    assert over[0]["percent_spent"] == round(100.0 * float(over[0]["spent"]) / float(over[0]["budget"]), 1) > 100
     assert [r["first_name"] for r in run(db, values, subject="people", role="planners")["rows"]] == ["Khang"]
     on_task = {r["first_name"]: r["part"] for r in run(db, values, subject="people", text="Plan music")["rows"]}
     assert on_task == {"James": "assignee", "Lan Anh": "collaborator", "Khang": "collaborator"}
     assert [r["title"] for r in run(db, values, subject="milestones", order="latest", limit=1)["rows"]] == ["Wedding day"]
+
+
+def test_event_row_carries_the_milestone_dates(db, values):
+    """The event day is a milestone, not the project's deadline."""
+    row = run(db, values, subject="event")["rows"][0]
+    assert "Wedding day (" in row["milestones"] and row["title"]
 
 
 def test_collaborators_are_shown_as_names(db, values):

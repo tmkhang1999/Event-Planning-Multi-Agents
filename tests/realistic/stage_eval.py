@@ -1,5 +1,5 @@
 """Score one stage of the chat flow at a time, so a change is measured where it acts and not through a
-full paid run. Run from the repo root; REAL_DATA picks the event (dev, dev2), as in e2e_real.py.
+full paid run. Run from the repo root; REAL_DATA picks the event (dev, dev2, heldout), as in e2e_real.py.
 
     stage_eval.py try-spec specs.jsonl        run query specs, compare each with the reference rows (no API)
     stage_eval.py build                       the same for every gold spec of this event (no API)
@@ -38,11 +38,14 @@ from real_db import make_real_db  # noqa: E402  (puts tests/ on the path)
 from conftest import import_graph_module  # noqa: E402
 from test_sql_gold import count_named, rows_match  # noqa: E402
 
-REFS = {"dev": HERE / "data" / "refs.json", "dev2": HERE / "dev2" / "refs.json"}
+# heldout: read for failures on 2026-12-07, so it is a tuning set like the other two from then on
+REFS = {"dev": HERE / "data" / "refs.json", "dev2": HERE / "dev2" / "refs.json",
+        "heldout": HERE / "heldout" / "refs.json"}
 GOLD = HERE / "gold_specs.json"
 LABELS = HERE / "behaviour_labels.json"
 CACHE = HERE / ".cache"          # embeddings and cached model answers of the eval; safe to delete
-BASE = {"dev": HERE / "results" / "final-gpt6luna-dev.json", "dev2": HERE / "results" / "dev2-gpt6luna-base-a.json"}
+BASE = {"dev": HERE / "results" / "final-gpt6luna-dev.json", "dev2": HERE / "results" / "dev2-gpt6luna-base-a.json",
+        "heldout": HERE / "results" / "a2b-heldout-run1-gpt6luna.json"}
 READ = {"lookup_field", "lookup_note", "check_yesno", "list", "count_sum", "group_rank", "compare_calc", "overview"}
 LINK = "https://app.example/tasks/"
 
@@ -50,7 +53,7 @@ LINK = "https://app.example/tasks/"
 def event() -> str:
     name = os.getenv("REAL_DATA", "dev")
     if name not in REFS:
-        raise SystemExit(f"REAL_DATA={name!r}: stage_eval knows {sorted(REFS)} (the held-out set is not tuned on)")
+        raise SystemExit(f"REAL_DATA={name!r}: stage_eval knows {sorted(REFS)}")
     return name
 
 
@@ -274,6 +277,18 @@ def route(out_path: str) -> None:
     cache_file = CACHE / "route_cache.json"
     cache = json.loads(cache_file.read_text(encoding="utf-8")) if cache_file.is_file() else {}
     spent, calls, hits = 0.0, 0, 0
+
+    def save_cache():
+        """Events are scored side by side: keep what another process saved meanwhile, and replace the file in
+        one step so a reader never sees half of it."""
+        try:
+            kept = json.loads(cache_file.read_text(encoding="utf-8")) if cache_file.is_file() else {}
+        except ValueError:
+            kept = {}
+        kept.update(cache)
+        part = cache_file.with_name(f"{cache_file.name}.{os.getpid()}.part")
+        part.write_text(json.dumps(kept), encoding="utf-8")
+        os.replace(part, cache_file)
     real_act = bot._act
     # The answer's schema is part of what the model is asked: a new field must not be served from the cache.
     shape = hashlib.sha1(json.dumps(ca.ChatAction.model_json_schema(), sort_keys=True).encode("utf-8")).hexdigest()[:12]
@@ -371,9 +386,9 @@ def route(out_path: str) -> None:
                                           "action": t.get("final_action") or "reply", "spec": t.get("spec"),
                                           "shown": shown.get(conv)})
         if len(out) % 40 == 0:
-            cache_file.write_text(json.dumps(cache), encoding="utf-8")
+            save_cache()
             print(f"  {len(out)} messages, {calls} calls, {hits} from cache, ${spent:.3f}", flush=True)
-    cache_file.write_text(json.dumps(cache), encoding="utf-8")
+    save_cache()
 
     # --- scores
     by_id = {m["id"]: m for m in messages()}

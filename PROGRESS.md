@@ -432,6 +432,68 @@ The held-out event (120 messages, never tuned on, failures not read) run twice w
 - Cost: 0.27 USD. A first attempt the same day answered nothing (the API key had reached its spend limit; no spend).
 - This set has now been scored at every gate (nine saved runs, see the run table); its failures have still not been read, but it is less of a clean test each time it decides something.
 
+#### Where the held-out answers fail, by counts (2026-12-07)
+
+From the two held-out runs of A2 + B and the stored grades; no message, answer or id was read. The same counts on dev2 (two runs of B) are given for comparison.
+
+| | held-out (120) | dev2 (119) |
+|---|---|---|
+| right in both runs / in one / in neither | 93 / 10 / 17 | 104 / 8 / 7 |
+| floor and ceiling of one run (both right; both + one) | 78% to 86% | 87% to 94% |
+| 95% interval of the measured share | 74% to 88% (98 of 120) | 84% to 95% (108 of 119) |
+| wrong stated as fact in both runs | 9 | 3 |
+| simple messages right | 36, 36 of 38 | 38, 38 of 39 |
+| follow-ups right | 24, 23 of 31 | 25, 26 of 27 |
+| hard messages right | 14, 15 of 20 | 21, 20 of 21 |
+| ambiguous messages right | 2, 5 of 10 | 6, 5 of 12 |
+| list leaf right | 16, 16 of 26 | 26, 26 of 29 |
+| answers built from two specs, right / not right | 4 / 4 | 14 / 0 |
+
+- **85% on this set is 102 of 120.** A run lands between 93 and 103 depending on the 10 unstable messages; the interval of the measured share contains 85%. The set cannot tell 82% from 85%; it can tell which groups fail in every run.
+- **The 17 messages not right in either run:** lists 9 (3 answered by the one-item lookup, 3 on text-to-SQL, 2 on the builder, 1 asked back), comparisons through two specs 2, overview 2, facts read by the lookup 4. By kind: ambiguous 5, follow-up 5, hard 5, simple 2.
+- **Lists are the confident errors:** 7 of the 10 and 11 wrong-stated-as-fact answers are lists. A list asked on held-out goes to the lookup 3 times (0 of 3 right) and to text-to-SQL 4 times (1 of 4 right); on dev2 no list goes to either (27 of 29 on the builder).
+- **Shared names:** 8 held-out messages, 5 not right in either run, 4 of them answered from the lookup. An answer with a stated assumption was right 1 time and not right 9 times over the two runs (4 of those messages accept only a question back or a stated reading).
+- **Speed on held-out:** median by path builder 7.6 s, lookup 5.5 s, text-to-SQL 10.5 to 12.0 s, reply 2.2 s; 16 to 20 of 120 answers take over 10 s, 8 to 9 over 15 s.
+- Every eval ran on SQLite with the MySQL translated by sqlglot (`tests/fake_planz.py`); the chat of this branch has not been run against a MySQL server.
+
+#### Held-out failures read and fixed: one bounded round (2026-12-07)
+
+**From this date the held-out event is a tuning set.** Its 17 messages not right in either run of A2 + B were read with their traces, and the fixes below were written against what they showed. No clean unseen set remains; the held-out numbers below say that the causes found are fixed, not how the chat does on a new event. dev2 is the check that nothing else moved. A new event is needed before the next clean number.
+
+Root causes found, and what was done (all general rules, none keyed to a message):
+
+- **Shared names sent to the one-item lookup (5 messages).** The A2 line "the message is about one item, use lookup" fired on any hit that was not weak, so "what is Linh still working on" was answered from a task nobody asked about. It now fires only when the message says the item's title (`ItemHit.strong()`: two or more of its words, at least half of them, exactly one such item). Three messages that were right before A2 are right again.
+- **"Linh from HR", "Linh agency" asked back (2 messages, seen after the first grading).** The model copied the bare name in 3 of 4 runs and code asked which Linh. `grounding._by_role` now settles a shared name by the words of one candidate's role said right after the name (a phrase of the role, after a linking word at most, never a bare title word such as "phu trach"); the answer opens with the reading. Over the 489 messages of the three sets it fires on these two and no other.
+- **A kind of work written as title text (3 messages).** "production", "technical jobs" went into `text`, found no title, and the answer said there were no such tasks. The spec prompt now says a word for an area of the event is a category; an empty list with `text` set goes back to the action step once with that reading (`chat_action.observation`); the field notes say deleted tasks are never listed and what `collaborator` covers, so `unsupported` is not written for what a field does.
+- **Text-to-SQL list cut at 50 rows said "50 tasks" (1 message).** When the guard's own LIMIT cuts a list, code counts every matching row and the answer states the real total (`_count_behind_limit`). The builder already did this.
+- **Two figures compared in VND only (1 message).** The budgets list has a `percent_spent` column.
+- **Reading step answered one of two parts (2 messages).** `LOOKUP_ANSWER_PROMPT`: answer every part asked; "who is on it" means the assignee and the collaborators.
+- **Event date read from the project row (1 message, a regression of this round found at grading).** The event row holds the project's start and deadline only; it now carries the milestones with their dates (`_add_milestone_dates`).
+
+Tried and removed in this round: a line asking the action step to use `query` with the bare shared name (so code answers for each person). The model kept its question on all 7 messages of the three sets that have a shared name and no item, for one more model call each.
+
+Results, two runs each, two graders per answer and a third on a tie (grade store):
+
+| | held-out, A2 + B | held-out, this round | dev2, B | dev2, this round |
+|---|---|---|---|---|
+| right | 97, 99 of 120 (81%, 82%) | 109, 106 (91%, 88%) | 108, 108 of 119 (91%) | 108, 110 (91%, 92%) |
+| wrong stated as fact | 10, 11 (8%, 9%) | 2, 7 (2%, 6%) | 5, 5 (4%) | 8, 5 (7%, 4%) |
+| right or safe | 101, 101 (84%) | 113, 109 (94%, 91%) | 110, 110 (92%) | 108, 111 (91%, 93%) |
+| right in both runs / one / neither | 93 / 10 / 17 | 103 / 9 / 8 | 104 / 8 / 7 | 106 / 6 / 7 |
+| list leaf right | 16, 16 of 26 | 23, 20 | 26, 26 of 29 | 26, 28 |
+| ambiguous messages right | 2, 5 of 10 | 8, 7 | 6, 5 of 12 | 4, 6 |
+| two-spec answers right / not right | 4 / 4 | 9 / 0 | 14 / 0 | 14 / 0 |
+| builder path right | 26/33, 25/32 | 35/37, 32/35 | 40/45, 41/45 | 41/45, 42/45 |
+| median / p90 seconds | 5.8, 5.4 / 14.2, 10.9 | 5.0, 5.0 / 9.6, 10.5 | 5.7, 5.5 / 11.0, 10.2 | 5.1, 5.1 / 9.6, 9.9 |
+| answers over 15 s | 8, 9 | 4, 6 | - | 3, 5 |
+
+- Held-out against A2 + B run 1: 14 became right and 2 not right (sign test p = 0.004) and 13 / 4 (p = 0.049). dev2 against B run 1: 5 / 5 and 5 / 3: no change, as expected for fixes aimed at held-out failures. One dev2 run has 8 wrong stated as fact (5 in the other, 5 before); no message became wrong in both runs for a reason traced to this round (c63-t3 has the same answer text as before and was graded partial instead of right).
+- Action stage after the fixes (right kind of action): dev 245 of 250 (238 before), dev2 110 of 119 (111), held-out 111 of 120 (110 and 111 in the earlier full runs).
+- Still not right in either run on held-out (8): the 146-task list shown in part, the 162-task list shown in part (total now stated), "and Tuan?" asked back where an answer for each Tuan was wanted, two overview answers without the caveat the key wants, a lunar date compared wrongly by the model ("before 23 thang Chap"), one "not stored" reply where a question back was wanted, one lookup that needs an inference.
+- How the numbers were made: the four full runs were made before the role rule and the event-row change. Those two changes do not alter the action prompt, and a check over all messages shows they touch three held-out sessions (h14, h22, h53) and none on dev2; those three sessions were run again twice (8 messages per run) and put into the run files. A full rerun of the final code was not made.
+- Only unit-tested, not measured end to end: the fallback note when the count behind the SQL limit fails; `percent_spent` beyond the one held-out comparison; the title-text observation on events other than the three sets.
+- Cost: 0.88 USD (action stage on three sets 0.34, of it 0.05 because the dev run hit its 0.12 cap and was finished from the cache; four end-to-end runs 0.52; reruns of three sessions 0.02). Tests: 1238 passed, 89 skipped.
+
 ### Backend hardening (branch `claude/backend-hardening-fbf9e0`)
 
 Everything outside the chat graph; no model was called to build or test it. Offline suite: 958 -> 1061 passed.
@@ -462,7 +524,7 @@ One chat message on gpt-6-luna: about 7,500 to 7,900 input and 500 to 540 output
 
 Graders changed (gpt-5.4 for the first two rows, then Claude with one rubric, then two Claude graders per answer from "Part A" on), so compare neighbours, not the ends.
 
-| Stage (date) | dev, 250 (tuned on) | dev2, 119 (tuned on from Gate A) | held-out, 120 (never tuned on) |
+| Stage (date) | dev, 250 (tuned on) | dev2, 119 (tuned on from Gate A) | held-out, 120 (not tuned on until the last row) |
 |---|---|---|---|
 | v1 flow, gpt-4o-mini (2025; scored 2026-12) | 20% | - | - |
 | Query builder, gpt-4o-mini | 37% | - | - |
@@ -475,6 +537,7 @@ Graders changed (gpt-5.4 for the first two rows, then Claude with one rubric, th
 | Steps 1 to 3 (two runs on dev2) | - | 86%, 87% (102, 104) | 82% (99; 102 before) |
 | A2 + SQL writer (two runs) | - | 92%, 90% (109, 107) | not scored yet |
 | B: second person, left-out title, two specs (two runs) | - | 91%, 91% (108, 108) | 81%, 82% (97, 99); the steps-1-to-3 run graded in the same round: 80% (96) |
+| Held-out failures read and fixed (two runs) | - | 91%, 92% (108, 110) | 91%, 88% (109, 106); tuned on from here, so not an unseen-event number |
 
 Other sets: 30 reworded dev messages 70% (21) against 83% (25) for their originals (harness); 40 extra messages (write requests, not stored, overview, advice) 32 then 33 right, advice 1 then 3 of 6.
 
@@ -490,6 +553,7 @@ Targets on unseen events: about 85% right, under 6% wrong stated as fact, questi
 | Steps 1 to 3 | 9, 10 (8%); right or safe 89% | 11 (9%); right or safe 85% |
 | A2 + SQL writer | 6, 6 (5%); right or safe 93%, 91% | not scored yet |
 | B | 5, 5 (4%); right or safe 92%, 92% | 10, 11 (8%, 9%); right or safe 84%, 84% |
+| Held-out failures read and fixed | 8, 5 (7%, 4%); right or safe 91%, 93% | 2, 7 (2%, 6%); right or safe 94%, 91% (tuned on) |
 
 Questions back on clear messages: 16 of 216 before reasoning, 2 of 216 with reasoning low (final gate).
 
@@ -505,12 +569,13 @@ Questions back on clear messages: 16 of 216 before reasoning, 2 of 216 with reas
 | A2 + SQL writer (dev2) | 5.4, 5.2 | 11.1, 11.4 |
 | B (dev2) | 5.7, 5.5 | 11.0, 10.2 |
 | A2 + B (held-out) | 5.8, 5.4 | 14.2, 10.9 |
+| Held-out failures read and fixed (dev2 / held-out) | 5.1, 5.1 / 5.0, 5.0 | 9.6, 9.9 / 9.6, 10.5 |
 
 By path (dev2, steps 1 to 3): reply 2.6 s, question back 2.9 s, lookup 5.3 s, overview 7.6 s, text-to-SQL 8.4 s (10.0 s after A2), builder 9.3 s. v1 on gpt-4o-mini: median 5.3 s, p90 14.7 s. Reasoning low on the action step costs about 1.5 s at the median and 3 s at p90; `PLANZ_CHAT_ACT_EFFORT=none` turns it off.
 
 ### How much a measurement moves on its own
 
-- Two graders (Claude Sonnet) agree on 94% of answers (405 of 433).
+- Two graders (Claude Sonnet) agree on 94% of answers (405 of 433); 95% (851 of 894) with the last round.
 - The same answers graded in two rounds: 96 then 102 right of 120 (held-out), 100 then 98 of 119 (dev2).
 - Two runs of the same code on dev2: 102 and 104 right, 8 messages (7%) right in one and not in the other; A2 code: 109 and 107, 6 messages. On dev (harness): 15 of 250.
 - The action step alone, same prompt twice: another action for 6% of messages before A2, 4% after.
@@ -527,6 +592,7 @@ By path (dev2, steps 1 to 3): reply 2.6 s, question back 2.9 s, lookup 5.3 s, ov
 | A2 + SQL writer (stability, two runs) | 0.40 |
 | B (action stage, two runs) | 0.34 |
 | Held-out with A2 + B (two runs) | 0.27 |
+| Held-out failures read and fixed (action stage on three sets, four runs, three sessions rerun) | 0.88 |
 
 Typical run costs on gpt-6-luna: 250 dev messages 0.18; 120 held-out 0.11 to 0.125; 119 dev2 0.12 to 0.126; action step alone on dev2 0.03 (reasoning off) to 0.077 (reasoning low).
 
@@ -540,6 +606,10 @@ Columns: grades as stored in the file at the time, or from the grade store; cost
 | a2-dev2-run2-gpt6luna.json | 119 | 107 (90%) | 6 (5%) | store | 5.2 | 11.4 | 7823 | 528 | 0.124 | 1.05 | lookup 48, builder 32, reply 20, sql 14, clarify 4, overview 1 |
 | a2b-heldout-run1-gpt6luna.json | 120 | 97 (81%) | 10 (8%) | store | 5.8 | 14.2 | 8570 | 590 | 0.138 | 1.15 | lookup 52, builder 33, reply 21, sql 8, clarify 4, overview 2 |
 | a2b-heldout-run2-gpt6luna.json | 120 | 99 (82%) | 11 (9%) | store | 5.4 | 10.9 | 8524 | 550 | 0.135 | 1.13 | lookup 54, builder 32, reply 20, sql 8, overview 3, clarify 3 |
+| hfix-dev2-run1-gpt6luna.json | 119 | 108 (91%) | 8 (7%) | store | 5.1 | 9.6 | 8202 | 524 | 0.129 | 1.08 | lookup 50, builder 45, reply 20, clarify 3, sql 1 |
+| hfix-dev2-run2-gpt6luna.json | 119 | 110 (92%) | 5 (4%) | store | 5.1 | 9.9 | 8289 | 524 | 0.130 | 1.09 | lookup 48, builder 45, reply 20, clarify 4, sql 2 |
+| hfix-heldout-run1-gpt6luna.json | 120 | 109 (91%) | 2 (2%) | store | 5.0 | 9.6 | 8200 | 551 | 0.131 | 1.10 | lookup 47, builder 37, reply 21, clarify 8, sql 4, overview 3 |
+| hfix-heldout-run2-gpt6luna.json | 120 | 106 (88%) | 7 (6%) | store | 5.0 | 10.5 | 8228 | 565 | 0.133 | 1.11 | lookup 49, builder 35, reply 20, clarify 7, sql 6, overview 3 |
 | action-gpt4omini.json | 250 | 131 (52%) | 0 (0%) | file | 3.3 | 8.6 | 4536 | 311 | 0.217 | 0.87 | - 250 |
 | action-gpt6luna-v3.json | 250 | - | - | - | 2.6 | 5.5 | 4726 | 259 | 0.151 | 0.60 | - 250 |
 | action-gpt6luna-v4.json | 250 | - | - | - | 2.8 | 5.9 | 4738 | 264 | 0.152 | 0.61 | - 250 |
@@ -584,6 +654,7 @@ Columns: grades as stored in the file at the time, or from the grade store; cost
 | Code check "follow-up dropped the earlier scope" | fired on 1 of 119 and 3 of 250, missed its two targets | not built |
 | "Model gives only the change, code merges the spec" for follow-ups | 3 of 33 wrong fields are lost filters, 17 are invented | not built; check invented filters instead |
 | C: code check "keep a filter only when the message or the previous spec states it" (dry run on saved specs, no API, 2026-12-07) | dev (3 older runs, 361 filters): flags 8 of 46 filters the gold spec does not have and 32 of 264 it does; specs it changes: 1 fixed, 21 broken. dev2 (6 runs of the current code, 367 filters): only 3 such filters exist, none flagged; 30 of 308 asked filters flagged; 0 fixed, 18 broken | not built. The filters nobody asked for are either the same rows in other words ("until now" as date_to today, "still" as open) or carried over from the previous turn when the topic changed, and those have a source; the false flags are names said by meaning ("decor", "speaker budget", "ban ay") |
+| Line asking the action step for a query with the bare shared name, so code answers for each person (2026-12-07) | the model kept its question on all 7 messages with a shared name and no item, for one more model call each | removed; the question back stands |
 | gpt-5.4-nano for the planner | leaves real costs at 0 less often than before but overestimates minimum budgets | kept off the planner |
 
 ## What's next
