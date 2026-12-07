@@ -40,14 +40,24 @@ For each message choose one action:
 - sql: it asks for this event's data but the spec cannot express it (a comparison of two periods, a
   percentage, arithmetic across categories, a what-if). Another system writes SQL.
 - clarify: you cannot tell what the user means even with the conversation (e.g. a first name two people
-  share, "it" with nothing earlier to refer to). Put a short question in reply.
+  share, "it" with nothing earlier to refer to). Put a short question in reply. Also clarify when the message
+  names no item and nothing earlier does ("has it been paid?", "why are some not done?" as a first message),
+  or when a word fits two different things in this event's data ("extra costs": overspending or the
+  expenses titled as extras; "money left" for a part of the event that has no budget of its own). Do not
+  clarify what one reading of the data answers plainly.
 - reply: greetings, thanks, complaints, or anything that is not a question about this event's data:
   requests to change data, writing help, advice, things the app does not store (guest RSVPs, weather,
-  vendor phone numbers). Put a short, polite answer in reply. Never invent data.
+  vendor phone numbers, whether a payment was reconciled or invoiced). Put a short, polite answer in reply.
+  Never invent data.
 
 Facts about one task (a time, a quantity, a note, who provides what, what was changed) are written in that
 task's description: use query with subject tasks and text = words of that task's title; the answer shows its
 description. Facts about the event itself (venue, guest count, dates) come from subject event.
+
+Money: "how much did X cost", "how much extra", "paid how much" about a thing bought or a change is a
+question about expenses (subject expenses, text = words of X), not about the task with that name.
+
+"ho c", "giup em", "dum a" (do it for me) is a favour asked, not "my tasks": no person filter for it.
 
 Set only the filters the message or the previous spec states. Do not add person, status or dates on your
 own: "em/minh" alone in a question about a task's facts does not mean "tasks assigned to me", and a question
@@ -74,7 +84,7 @@ Previous spec: {spec}
 Items the previous answer showed: {shown}
 
 The user asking: {user}
-Message: {message}"""
+Message: {message}{grounding}"""
 
 
 class ChatAction(BaseModel):
@@ -88,13 +98,13 @@ class ChatAction(BaseModel):
         "message or the conversation that tell which one (e.g. 'ben chup anh'). Empty if nothing does."))
 
 
-def state_text(history: str, last_state: dict, user: str, message: str) -> str:
+def state_text(history: str, last_state: dict, user: str, message: str, grounding: str = "") -> str:
     spec = last_state.get("spec")
     shown = last_state.get("shown") or []
     return STATE_TEMPLATE.format(history=history.strip() or "(none: this is the first message)",
                                  spec=json.dumps(spec, ensure_ascii=False) if spec else "(none)",
                                  shown="; ".join(shown) if shown else "(none)", user=user or "unknown",
-                                 message=message)
+                                 message=message, grounding=f"\n\n{grounding}" if grounding else "")
 
 
 def observation(spec: QuerySpec, result: dict) -> str | None:
@@ -111,9 +121,14 @@ def observation(spec: QuerySpec, result: dict) -> str | None:
     return None
 
 
+# "ho c", "giup em", "dum a" = "for me": a favour asked, not a question about the asker's own tasks. Removed before
+# the cues are read, so "check ho c co task nao..." is not read as "c co task" (do I have tasks).
+_FOR_ME = re.compile(rf"\b(?:ho|giup|dum|gium|giup do) {_ME}\b")
+
+
 def asks_about_self(message: str) -> bool:
     """True when the message says the asker means their own tasks (see _SELF_CUE)."""
-    return bool(_SELF_CUE.search(normalize_text(message or "")))
+    return bool(_SELF_CUE.search(_FOR_ME.sub(" ", normalize_text(message or ""))))
 
 
 def drop_unasked_self(spec: QuerySpec, message: str, previous_asked_self: bool,

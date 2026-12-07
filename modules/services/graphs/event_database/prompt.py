@@ -175,7 +175,11 @@ Your task is to generate a response that meets the following requirements:
      that the detail is not recorded. Keep a plain, professional tone: these are clients planning weddings and
      memorials, so no jokes.
    - If the query details include a note that a name matches several people or items, ask the user which one
-     they mean, listing the options.
+     they mean, listing the options (with the size the note gives for each, if any). If the note says the rows
+     already answer for each of them (column for_person), do not ask: say in one line that several people
+     share the name, then answer under each person's full name.
+   - If the query details include computed_by_code (row count, sums of amount or count columns over all rows,
+     also rows cut from the result), use those numbers for any count or total; do not add rows up yourself.
 
 ### **5. Language**
    - {language}

@@ -631,13 +631,51 @@ def test_sql_prompt_carries_the_calendar(monkeypatch, tmp_path, planz):
     assert "Calendar: today is" in sql_prompt
 
 
-def test_a_full_name_the_user_did_not_say_asks_which_one(monkeypatch, tmp_path, planz):
-    """Two people are named Nguyen; the model picked one, so code cuts the spec back and the builder asks."""
+def _nguyen_bot(monkeypatch, tmp_path, planz):
     llm = FakeLLM({"ChatAction": [_action(action="query", question="Tasks of Lan Anh Nguyen",
                                           spec=_spec(subject="tasks", person="Lan Anh Nguyen"))]})
-    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "Nguyen lam gi roi", 7, 5, "")
+    return llm, _act_bot(monkeypatch, tmp_path, planz, llm)
+
+
+def test_a_shared_name_with_a_short_answer_is_answered_for_each_person(monkeypatch, tmp_path, planz):
+    """Two people are named Nguyen and the model picked one: code cuts the spec back to the name the user said.
+    Their tasks together are few, so the reply answers for each of them instead of asking which one."""
+    llm, bot = _nguyen_bot(monkeypatch, tmp_path, planz)
+    out = bot.answer_with_details("c1", "Nguyen lam gi roi", 7, 5, "")
     answer_prompt = next(p for k, p in llm.calls if k == "text")
-    assert out["rows"] == [] and "could be" in answer_prompt and "James Nguyen" in answer_prompt
+    assert {r["for_person"] for r in out["rows"]} == {"James Nguyen", "Lan Anh Nguyen"}
+    assert "already answer for each of them" in answer_prompt and out["trace"]["namesakes"] == "each"
+
+
+def test_a_shared_name_with_a_long_answer_asks_which_one_with_sizes(monkeypatch, tmp_path, planz):
+    llm, bot = _nguyen_bot(monkeypatch, tmp_path, planz)
+    monkeypatch.setattr(import_graph_module("modules.services.graphs.event_database.checks"), "ASSUME_MAX_ROWS", 1)
+    out = bot.answer_with_details("c1", "Nguyen lam gi roi", 7, 5, "")
+    answer_prompt = next(p for k, p in llm.calls if k == "text")
+    assert out["rows"] == [] and out["trace"]["namesakes"] == "ask"
+    assert "could be" in answer_prompt and "James Nguyen (" in answer_prompt and "rows)" in answer_prompt
+
+
+def test_a_follow_up_that_names_nothing_is_answered_with_its_reading(monkeypatch, tmp_path, planz):
+    """The model asks back on "con gi nua khong" after a question about Lan: code says it continues that turn,
+    the model answers, and the reply opens with the reading it was given for."""
+    lan = _spec(subject="tasks", person="Lan")
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Show the tasks of Lan", spec=lan),
+                                  _action(action="clarify", question="con gi nua khong", reply="Which one?"),
+                                  _action(action="query", question="C\u00e1c vi\u1ec7c c\u00f2n l\u1ea1i c\u1ee7a Lan", spec=lan)]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    bot.answer_with_details("c1", "Show the tasks of Lan", 7, 5, "")
+    out = bot.answer_with_details("c1", "c\u00f2n g\u00ec n\u1eefa kh\u00f4ng", 7, 5, "")
+    assert out["trace"]["action"] == "clarify" and out["trace"]["final_action"] == "query"
+    assert out["answer"].startswith("<p><em>M\u00ecnh hi\u1ec3u c\u00e2u n\u00e0y l\u00e0: C\u00e1c vi\u1ec7c c\u00f2n l\u1ea1i c\u1ee7a Lan.</em></p>")
+    assert "follow-up" in next(p for k, p in reversed(llm.calls) if k == "ChatAction")
+
+
+def test_a_first_message_that_names_nothing_is_still_asked_back(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="clarify", question="con gi nua khong", reply="Which one?")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "con gi nua khong", 7, 5, "")
+    assert out["trace"]["final_action"] == "clarify" and "Which one?" in out["answer"]
+    assert [k for k, _ in llm.calls] == ["ChatAction"]  # no second decision: nothing to continue
 
 
 def test_sql_that_keeps_only_the_asker_is_asked_again(monkeypatch, tmp_path, planz):

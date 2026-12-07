@@ -19,7 +19,7 @@ from langgraph.graph.state import CompiledStateGraph
 from modules.services import common
 from modules.services.common import create_few_shot_prompt_template
 from modules.services.trace_store import model_name, traced
-from . import chat_action, chat_tools, query_builder
+from . import chat_action, chat_tools, checks, grounding, query_builder, semantic
 from .examples import sql_examples
 from .memory import ConversationMemory
 from .models import ClassificationOutput, QueryResponse, Query, QuestionType, SQLState, SchemaRelevance
@@ -86,6 +86,7 @@ class EventChatbot:
         self.logger = self._setup_logging()
 
         self.MAX_ATTEMPTS_DEFAULT = 3
+        self.MAX_REVISIONS = 2  # action-step revisions after an observation (checks.py)
         self.CONTEXT_WINDOW = 5
         self.INVALID_QUESTION_ERROR = "The question is not related to the database schema"
         self.MAX_ATTEMPTS_ERROR = "Maximum number of attempts reached without success"
@@ -337,7 +338,7 @@ class EventChatbot:
         else:
             instructions = FIX_PROMPT.format(info=state.get("tables_info") or "unavailable",
                                              error_info=current_query.error_info, table_names=table_names)
-        instructions += self._calendar_text()
+        instructions += self._calendar_text(state.get("milestone_dates"))
         # The prefix is formatted again with the examples; braces from DB rows or SQL must stay literal.
         instructions = instructions.replace("{", "{{").replace("}", "}}") + EXAMPLE_PROMPT
 
@@ -480,6 +481,17 @@ class EventChatbot:
         query = state["current_query"]
         rows, note = cut_rows(query.result)
         details = {"query": query.statement, "reasoning": query.reasoning, "result": rows}
+        try:
+            facts = checks.computed_facts(query.result if isinstance(query.result, list) else [])
+        except Exception as e:  # the answer still has the rows; only the precomputed sums are lost
+            self.logger.error(f"computed_facts failed: {type(e).__name__}: {e}")
+            facts = {}
+        if state.get("tool_total"):
+            # The builder's row cap cut the list: sums over the listed rows would pass for the whole, so only
+            # the totals counted over every matching row are given.
+            facts = {"rows": state["tool_total"], "rows_listed": len(rows), **(state.get("tool_sums") or {})}
+        if facts.get("rows", 0) > 1:
+            details["computed_by_code"] = facts  # copy these numbers; do not add rows up again
         if state.get("tool_matched"):
             details["matched"] = state["tool_matched"]  # e.g. 'Lan' was read as 'Lan Anh Nguyen'
         notes = [n for n in (state.get("tool_note"), note) if n]
@@ -570,8 +582,14 @@ class EventChatbot:
         return action
 
     def _answer_action(self, conversation_id: str, question: str, project: int, user_id, workspace_link: str) -> dict:
-        """One decision step, at most one revision after looking at the result, then the answer."""
-        out = {"answer": "", "query": None, "rows": [], "question_type": None, "tool": None}
+        """One decision step, at most one revision after looking at the result, then the answer.
+
+        out["trace"] says what each stage did, so an eval can score the decision, the spec and the answer
+        apart: first and final action, the spec run, whether the observation forced a revision, the path that
+        made the answer (builder / sql / reply / clarify / legacy) and the grounding lines the model saw."""
+        trace = {"action": None, "final_action": None, "spec": None, "observation": None, "revised": False,
+                 "relaxed": False, "path": None, "grounding": "", "decision_note": None, "assumed": None}
+        out = {"answer": "", "query": None, "rows": [], "question_type": None, "tool": None, "trace": trace}
         last = self.memory.last_state(conversation_id)
         lang = detect_language(question) or last.get("lang")
         uid = int(user_id) if str(user_id or "").strip().isdigit() else None
@@ -584,26 +602,59 @@ class EventChatbot:
         saved = {"lang": lang, "asked_self": chat_action.asks_about_self(question)}
         try:
             values = query_builder.project_values(self.database, project)
+            state["milestone_dates"] = values.get("milestone_dates") or {}
             system = (chat_action.ACTION_PROMPT.format(language=answer_language(lang))
                       + query_builder.prompt_text(values, query_builder.today_of(self.database)))
             history = self.memory.get_formatted_history(conversation_id, limit=3, max_answer_chars=200)
+            # This label was once read as the question ("???" got "which member has no task?" back). Rewording
+            # it moved the first action on 4 of 78 first messages, two of them for the worse, so the wording
+            # stays and checks.decision_findings() handles small talk in code instead.
             user = values["people"].get(uid, "a team member not on any task") if uid is not None else "unknown"
-            human = chat_action.state_text(history, last, user, question)
+            context = " ".join([str(last.get("question") or "")] + [str(x) for x in (last.get("shown") or [])])
+            grounded = self._ground(question, project, uid, context)
+            trace["grounding"] = grounded.to_prompt() if grounded else ""
+            human = chat_action.state_text(history, last, user, question, trace["grounding"])
             try:
                 action = self._act(system, human, conversation_id)
+                trace["action"] = action.action
             except Exception as e:
                 # A timeout or a broken structured answer from the action step: the older flow (rewrite,
                 # classify, pick) still answers, so the user never gets an error for this alone.
                 self.logger.error(f"Action step failed for {conversation_id}, using the legacy flow: "
                                   f"{type(e).__name__}: {e}")
-                return self._answer_legacy(conversation_id, question, project, user_id, workspace_link, lang)
+                trace["path"] = "legacy"
+                return {**self._answer_legacy(conversation_id, question, project, user_id, workspace_link, lang),
+                        "trace": trace}
+            # The choice of action, checked by code once (small talk asked back, a question back the earlier
+            # turn already settles). The model decides again with the finding in view.
+            assumed = ""
+            doubt = checks.decision_findings(action.action, question, grounded, last)
+            if doubt:
+                trace["decision_note"] = doubt
+                try:
+                    action = self._act(system, human, conversation_id, f"Observation: {doubt}")
+                    self.logger.info(f"Action decided again ({trace['action']} -> {action.action}): {doubt[:80]}")
+                    if trace["action"] == "clarify" and action.action in ("query", "sql"):
+                        # A question back turned into an answer for one reading: the user is shown that reading.
+                        assumed = checks.assumption_line(lang, action.question)
+                except Exception as e:
+                    self.logger.error(f"Second decision failed for {conversation_id}, keeping the first: "
+                                      f"{type(e).__name__}: {e}")
+                if action.action != "reply" and grounding.no_content(question) and last.get("action") != "clarify":
+                    # Asked twice and still treating "???" or "da vang" as a data question: code answers.
+                    self.logger.warning(f"Small talk still not a reply after the finding; fixed line used: {question!r}")
+                    action.action, action.spec, action.reply = "reply", None, checks.small_talk_reply(lang)
+                    trace["decision_forced"] = True
             result = None
             if action.action == "query" and action.spec is not None:
+                # The spec as the model wrote it, before code edits it: tells a model slip from a code slip.
+                trace["spec_model"] = action.spec.model_dump(exclude_defaults=True)
                 team = chat_action.drop_unasked_self(action.spec, question, bool(last.get("asked_self")),
                                                      values["people"].get(uid))
                 if team is not None:
                     self.logger.info(f"Dropped a 'me' filter the message did not ask for: {question!r}")
                     action.spec = team
+                    trace["self_dropped"] = True
                 short = chat_action.narrow_to_said_name(action.spec, question, values["people"],
                                                         (last.get("spec") or {}).get("person"),
                                                         action.person_because, history)
@@ -619,34 +670,70 @@ class EventChatbot:
                     if retry["rows"]:
                         self.logger.info(f"Empty spec relaxed to title only: {loose.text!r}")
                         action.spec, result, problem = loose, retry, None
-                if problem:
+                        trace["relaxed"] = True
+                # Up to two revisions: an empty or failed result, or a spec that leaves out a date, an amount or
+                # an item the message names (checks.py). A revision that returns the same spec ends the loop.
+                for _ in range(self.MAX_REVISIONS):
+                    if not problem:
+                        problem = " ".join(checks.ignored_findings(action.spec)
+                                           + checks.spec_findings(action.spec, result, grounded, question)) or None
+                    if not problem:
+                        break
+                    trace["observation"], trace["revised"] = problem, True
+                    before = action.spec.model_dump(exclude_defaults=True)
                     extra = (f"Observation: {problem}\nYour spec was {action.spec.model_dump_json(exclude_defaults=True)}."
                              " If the spec misread the message, return a corrected action. If the result is truly"
                              " the answer (e.g. nothing is overdue), return the same spec.")
-                    revised = self._act(system, human, conversation_id, extra)
+                    try:
+                        revised = self._act(system, human, conversation_id, extra)
+                    except Exception as e:
+                        # A failed revision must not lose the turn: the first spec and its result stand.
+                        self.logger.error(f"Revision step failed for {conversation_id}, keeping the first "
+                                          f"spec: {type(e).__name__}: {e}")
+                        trace["revision_error"] = f"{type(e).__name__}: {e}"[:200]
+                        break
                     self.logger.info(f"Action revised after observation ({problem}): {revised.action}")
                     action = revised
                     result = (self._run_spec(action.spec, values, project, uid, workspace_link)
                               if action.action == "query" and action.spec is not None else None)
+                    if result is None or action.spec.model_dump(exclude_defaults=True) == before:
+                        break
+                    problem = chat_action.observation(action.spec, result)
+            if action.action == "query" and action.spec is not None and result is not None:
+                both = self._answer_each_namesake(action.spec, result, grounded, values, project, uid,
+                                                  workspace_link, lang)
+                if both is not None:
+                    action.spec, result, said = both
+                    assumed = said or assumed
+                    trace["namesakes"] = "one" if said else ("each" if result["rows"] else "ask")
             saved["question"] = action.question
+            trace["final_action"] = action.action
+            trace["assumed"] = assumed or None
+            trace["spec"] = action.spec.model_dump(exclude_defaults=True) if action.spec is not None else None
 
             if action.action in ("reply", "clarify"):
                 text = (action.reply or "").strip() or ("Bạn có thể nói rõ hơn được không?" if lang == "vi"
                                                          else "Could you say a bit more about what you need?")
                 out.update(answer=f"<p>{html.escape(text)}</p>", question_type=QuestionType.NON_PROJECT.value)
                 saved.update(action=action.action, spec=last.get("spec"), shown=last.get("shown"))
+                trace["path"] = action.action
             elif action.action == "query" and result is not None and (
                     result["note"] is None or "could be" in result["note"]):
                 spec = action.spec
                 state.update(current_question=action.question or question, question_type=SUBJECT_TYPE[spec.subject],
-                             tool=f"builder:{spec.subject}", tool_note=result["note"], tool_matched=result["matched"],
+                             tool=f"builder:{spec.subject}", tool_note=result["note"] or self._cap_note(result),
+                             tool_matched=result["matched"], tool_total=result.get("total"),
+                             tool_sums=({"amount_of_all_rows": float(result["total_amount"])}
+                                        if result.get("total_amount") is not None else None),
                              current_query=Query(statement=result["sql"] or "", is_valid=True, result=result["rows"],
                                                  reasoning=f"Query builder: {spec.model_dump(exclude_defaults=True)}"))
                 state = self.generate_answer(state)
-                out.update(answer=state["answer"], question_type=state["question_type"].value, tool=state["tool"],
+                out.update(answer=self._with_reading(assumed, state["answer"]),
+                           question_type=state["question_type"].value, tool=state["tool"],
                            query=result["sql"], rows=result["rows"])
                 saved.update(action="query", spec=spec.model_dump(exclude_defaults=True),
                              shown=chat_action.shown_items(result["rows"]))
+                trace["path"] = "builder"
             else:
                 # sql, a query the builder could not place, or a missing spec: text-to-SQL on the stand-alone question
                 spec = action.spec
@@ -668,10 +755,12 @@ class EventChatbot:
                     if retry.get("current_query") and retry["current_query"].is_valid:
                         response, query = retry, retry["current_query"]
                 rows = query.result if query and query.is_valid and isinstance(query.result, list) else []
-                out.update(answer=response.get("answer") or "", question_type=state["question_type"].value,
+                out.update(answer=self._with_reading(assumed, response.get("answer") or ""),
+                           question_type=state["question_type"].value,
                            query=query.statement if query else None, rows=rows)
                 saved.update(action="sql", spec=spec.model_dump(exclude_defaults=True) if spec else last.get("spec"),
                              shown=chat_action.shown_items(rows))
+                trace["path"] = "sql"
         except Exception as e:
             self.logger.exception(f"Chat {conversation_id} failed: {e}")
             return {**out, "answer": self.FAILED_ERROR}
@@ -682,13 +771,89 @@ class EventChatbot:
             self.logger.error(f"Could not save chat turn for {conversation_id}: {e}")
         return out
 
-    def _calendar_text(self) -> str:
+    @staticmethod
+    def _with_reading(assumed: str, answer: str) -> str:
+        """The answer with the reading it was given for as its first line (nothing added when none was taken)."""
+        return f"<p><em>{html.escape(assumed)}</em></p>\n{answer}" if assumed and answer else answer
+
+    def _answer_each_namesake(self, spec, result: dict, grounded, values: dict, project: int, uid,
+                              workspace_link: str, lang) -> tuple | None:
+        """A name several people share, decided by code (see the product rule in checks.py).
+
+        Returns (spec, result, reading) or None when the name is not open. The earlier turn names one of them:
+        that person, with the reading said. A few people and a short answer: the rows of each, marked with
+        for_person. Otherwise the builder's question back stands, with the number of rows behind each name."""
+        note = result.get("note") or ""
+        if "could be" not in note or not (spec.person or "").strip() or spec.subject not in ("tasks", "expenses"):
+            return None
+        try:
+            names = query_builder.people_named(spec.person, values["people"])
+            if not 2 <= len(names) <= checks.ASSUME_MAX_PEOPLE:
+                return None
+            hit = next((p for p in (grounded.people if grounded else []) if p.likely is not None
+                        and p.likely.name in names), None)
+            if hit is not None:
+                one = spec.model_copy(update={"person": hit.likely.name})
+                ran = self._run_spec(one, values, project, uid, workspace_link)
+                if ran["note"] is None:
+                    said = (f"{spec.person} = {hit.likely.name}")
+                    return one, ran, checks.assumption_line(lang, said)
+                return None
+            runs = [(n, self._run_spec(spec.model_copy(update={"person": n}), values, project, uid, workspace_link))
+                    for n in names]
+            if any(r["note"] for _, r in runs):
+                return None
+            sizes = ", ".join(f"{n} ({len(r['rows'])} rows)" for n, r in runs)
+            if sum(len(r["rows"]) for _, r in runs) > checks.ASSUME_MAX_ROWS:
+                return spec, {**result, "note": f"'{spec.person}' could be {sizes}. Ask which one in one short"
+                                                " line that names them with these sizes."}, ""
+            rows = [{"for_person": n, **row} if isinstance(row, dict) else row for n, r in runs for row in r["rows"]]
+            empty = [n for n, r in runs if not r["rows"]]
+            return spec, {**runs[0][1], "rows": rows, "note": (
+                f"'{spec.person}' could be {' or '.join(names)}; the rows already answer for each of them"
+                " (column for_person)." + (f" No rows for {', '.join(empty)}." if empty else ""))}, ""
+        except Exception as e:  # the builder's question back still stands
+            self.logger.error(f"Namesake rule failed for {spec.person!r}: {type(e).__name__}: {e}")
+            return None
+
+    def _ground(self, question: str, project: int, uid, context: str = ""):
+        """What the message points to in this event's data (grounding.py); None when it fails, and the
+        action step then works from the prompt's lists alone, as before. context is the earlier turn's
+        question and shown items: it settles a name or an amount that several rows share."""
+        try:
+            index = grounding.build_index(self.database, project)
+            nearest = None
+            if semantic.enabled():
+                if getattr(self, "_meaning", None) is None:
+                    self._meaning = semantic.MeaningIndex(embeddings)
+                nearest = lambda rows, message, skip: self._meaning.nearest(project, rows, message, skip)  # noqa: E731
+            return grounding.ground(question, index, query_builder.today_of(self.database), uid, context, nearest)
+        except Exception as e:
+            self.logger.error(f"Grounding failed for {question[:80]!r}: {type(e).__name__}: {e}")
+            return None
+
+    def _calendar_text(self, milestone_dates: dict | None = None) -> str:
         """Today's dates for the SQL prompt: without them the model guessed the year (2024) and lost every row."""
         c = query_builder.calendar(query_builder.today_of(self.database))
-        return (f"\nCalendar: today is {c['today']} ({c['weekday']}). This week {c['week_start']} to {c['week_end']}."
+        milestones = "; ".join(f"{t} = {d}" for t, d in (milestone_dates or {}).items())
+        return (f"\nCalendar: today is {c['today']} ({c['weekday']}). A week ago {c['week_ago']}."
+                f" This week {c['week_start']} to {c['week_end']}."
                 f" This month {c['month_start']} to {c['month_end']}. Last month {c['last_month_start']} to"
                 f" {c['last_month_end']}. A month named without a year is in {c['today'][:4]} unless that is after"
-                f" this month and the question is about the past.\n")
+                f" this month and the question is about the past."
+                + (f" Milestone dates (\"until the wedding day\" ends on that date): {milestones}." if milestones else "")
+                + "\n")
+
+    @staticmethod
+    def _cap_note(result: dict) -> str | None:
+        """Told to the answer writer when the builder's row cap cut the list: it must give the real total."""
+        total, shown = result.get("total"), len(result.get("rows") or [])
+        if not total:
+            return None
+        amount = result.get("total_amount")
+        return (f"{total} rows match in all; only the first {shown} are listed here. State the total ({total}"
+                + (f", amount {float(amount):,.0f}" if amount is not None else "")
+                + f") and say that the first {shown} are shown.")
 
     def _run_spec(self, spec, values: dict, project: int, uid, workspace_link: str) -> dict:
         try:

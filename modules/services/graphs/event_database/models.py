@@ -74,7 +74,10 @@ class SQLState(TypedDict):
     tool: Optional[str]
     tool_note: Optional[str]
     tool_matched: Optional[dict]
+    tool_total: Optional[int]      # rows matching in all, when the builder's row cap cut the list
+    tool_sums: Optional[dict]
     language: Optional[str]  # 'vi' / 'en' decided in code from the user's message, or None
+    milestone_dates: Optional[dict]  # milestone title -> YYYY-MM-DD, for "until the wedding day" in SQL
 
 
 class SchemaRelevance(BaseModel):

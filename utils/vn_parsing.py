@@ -254,7 +254,23 @@ thang ngay tuan truoc sau moi cho va cua trieu nghin ram nha hang gia dinh be co
 khai mung tho thoi noi dau xuan to chuc le hoi tan gia dam hoi an uong khoang tam""".split())
 _EN_WORDS = frozenset("""the for and of with in at on to a party wedding guests guest people person company days
 day birthday student students association offsite meeting conference dinner lunch team family friends event
-celebration anniversary reunion launch about around budget""".split())
+celebration anniversary reunion launch about around budget is are was were what who whom whose how when
+where which why send please pls thanks thank you your yours have has need number there any anything else we
+our his her their this these those will would should does did planned cheers perfect great
+show list due next week month left still yet not much many total spent cost paid assigned overdue finished
+been by from all already now today tomorrow before after between each every only also more less than most
+least i im its been if or but just""".split())
+# Left out of _EN_WORDS: words that are also unaccented Vietnamese in chat ("can" = can, "that" = that,
+# "it" = it, "do" = do/do) or that Vietnamese users type in English anyway (task, deadline, done, ok).
+# Short English words that are also Vietnamese chat words without accents ("the" = the/vay, "a" = a/ah,
+# "to", "on", "in" = print, "at", "you" in mixed chat). They count as English only next to a word that is
+# English alone: "the chi minh lo a" has none, "the venue in Da Nang" has one.
+_EN_WEAK = frozenset("the a to on in at".split())
+# Words of everyday Vietnamese chat typed without accents (question words, particles, pronouns, common verbs
+# of asking about work and money). Event words above are not enough for a chat about tasks.
+_VI_CHAT = frozenset("""la hay het roi chua khong ko nhe nha nhi viec lam xong bao nhieu may gi nao ai chi anh em
+minh lo coc tien thanh toan nua duoc dc bn vay sao ha oi nhung cac nay kia ay phai can giup ho dum biet xem
+lam gui nhan dat chot han tre giao phu trach danh sach khoan muc""".split())
 
 
 def detect_language(details) -> str | None:
@@ -270,8 +286,9 @@ def detect_language(details) -> str | None:
     if _VI_LETTERS.search(unicodedata.normalize("NFD", text)):
         return "vi"
     words = re.findall(r"[a-z]+", normalize_text(text))
-    vi = sum(w in _VI_WORDS for w in words)
-    en = sum(w in _EN_WORDS for w in words)
+    vi = sum(w in _VI_WORDS or w in _VI_CHAT for w in words)
+    strong = sum(w in _EN_WORDS and w not in _EN_WEAK for w in words)
+    en = strong + (sum(w in _EN_WEAK for w in words) if strong else 0)
     if vi > en:
         return "vi"
     if en > vi:
