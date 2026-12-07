@@ -301,7 +301,7 @@ One run of the final code on dev2 and the held-out event against the Gate A run.
 
 #### Steps 1 to 3 of the plan: whose rows with the part, other items named, overview for a part (2026-12-07)
 
-Code (commits `bcbbdb1`, `b449f1e`, and the scoped overview):
+Code (commits `60064ee`, `c524ba7`, `bb30cdd`):
 - **Step 1.** The small "whose rows" question also answers `part` (any / assignee / collaborator / not_assignee) and that replaces the spec's `person_part`; a task spec with no person, from a message with a first-person word, is asked about too and gets the filter when the answer is "own"; a plain count of 1 to 10 tasks or expenses returns the rows. Action stage: dev2 "my rows" kept 14, lost 0, with the gold part 14 of 14 (before: `person_part` wrong on 4); dev self sessions kept 16, lost 1, part 14 of 17 (the 3 are a different convention in the dev references: "my list" = assignee only).
 - **Step 2.** A lookup names the other candidates its words fit as well (`LookupAnswer.others`), in a last line written by code. Tried and removed: an `other_reading` field on the action step. It was filled on 0 of 5 open messages and 1 of 69 clear ones, and the cost per action call rose from about 0.0003 to 0.0006 USD. A code check for "the follow-up dropped the earlier scope" fired on 1 of 119 and 3 of 250 messages in a dry run on saved traces and missed the two messages it was meant for: not built. The query path still picks one reading in silence.
 - **Step 3.** `overview` with a spec is advice for a part of the event (`overview.scoped_overview`). No new test messages were written; the 6 advice messages of `tests/realistic/extra` were the measure.
