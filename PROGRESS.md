@@ -167,6 +167,18 @@ Code changed the same day, covered by the offline tests but not measured end to 
 
 Measured and not adopted: sending specs with an `unsupported` note to text-to-SQL (2 to 4 messages per set, half already right).
 
+### Backend hardening (branch `claude/backend-hardening-fbf9e0`)
+
+Everything outside the chat graph; no model was called to build or test it. Offline suite: 958 -> 1061 passed.
+
+- **Auth, off by default** (`auth.py`): an HS256 JWT with `project_id`, `user_id`, `workspace_id` and an expiry, checked against the ids of the request. `PLANZ_AUTH_MODE` is `off`, `warn` (log, let through) or `enforce` (401/403); a typo counts as `enforce`. Applied to `/chat`, `/report`, `/chat/feedback`, the planner routes, the plan router and share-link management; guest pages `/s/{token}` stay open. CORS origins come from `PLANZ_CORS_ORIGINS` (unset: any origin, as before). Off because the system that will call the API, and whether it can sign tokens, is not decided.
+- **Limits** (`limits.py`): maximum lengths on every text field, a cap on `/description` tasks (it ran one model call per task with no bound), 60 requests a minute per caller on the routes that call a model, and a 300 s deadline answered with 504. `/report` now accepts only digits as `project_id`: the weekly report wrote the id into its SQL text as sent.
+- **Start-up** (`common.py`): the FAISS example indexes are built on first use; importing the agents no longer calls the embedding model (about seven calls before, and a dead key took a router down). A failed build means a prompt without examples, a logged reason and a retry five minutes later. Embedding calls have a 30 s timeout.
+- **Cost and feedback** (`llm.py`, `trace_store.py`): a callback on every chat model adds tokens and an estimated cost (`PLANZ_LLM_PRICES`) to the trace span it runs in, with no change to any graph file; `GET /traces/usage` sums them. `/chat` returns a `trace_id`, `POST /chat/feedback` stores a thumbs up or down, and traces older than 90 days are deleted.
+- **Deploy**: the image installs `requirements-lock.txt` like CI, the compose health check runs on Python (the slim image has no `curl`), the image tag must be named (`PLANZ_IMAGE_TAG`), `sql_agent.log` goes to the mounted log directory, and the MySQL pool pings and recycles its connections.
+
+Not verified: the image was not built (no Docker daemon on the dev machine), and `enforce` has not met a real caller.
+
 ## What's next
 
 Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
@@ -182,9 +194,10 @@ Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
 2. **Backend, in parallel with the chat work** (no API cost):
    - roles are read from every project (`query_builder.project_values`, `grounding.build_index`): filter by project;
    - chat history is keyed by `conversation_id` alone: store and filter by project and user;
-   - no auth: `project_id` and `user_id` are taken from the client as sent; plan and share endpoints are open;
-   - about 15 database round trips per chat message with no cache; seven embedding batches at start-up;
-   - no limit on request size, time or rate; traces hold no token counts or cost; `/chat` takes no user feedback.
+   - about 15 database round trips per chat message with no cache;
+   - auth is built but off: decide which system calls the API and signs the tokens, run `PLANZ_AUTH_MODE=warn` against it, then `enforce`; conversations (`/try`, `/schedule`, chat history) are not yet tied to the token's user;
+   - build the image once from the lock file and set real prices in `PLANZ_LLM_PRICES`;
+   - the model calls of `/description`, `/dependency` and `/budget_category` run outside any trace span, so their tokens are not counted.
 3. **Budget:** gpt-5.4-nano still leaves real costs at 0 (Tet party: its pricing round priced none of the 14 tasks at 0) and overestimates minimum budgets. Luna, the default, does neither; keep nano off the planner unless this is fixed.
 4. **Writing quality:** finish `tests/plan_quality` (judge vs hand scores) and commit it.
 5. **Eval upkeep:**
