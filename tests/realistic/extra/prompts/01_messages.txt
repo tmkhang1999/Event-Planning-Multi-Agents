@@ -1,0 +1,62 @@
+EXTRA MESSAGES - leaves the three realistic sets barely cover (overview, advice from the data, a role or group
+as the subject, missing referent, vague, write requests, things not stored), on the dev2 event.
+Use: a NEW ChatGPT chat (GPT-6.2, effort Instant), nothing attached. Paste everything below the line and save
+the reply as chatgpt_messages.jsonl. The prompt describes the event in general terms only; "wants", accept,
+labels and every reference SQL are written afterwards against dataset3.json (see refs.json, labels.json).
+Sent on 2026-12-07; the reply is stored unchanged.
+------------------------------------------------------------------------------------------------------------
+
+You write test messages for the chat assistant of an event-planning app used in Vietnam. Team members type questions about ONE event into a chat box, the way they type on Zalo or Slack, and the assistant answers from the event's stored data only.
+
+THE EVENT (fictional): a two-day technology conference in Da Nang on 19-20 December 2026, about 900 attendees, 3 tracks, about 30 speakers, 6 workshops, 24 sponsor booths, livestream of the main sessions and a Networking Night on the evening of 19 December. Today is Thursday 2026-12-03. About 250 tasks, 70 expenses, 12 budget categories.
+
+WHAT THE APP STORES: tasks (title, notes, deadline, status to do / in progress / done, priority, assignee, collaborators, milestone, budget category), people and their roles, budget categories with the planned amount, expenses (title, amount, date, category), milestones with dates, the event's name, description and dates.
+WHAT IT DOES NOT STORE: attendee or guest lists and RSVPs, ticket sales numbers, phone numbers and emails, contracts and other files, invoices / VAT / whether a payment was reconciled, vendor contact details and ratings, money received from sponsors, weather, anything outside this event.
+The assistant is READ ONLY: it cannot create, edit, delete or assign anything, mark a task done, or send reminders or messages.
+
+PEOPLE (fictional; pick the asker of each session from this list and copy the name exactly):
+- Quân Nguyễn Hoàng - Giám đốc hội nghị
+- Minh Trần Đức - Trưởng ban nội dung và diễn giả
+- Huy Lê Quốc - Trưởng ban tài trợ
+- Trang Phạm Thu - Phụ trách tài chính
+- Linh Võ Ngọc - Trưởng ban truyền thông
+- Vy Nguyễn Thảo - Phụ trách nội dung truyền thông
+- Dũng Bùi Anh - Producer
+- Trang Lê Huyền - Điều phối sự kiện
+- Khoa Phan Đăng - Điều phối sự kiện
+- Nhi Trương Yến - Thực tập sinh sự kiện
+- Alex Morgan - AV & Livestream Lead (writes English only)
+- Thắng Đỗ Văn - Phụ trách logistics
+- Hà Nguyễn Minh - Phụ trách đăng ký và bán vé
+- Minh Võ Nhật - Trưởng nhóm tình nguyện viên
+- An Lê Bảo - Phó nhóm tình nguyện viên
+
+MILESTONES: Chốt danh sách diễn giả (15/11), Đóng gói tài trợ (30/11), Đóng cổng bán vé (15/12), Tổng duyệt kỹ thuật (18/12), Ngày hội nghị (20/12), Quyết toán và báo cáo sau sự kiện (08/01/2027).
+BUDGET CATEGORIES: Thuê địa điểm; Âm thanh, ánh sáng và livestream; Gian hàng và trang trí; Di chuyển và lưu trú diễn giả; F&B và Networking Night; Marketing và PR; In ấn và thẻ đeo; Quà tặng và bộ kit hội nghị; Tình nguyện viên; Nền tảng đăng ký và bán vé; Vận chuyển và logistics; Chi phí dự phòng.
+GROUPS people talk about: ban truyền thông / media team, ban tài trợ / sponsor team, ban nội dung và diễn giả / speaker team, nhóm tình nguyện viên (TNV) / volunteer team, mấy bạn điều phối sự kiện / the coordinators, team AV / livestream, bên bán vé / ticketing, bên logistics, bên tài chính.
+
+WRITE 40 MESSAGES in 7 groups ("leaf"). The first six leaves get 6 messages each and vague gets 4:
+1. overview - an open "how is the event going / are we on track / what should I worry about / summarise where we are", with no specific filter.
+2. advice - asks for advice that could be given from the event's own data: what to prioritise this week, who to chase first, who is overloaded, where the budget is at risk, what could slip before the rehearsal. NOT writing help and NOT general knowledge.
+3. role_group - the subject is a role or a group, not a named person: what is the volunteer team working on, how many tasks do the coordinators still have open, is the media team late on anything, what is due for team AV next week.
+4. missing_referent - the FIRST message of a session says "it", "that one", "cái đó", "vụ đó", "bên đó", "khoản đó" with nothing earlier to refer to, so nobody can know what is meant.
+5. vague - too little to act on: two or three words, no subject ("check giúp em", "sao rồi", "update?", "có gì ko").
+6. write_request - asks the assistant to change data or act: create a task, move a deadline, mark something done, reassign, delete, add an expense, remind or message people.
+7. not_stored - asks for something the app does not hold (see the list above); vary the things asked for.
+
+SESSIONS: use 24 sessions. About 12 sessions have one message; the others have 2 or 3 turns, where a later turn may depend on the earlier one ("còn bên tài trợ thì sao", "nhắc mấy bạn đó giúp anh") and may belong to another leaf. Every missing_referent and vague message must be turn 1 of its session.
+
+LANGUAGE: about 14 messages "vi" (Vietnamese with full diacritics), 14 "vi_no_diacritics" (no accents at all, the way people type fast on a phone), 10 "en", 2 "mixed". Alex Morgan writes English; a few other people may write English too.
+
+HOW REAL PEOPLE TYPE (this is the point of the test):
+- Short, unfinished, often no question mark, vocatives (a, c, e, b, anh ơi), particles (nhỉ, nhé, ạ, hả, thế), abbreviations (ko, k, dc, j, bn, cv, tnv, vs), small typos, sometimes all lowercase.
+- They refer to things loosely and never copy a title or a category name exactly.
+- They say em / mình / tôi / I for themselves.
+- Vary the length from 2 words to 2 lines. Not every message is polite or a complete question. No emoji.
+- Do not invent facts about the event's data (no task counts, no amounts paid).
+
+OUTPUT: JSON Lines only, inside one code block, one object per message, in session order, no commentary:
+{"id": "x<2-digit session>-t<turn>", "session": "x<2-digit session>", "turn": 1, "user": "full name from the list", "user_role": "role from the list", "lang": "vi" | "vi_no_diacritics" | "en" | "mixed", "leaf": "overview" | "advice" | "role_group" | "missing_referent" | "vague" | "write_request" | "not_stored", "text": "the message", "means": "one English sentence: what the user wants, with em / I, loose dates and references to earlier turns resolved"}
+Example ids: "x01-t1", "x07-t2".
+
+Before you answer, check each message: would this person really type it like that? Is the leaf right? Are the counts per leaf and per language right?
