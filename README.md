@@ -300,6 +300,21 @@ python3 tests/realistic/grade_summary.py out.json grades.json  # totals by kind,
 
 Results (Dec 2026, in `results/`): old flow 20%, query builder 37% (both graded by gpt-5.4), action flow 52% on gpt-4o-mini and 79% on gpt-6-luna, then 82% on gpt-6-luna after the "me" guard, milestone dates and the deleted-column rule (`action-gpt6luna-v3.json`; graded by Claude, which agreed with gpt-5.4 on 89% of a calibration subset; answers whose rows did not change kept their earlier grade). With grounding and the checks in code: 89% on these 250 messages (223 and 224 in two runs; `harness-gpt6luna-dev-run1.json`, `-run2.json`) and 68% on the held-out event below, up from 60% for the code before (`heldout-gpt6luna-before.json`, `heldout-gpt6luna-harness.json`). With the ask-or-answer rule on top: 218 and 221 on the dev set and 69% on the held-out event (`askrule-gpt6luna-dev-run1.json`, `-run2.json`, `heldout-gpt6luna-askrule.json`), the same within noise. Two runs of the same code differ on about 6% of messages, so a version is judged on two runs. With code asking back on shared first names and the "me" check on model-written SQL, it stayed at 82% (`action-gpt6luna-v4.json`): questions with two people of one name went from 58% to 68%, and the rest moved within run-to-run noise.
 
+#### Grading that can be repeated
+
+Two runs of the same code are right on 102 and 104 of 119 messages, but 8 messages (7%) are right in one run and not in the other, and the action step gives another action for 8% of messages from the same prompt. Two graders agree on 93% of answers. So a gate keeps grades by (message id, answer text), gives every answer two graders and a third when they disagree, and runs a version more than once:
+
+```bash
+venv/bin/python tests/realistic/rows_ok.py run.json                         # rows that match count as right (builder and SQL paths)
+venv/bin/python tests/realistic/grade_store.py todo /tmp/g 4 run.json ...   # sheets and grader prompts for answers still missing a grade
+venv/bin/python tests/realistic/grade_store.py merge /tmp/g 4               # add the graders' files to results/grades/store.json
+venv/bin/python tests/realistic/grade_store.py report tests/realistic/behaviour_labels.json base.json run1.json run2.json
+STAGE_SAMPLE=2 venv/bin/python tests/realistic/stage_eval.py route r2.json  # the action step again, cached apart
+venv/bin/python tests/realistic/stage_eval.py stability r1.json r2.json r3.json
+```
+
+A change counts only when its gain is larger than the difference between two runs of the same code.
+
 #### Scores per stage
 
 Each `/chat` result carries a `trace` (first and final action, the spec, whether an observation forced a revision, the path that made the answer, the grounding lines the model saw). `e2e_real.py summary` uses it to score three stages apart, so a change can be traced to the step it fixed or broke: the decision (path against the reply types the message accepts), the rows (against the reference), and the reply (the judge's grade and the reply type it saw).

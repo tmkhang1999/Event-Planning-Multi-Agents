@@ -11,6 +11,8 @@ full paid run. Run from the repo root; REAL_DATA picks the event (dev, dev2), as
                                               E2E_MAX_USD as in e2e_real.py). The model's answers are cached by
                                               prompt, so a run with an unchanged prompt costs nothing.
     stage_eval.py compare a.json b.json       two route runs, message by message: what was gained and lost
+    stage_eval.py stability a.json b.json ... route runs of the SAME code made with STAGE_SAMPLE=2, 3, ...:
+                                              how many messages get another action from the same prompt
 
 Inputs: the event's refs.json (reference SQL and rows per message), behaviour_labels.json (what each message
 asks for) and gold_specs.json (id -> the query spec that returns the reference rows, or null with the reason
@@ -23,6 +25,7 @@ when no spec can). The stages:
            user means their own, and a spec that returns the reference rows. Earlier turns of a session are
            replayed from a logged full run (BASE), so every version is scored on the same conversations.
 """
+import collections
 import json
 import os
 import sys
@@ -274,6 +277,9 @@ def route(out_path: str) -> None:
     real_act = bot._act
     # The answer's schema is part of what the model is asked: a new field must not be served from the cache.
     shape = hashlib.sha1(json.dumps(ca.ChatAction.model_json_schema(), sort_keys=True).encode("utf-8")).hexdigest()[:12]
+    # STAGE_SAMPLE=2, 3, ...: a fresh answer for the same prompt, cached apart, to see how often the action
+    # step decides differently on the same message (the `stability` command compares the files).
+    shape += os.getenv("STAGE_SAMPLE") or ""
 
     def cached_act(system, human, conversation_id, extra=None):
         nonlocal spent, calls, hits
@@ -299,7 +305,8 @@ def route(out_path: str) -> None:
             return asked["scope"]
         turns = bot.memory.get_conversation_history(conversation_id, 1)
         previous = turns[-1]["user_message"] if turns else ""
-        key = hashlib.sha1("\x1f".join([base_model, "whose:json_schema:part", ca.WHOSE_PROMPT, asker or "", previous, question])
+        key = hashlib.sha1("\x1f".join([base_model, "whose:json_schema:part" + (os.getenv("STAGE_SAMPLE") or ""),
+                                         ca.WHOSE_PROMPT, asker or "", previous, question])
                            .encode("utf-8")).hexdigest()
         if key in cache:
             hits += 1
@@ -458,6 +465,33 @@ def compare(a_path: str, b_path: str) -> None:
             print(f"    lost: {' '.join(lost[:20])}")
 
 
+def stability(paths: list) -> None:
+    """The same messages through the action step several times (route files made with STAGE_SAMPLE): how
+    many messages get another action, another group (data / lookup / ask / reply), or lose the right kind."""
+    runs = [{o["id"]: o for o in json.loads(Path(p).read_text(encoding="utf-8"))} for p in paths]
+    ids = [i for i in runs[0] if all(i in r and not r[i].get("error") for r in runs)]
+    group = {"query": "data", "sql": "data", "lookup": "lookup", "overview": "overview", "clarify": "ask", "reply": "reply"}
+    acts = {i: [r[i].get("action") for r in runs] for i in ids}
+    moved = [i for i in ids if len(set(acts[i])) > 1]
+    regroup = [i for i in ids if len({group.get(a, a) for a in acts[i]}) > 1]
+    kind = [i for i in ids if len({bool(r[i].get("kind_ok")) for r in runs}) > 1]
+    spec = [i for i in ids if i not in moved and len({json.dumps(r[i].get("spec"), sort_keys=True) for r in runs}) > 1]
+    n = len(ids)
+    print(f"{len(runs)} runs of the action step on {n} messages ({len(runs[0]) - n} left out: missing or failed in a run)")
+    print(f"  right kind per run: {[sum(bool(r[i].get('kind_ok')) for i in ids) for r in runs]}")
+    print(f"  another action in some run: {len(moved)} ({len(moved) / n:.0%}); another group: {len(regroup)} "
+          f"({len(regroup) / n:.0%}); right kind in one run and not in another: {len(kind)} ({len(kind) / n:.0%})")
+    print(f"  same action but another spec: {len(spec)} ({len(spec) / n:.0%})")
+    pairs = collections.Counter(" / ".join(sorted(set(map(str, acts[i])))) for i in moved)
+    print("  actions that swap: " + (", ".join(f"{k} {v}" for k, v in pairs.most_common()) or "none"))
+    lab = labels()
+    leaves = collections.Counter((lab.get(i) or {}).get("intent") or "?" for i in moved)
+    print("  by leaf: " + (", ".join(f"{k} {v}" for k, v in leaves.most_common()) or "none"))
+    if os.getenv("STAGE_VERBOSE"):
+        for i in moved:
+            print(f"    {i}: {acts[i]}")
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "try-spec" and len(sys.argv) > 2:
@@ -468,6 +502,8 @@ if __name__ == "__main__":
         find(sys.argv[2] if len(sys.argv) > 2 else None)
     elif cmd == "route" and len(sys.argv) > 2:
         route(sys.argv[2])
+    elif cmd == "stability" and len(sys.argv) > 3:
+        stability(sys.argv[2:])
     elif cmd == "compare" and len(sys.argv) > 3:
         compare(sys.argv[2], sys.argv[3])
     else:

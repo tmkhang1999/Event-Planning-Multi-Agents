@@ -322,6 +322,16 @@ Gate, every answer graded blind in pairs against the previous final run (graders
 - The four dev2 losses are all a different action or SQL than the earlier run chose (c13-t3, c35-t2, c62-t1, c74-t2). One run per version cannot tell run-to-run variance (about 5% of messages) from an effect of the longer overview paragraph in the action prompt.
 - Reading: the dev2 gain is on the messages the steps were written for; the held-out event does not confirm it (-3, inside the noise). The targets (85% right and under 6% wrong stated as fact on unseen events) are not met. Spent about 0.52 USD of the 1 USD cap. Files: `tests/realistic/results/steps123-*.json`.
 
+#### Part A: a measure that can be repeated (2026-12-07)
+
+- `tests/realistic/grade_store.py`: grades kept by (message id, answer text) in `results/grades/store.json`; two graders per answer, a third when they disagree; a report over several runs. Seeded with the two earlier grading rounds (403 answers). `stage_eval.py stability` with `STAGE_SAMPLE` runs the action step again on the same prompts.
+- **Graders:** the first two agree on 324 of 349 answers (93%).
+- **Two runs of the same code (steps 1 to 3, dev2):** 102 and 104 right of 119, but 8 messages (7%) are right in one and not in the other, and 7 messages take another path. Two of the four "losses" of the last gate (c13-t3, c35-t2) are right in the second run: they were run noise.
+- **The action step alone, three times on the same prompts (108 dev2 messages):** right kind 105, 104, 103; another action in some run for 9 messages (8%), another spec with the same action for 9 more (8%); swaps are query / clarify, query / sql, overview / query. So the path changes blamed on the scoped-overview paragraph are as large as what the same prompt gives twice: item D of the plan is answered, no prompt change needed.
+- **Steps 1 to 3 against the previous version on dev2, with settled grades:** 99 before (one run), 102 and 104 after. A gain of 3 to 5 messages, with 8 messages moving between two runs of the same code: likely real but not shown.
+- **Rule from now on:** each version is run twice; a message counts as won only when it is right in both runs of the new version and not right in both of the old (and the reverse for lost). The held-out event is scored once at the end.
+- Cost: 0.33 USD (second dev2 run 0.12, three action-stage runs 0.21: a reasoning call is about 0.0006 USD, twice the earlier estimate).
+
 ### Backend hardening (branch `claude/backend-hardening-fbf9e0`)
 
 Everything outside the chat graph; no model was called to build or test it. Offline suite: 958 -> 1061 passed.
@@ -345,10 +355,10 @@ Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
    - **The unseen event fails elsewhere than dev2.** Held-out: 19 of its 21 not-right answers are clear messages; follow-ups 22 of 31; not right by path: builder 6 (5 lists), text-to-SQL 7 of 11; ambiguous messages are 8 of 10 right. dev2: 7 of 16 not right are ambiguous. Step 2 was aimed at a dev2 problem.
    - **Text-to-SQL:** 23 messages in both sets, 12 right, and 9 of the 20 wrong-stated-as-fact answers.
    - **Plan, in order (cap 0.8 USD):**
-     - **A. Make the measure trustworthy (no product change).** Keep grades by (message id, answer text) so an unchanged answer is never graded again and the baseline keeps its grade; grade each new answer by two graders and send disagreements to a third; run every version twice and report the spread. Add an action-stage stability number: the action step three times on dev + dev2, share of messages whose action changes. A step passes only if its gain is larger than the spread. Score the held-out event once more at the very end, not per step (it has been scored six times).
+     - **A. Done** (see "Part A"): grade store, two graders, two runs, action stability. Still to do before the next step: a second run of the baseline it will be compared with.
+     - **A2. The action step gives another action for 8% of messages from the same prompt.** This caps what any later step can show and is itself a quality problem (a user asking twice gets two kinds of reply). Look at the 18 unstable dev2 messages: where two actions are both acceptable nothing is lost; where one is wrong (query / clarify, query / sql), make the choice less of a coin flip: the builder as the default for anything it can express (code checks the spec first, `sql` only when the spec is marked unsupported), and a question back only through the code checks.
      - **B. Fewer messages reach text-to-SQL.** List what the action step sends there on dev + dev2 (two people at once, "not counting X", a difference or a share of two sums) and give the spec those fields: a second person, an excluded title, and a second spec with an operation computed by code. Target: text-to-SQL under 5% of messages, and no `sql` action for a message the builder answered before.
      - **C. Follow-up lists through the builder.** Check on the gold specs of dev + dev2 which fields a follow-up spec loses or invents; if the cause is rewriting the whole spec each turn, let the model give only the change and let code merge it into the previous spec.
-     - **D. Hold the action prompt still.** Compare the action stage on dev2 with and without the scoped-overview paragraph (about 0.06 USD each); shorten or move it if it changes the action of count and list messages. Any later edit of ACTION_PROMPT goes through the same check before an end-to-end run.
      - **E. Later:** unclear messages on the query path (dev2 5 of 12): run the earlier scope and the whole event and answer both when they differ. "Not stored" against a question back for money coming in.
    - **Known costs:** median reply 5.3 to 5.6 s (builder path 8 to 9 s, lookup 5.4 s, reply 2.6 s).
 2. **Backend, in parallel with the chat work** (no API cost):
