@@ -819,6 +819,29 @@ main to branch: 26 became right, 15 became not right, p = 0.117; options to bran
 
 Spend for this round: 0.90 USD in total (unseen 0.37). Before unseen: 0.53 USD (two extra runs, three probe runs on both sets, dev2 and held-out). Latency per message: dev2 median 5.9 s (p90 14.2 s), held-out 6.3 s (15.7 s); on the probe set main 6.7 s (13.5 s) and branch 7.0 s (14.9 s), so the fixes add about 0.3 s at the median.
 
+### Whose tasks, which team, and filters carried over (2026-12-09, branch `quality-scope`)
+
+The 41 answers graded partial or wrong on dev2, held-out and the probe set (quality-85 runs; unseen not read) fall in five groups: whose tasks / which team (about 8), filters carried from the previous turn (about 6, most of them wrong stated as fact), asking back at the wrong time (about 9), SQL definitions and filters (about 8), notes read incompletely (about 7). This round fixes the first two with general rules (README, chat section):
+- One person's tasks in both parts carry a `part` column (leads / helps) and the counts of each; the answer gives them apart. An overview of one person is the work they lead.
+- `role` takes several values ("A | B"); a team word is every role that covers it, never title words or a question back.
+- A deadline window from today on is dropped from overdue or late tasks; an empty result with filters copied unchanged from the previous turn runs again without them and says both readings.
+
+Runs on gpt-6-luna, same messages, two Claude graders per answer and a third on disagreement (graders agree on 95% of answers):
+
+| Set | quality-85 | quality-scope | wrong stated as fact | sign test |
+|---|---|---|---|---|
+| dev2 (119) | 106 (89%) | 106 (89%) | 6 -> 6 | 4 up, 4 down, p = 1.000 |
+| held-out (120) | 105 (88%) | 106 (88%) | 5 -> 7 | 7 up, 6 down, p = 1.000 |
+| probe (60) | 47 (78%) | 53 (88%) | 3 -> 1 | 8 up, 2 down, p = 0.109 |
+
+What moved, read answer by answer:
+- Fixed by the new rules: "task cua e" (3 led, 10 helped, said apart), "cap nhat phan viec cua HR" and its follow-up "con bn viec qua han" (both HR roles: 3 overdue), "tien do viec cua anh Khoa" (19 led, not 54), "media team" and "ai tre nhieu nhat" (both media roles instead of a question back), "are we fine for the 16th" (whole event).
+- The two rules for empty results did not fire on any of the 299 messages: this time the model did not carry the period into "viec toi dang tre", and "viec em phu ma qua han" had a window starting today (now also dropped: the rule takes a start of today or later). They are covered by unit and agent tests only.
+- Became not right, none on code this round changed: "tinh ca may viec tre cua e" (the model dropped the "to Sunday" end date; the split line was right), "qua voi truyen thong ben nao over" (the writer called 6.7m more than 16.9m), and five lookup or reply answers that change between runs of the same code.
+- Not fixed: "ben dia diem cham hon khong" (the high-priority filter carried over still returns numbers, so the empty-result rule cannot see it).
+
+dev2 and held-out stay within run-to-run spread; the probe gain (p = 0.109) is not significant on its own. Spend: 0.329 USD (cap 0.496), 299 messages. Latency: dev2 median 4.6 s (p90 10.0 s), held-out 5.0 s (10.3 s), probe 5.1 s (9.4 s). Result files `tests/realistic/results/qs-*.json`; unseen not run (it has been used three times; a new unseen set should give the final number).
+
 ## Numbers for reports
 
 Everything measured since v1 in one place. The sections above say what each change was; `tests/realistic/run_table.py` prints the per-run table again from the files in `tests/realistic/results/`.
@@ -907,6 +930,8 @@ By path (dev2, steps 1 to 3): reply 2.6 s, question back 2.9 s, lookup 5.3 s, ov
 | Held-out with A2 + B (two runs) | 0.27 |
 | Held-out failures read and fixed (action stage on three sets, four runs, three sessions rerun) | 0.88 |
 | Dependency upgrade: 10 dev2 messages on the new library versions | 0.01 |
+| quality-85 round (extra, probe, dev2, held-out, unseen) | 0.90 |
+| quality-scope: dev2, held-out, probe | 0.33 |
 
 Typical run costs on gpt-6-luna: 250 dev messages 0.18; 120 held-out 0.11 to 0.125; 119 dev2 0.12 to 0.126; action step alone on dev2 0.03 (reasoning off) to 0.077 (reasoning low).
 

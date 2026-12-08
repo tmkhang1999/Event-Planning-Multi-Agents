@@ -31,6 +31,8 @@ SMALL_COUNT = 10
 MAX_TITLES_IN_PROMPT = 200
 STATUS_NAME = ("CASE WHEN t.deleted = 1 THEN 'deleted' WHEN t.status_id = 1 THEN 'to do' WHEN t.status_id = 2"
                " THEN 'in progress' WHEN t.status_id = 3 THEN 'done' ELSE 'other' END")
+# The tasks one person leads and the ones they only help on, beside a count of both together.
+LEAD_HELP = ", SUM(t.assigned_to = :uid) AS leads, SUM(t.assigned_to <> :uid) AS helps"
 PRIORITY_ID = {"low": 1, "medium": 2, "high": 3}
 LATE = ("(t.deadline <= NOW() AND (t.status_id IN (1, 2) OR "
         "(t.status_id = 3 AND t.status_changed_at > t.deadline)))")
@@ -112,8 +114,11 @@ Fields (leave the rest null):
   "ben in an") is a category even when it is not the category's exact name: pick the one whose name covers
   it. text is only for words of a task's or an expense's own title.
 - priority: low, medium, high.
-- role: one value from Roles. For people: who has that role. For tasks: the tasks of the people with that role
-  ("viec cua ben decor", "what is the photo team working on").
+- role: one value from Roles, or several joined with ' | '. For people: who has that role. For tasks: the
+  tasks of the people with that role ("viec cua ben decor", "what is the photo team working on"). A team, a
+  department or a side of the company ("HR", "media team", "ben truyen thong", "ben nha cung cap") is the
+  role or roles whose titles cover it, in any language ("HR" = the roles with "Nhan su"): all of them joined
+  with ' | ', never text, and no question back about which of them.
 - text: the few words of a task or expense title the user means ("vu thiep" -> a title with 'thiep'). When no
   title has them, code searches task descriptions for the same words.
 - not_text (tasks, expenses): the few words of a title to LEAVE OUT ("all rehearsal tasks except the full
@@ -435,6 +440,18 @@ def _categories(spec_value: str, values: dict, resolve, p: dict) -> str:
     return "IN (" + ", ".join(f":c{i}" for i in range(len(ids))) + ")"
 
 
+def _roles(spec_value: str, values: dict, resolve, p: dict, matched: dict) -> str:
+    """'Head of HR | HR officer' -> 'IN (:r0, :r1)'. A team ("HR", "media team") often spans several roles;
+    one role of the two left half the team out, and asking which role made the user name the team twice."""
+    parts = [x.strip() for x in re.split(r"\s*\|\s*", spec_value) if x.strip()]
+    labels = []
+    for i, x in enumerate(parts):
+        p[f"r{i}"] = resolve("role", x, values["roles"])
+        labels.append(matched.get("role"))
+    matched["role"] = " | ".join(dict.fromkeys(l for l in labels if l))
+    return "IN (" + ", ".join(f":r{i}" for i in range(len(parts))) + ")"
+
+
 def _date(value: str) -> str | None:
     try:
         return dt.date.fromisoformat(value.strip()[:10]).isoformat() if value and value.strip() else None
@@ -516,6 +533,10 @@ def build(spec: QuerySpec, values: dict, *, project_id: int, user_id, workspace_
             deleted, titles = True, values["deleted_tasks"]
         conds = ["t.project_id = :project_id", "t.deleted = 1" if deleted else "t.deleted = 0"]
         uid = person_id()
+        # One person's tasks in both parts ("task cua e", "viec cua Khoa"): the rows say which part the person
+        # plays, so the answer gives the tasks they lead and the ones they only help on apart. Given as one
+        # list, "13 tasks are yours" was wrong for a user who leads 3 of them.
+        split = uid is not None and spec.person_part == "any" and spec.group_by in ("", None)
         if uid is not None:
             p["uid"], p["uid_text"] = uid, str(uid)
             conds.append({"assignee": "t.assigned_to = :uid",
@@ -535,9 +556,8 @@ def build(spec: QuerySpec, values: dict, *, project_id: int, user_id, workspace_
             conds.append("(t.assigned_to = :uid2 OR FIND_IN_SET(:uid2_text, t.collaborators) > 0)")
         if spec.role.strip():
             # A team's tasks: the assignee has that role. Only people on this event's tasks hold a role here.
-            p["rid"] = resolve("role", spec.role, values["roles"])
-            conds.append("t.assigned_to IN (SELECT rp.user_id FROM planz_roles_in_project rp WHERE rp.role_id = :rid"
-                         f"{values.get('role_scope', '')})")
+            conds.append("t.assigned_to IN (SELECT rp.user_id FROM planz_roles_in_project rp WHERE rp.role_id "
+                         f"{_roles(spec.role, values, resolve, p, matched)}{values.get('role_scope', '')})")
         if spec.status not in ("any", "deleted"):
             conds.append(STATUS_SQL[spec.status])
         if spec.milestone.strip():
@@ -613,21 +633,28 @@ def build(spec: QuerySpec, values: dict, *, project_id: int, user_id, workspace_
                         "top": min(spec.limit, MAX_ROWS) if spec.limit > 0 else 0}
             else:
                 sql = (f"SELECT COUNT(*) AS tasks, SUM(t.status_id = 3) AS done, SUM(t.status_id IN (1, 2)) AS open,"
-                       f" SUM({LATE}) AS late FROM planz_tasks t WHERE {where}")
+                       f" SUM({LATE}) AS late{LEAD_HELP if split else ''} FROM planz_tasks t WHERE {where}")
             return {"sql": sql, "params": p, "matched": matched}
         order = {"latest": "t.deadline DESC", "newest": "t.created_date DESC", "oldest": "t.created_date ASC"}.get(
             spec.order, "t.deadline IS NULL, t.deadline ASC")
         if spec.date_field == "completed" and spec.order in ("latest", "soonest"):
             order = f"t.status_changed_at {'DESC' if spec.order == 'latest' else 'ASC'}"
         limit = min(spec.limit, MAX_ROWS) if spec.limit > 0 else MAX_ROWS
-        sql = ("SELECT t.title, t.deadline, " + STATUS_NAME + " AS status, t.status_changed_at AS done_at,"
+        part = ""
+        if split and spec.limit <= 0:
+            part = " CASE WHEN t.assigned_to = :uid THEN 'leads' ELSE 'helps' END AS part,"
+            order = f"t.assigned_to <> :uid, {order}"   # the tasks they lead first, and none cut for helped ones
+        sql = ("SELECT t.title," + part + " t.deadline, " + STATUS_NAME + " AS status, t.status_changed_at AS done_at,"
                " CONCAT(u.first_name, ' ', u.last_name) AS assignee, t.collaborators, m.title AS milestone,"
                " b.title AS category, CASE t.priority_id WHEN 1 THEN 'low' WHEN 2 THEN 'medium' WHEN 3 THEN 'high'"
                " END AS priority, t.description, CONCAT(:link, t.id) AS task_link FROM planz_tasks t"
                " LEFT JOIN planz_users u ON u.id = t.assigned_to LEFT JOIN planz_milestones m ON m.id = t.milestone_id"
                f" LEFT JOIN planz_budgets b ON b.id = t.budget_id WHERE {where} ORDER BY {order} LIMIT {limit}")
-        return {"sql": sql, "params": p, "matched": matched,
-                "count_sql": f"SELECT COUNT(*) AS n FROM planz_tasks t WHERE {where}"}
+        built = {"sql": sql, "params": p, "matched": matched,
+                 "count_sql": f"SELECT COUNT(*) AS n FROM planz_tasks t WHERE {where}"}
+        if split and spec.limit <= 0:
+            built["split_sql"] = f"SELECT COUNT(*) AS tasks{LEAD_HELP} FROM planz_tasks t WHERE {where}"
+        return built
 
     if subject == "expenses":
         conds = ["e.project_id = :project_id"]
@@ -712,8 +739,7 @@ def build(spec: QuerySpec, values: dict, *, project_id: int, user_id, workspace_
                       " OR u.id IN ({ids}))").format(ids=", ".join(str(i) for i in values["people"]) or "0")
         conds.append(on_project)
         if spec.role.strip():
-            p["rid"] = resolve("role", spec.role, values["roles"])
-            conds.append("rp.role_id = :rid")
+            conds.append("rp.role_id " + _roles(spec.role, values, resolve, p, matched))
         if spec.text.strip():
             ids, labels, note = match_titles(spec.text, values["tasks"])
             if len(ids) != 1:
@@ -879,6 +905,7 @@ def run(spec: QuerySpec, db, values: dict, *, project_id: int, user_id, workspac
         _add_related_expenses(rows, db, values, project_id)
     if spec.subject == "event" and len(rows) == 1:
         _add_milestone_dates(rows[0], db, project_id)
+    split = _lead_help(db, built, rows)
     names = values["people"]
     for r in rows:
         # collaborators are stored as an id list; show names
@@ -887,7 +914,27 @@ def run(spec: QuerySpec, db, values: dict, *, project_id: int, user_id, workspac
             r["collaborators"] = ", ".join(names.get(i, f"user {i}") for i in ids) or None
         if "description" in r and len(rows) > 5:
             r.pop("description")  # long lists: titles are enough; one task: its notes may hold the answer
-    return {**built, "rows": rows, "note": None, "total": behind.get("n"), "total_amount": behind.get("amount")}
+    return {**built, "rows": rows, "note": None, "total": behind.get("n"), "total_amount": behind.get("amount"),
+            "split": split}
+
+
+def _lead_help(db, built: dict, rows: list) -> dict | None:
+    """{leads, helps}: of one person's tasks, how many they lead and how many they only help on. None when
+    the spec is not one person's tasks in both parts, or the count failed (the rows still say the part)."""
+    if built.get("split_sql"):
+        try:
+            row = dict(list(db._execute(built["split_sql"], parameters=built["params"]))[0])
+        except Exception as e:
+            logger.warning("Could not count led and helped tasks: %s: %s", type(e).__name__, e)
+            return None
+    elif rows and len(rows) == 1 and "leads" in rows[0]:
+        row = rows[0]
+    else:
+        return None
+    try:
+        return {"leads": int(row.get("leads") or 0), "helps": int(row.get("helps") or 0)}
+    except (TypeError, ValueError):
+        return None
 
 
 def _add_milestone_dates(row: dict, db, project_id: int) -> None:

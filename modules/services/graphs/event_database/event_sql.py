@@ -892,6 +892,30 @@ class EventChatbot:
             action.spec = action.spec.model_copy(update={"person_part": asked["part"]})
         return action, how
 
+    def _drop_impossible_period(self, action, trace: dict) -> None:
+        """A deadline window after today on overdue or late tasks finds nothing: the window goes."""
+        if action.action != "query":
+            return
+        fixed = chat_action.impossible_period(action.spec, query_builder.today_of(self.database).isoformat())
+        if fixed is not None:
+            self.logger.info(f"Dropped a period after today from a {fixed.status} spec: "
+                             f"{action.spec.date_from}..{action.spec.date_to}")
+            trace["period_dropped"] = [action.spec.date_from, action.spec.date_to]
+            action.spec = fixed
+
+    @staticmethod
+    def _filters_label(filters: dict, lang) -> str:
+        """Carried filters in a few words: the part (overview.scope_label), then priority and title words."""
+        vi = lang == "vi"
+        parts = [overview.scope_label(filters, lang)]
+        if filters.get("priority"):
+            word = {"high": ("cao", "high"), "medium": ("trung b\u00ecnh", "medium"), "low": ("th\u1ea5p", "low")}
+            vi_word, en_word = word.get(filters["priority"], (filters["priority"], filters["priority"]))
+            parts.append(f"\u01b0u ti\u00ean {vi_word}" if vi else f"{en_word} priority")
+        if filters.get("text"):
+            parts.append(f"t\u00ean c\u00f3 \u201c{filters['text']}\u201d" if vi else f"titles with \u201c{filters['text']}\u201d")
+        return ", ".join(p for p in parts if p)
+
     def _new_state(self, conversation_id: str, question: str, project: int, user_id, workspace_link: str,
                    lang) -> dict:
         return {"conversation_id": conversation_id, "original_question": question, "current_question": question,
@@ -904,7 +928,9 @@ class EventChatbot:
     def _write_from_result(self, state: dict, question: str, spec, result: dict, facts: dict | None = None) -> dict:
         """The answer written from rows the query builder returned (a normal turn, or a picked option)."""
         state.update(current_question=question, question_type=SUBJECT_TYPE[spec.subject], tool_facts=facts,
-                     tool=f"builder:{spec.subject}", tool_note=result["note"] or self._cap_note(result),
+                     tool=f"builder:{spec.subject}",
+                     tool_note=" ".join(n for n in (result["note"] or self._cap_note(result),
+                                                    chat_action.split_note(result.get("split"))) if n) or None,
                      tool_matched=result["matched"], tool_total=result.get("total"),
                      tool_sums=({"amount_of_all_rows": float(result["total_amount"])}
                                 if result.get("total_amount") is not None else None),
@@ -1055,6 +1081,7 @@ class EventChatbot:
                 if short is not None:
                     self.logger.info(f"Person cut back to the name the user said ({short.person!r}): {question!r}")
                     action.spec = short
+                self._drop_impossible_period(action, trace)
                 result = self._run_spec(action.spec, values, project, uid, workspace_link)
                 problem = chat_action.observation(action.spec, result)
                 loose = chat_action.title_only(action.spec) if problem else None
@@ -1092,6 +1119,7 @@ class EventChatbot:
                         # A revision often writes the "me" filter back; the turn's memo answers, no new call.
                         action, _ = self._settle_self(action, question, bool(last.get("asked_self")),
                                                       values["people"].get(uid), conversation_id, whose)
+                        self._drop_impossible_period(action, trace)
                     result = (self._run_spec(action.spec, values, project, uid, workspace_link)
                               if action.action == "query" and action.spec is not None else None)
                     if result is None or action.spec.model_dump(exclude_defaults=True) == before:
@@ -1105,6 +1133,25 @@ class EventChatbot:
                     assumed = said or assumed
                     trace["namesakes"] = "one" if said else ("each" if result["rows"] else "ask")
             scope_alt = scope_line = None
+            if (action.action == "query" and action.spec is not None and action.spec2 is None and not assumed
+                    and chat_action.is_empty(action.spec, result)):
+                carried = chat_action.carried_filters(action.spec, last.get("spec"))
+                if carried:
+                    # Nothing found with filters the previous turn set and this message did not say again: the
+                    # answer is the wider set, says the reading it took, and says the narrow one found none.
+                    # Said as a fact, "no task of yours is overdue" (next week only) was wrong for 3 tasks.
+                    wider = chat_action.without(action.spec, carried)
+                    ran = self._run_spec(wider, values, project, uid, workspace_link)
+                    if ran.get("note") is None and not chat_action.is_empty(wider, ran):
+                        label = self._filters_label(carried, lang)
+                        self.logger.info(f"Empty with carried filters {carried}; answered without them: {question!r}")
+                        action.spec, result = wider, ran
+                        action.question = question
+                        not_only = (f"kh\u00f4ng ch\u1ec9 {label}" if lang == "vi" else f"not only {label}")
+                        assumed = checks.assumption_line(lang, f"{question.strip().rstrip('?.! ')} ({not_only})")
+                        scope_line = (f"N\u1ebfu ch\u1ec9 t\u00ednh {label} th\u00ec kh\u00f4ng c\u00f3 k\u1ebft qu\u1ea3 n\u00e0o."
+                                      if lang == "vi" else f"Counting only {label}, there are none.")
+                        trace["carried_dropped"] = carried
             follow_up = (last.get("action") in ("query", "sql", "overview") and grounded is not None
                          and not grounded.names_a_part() and bool(chat_action.part_of(last.get("spec"))))
             other = (chat_action.other_scope(action.spec, last.get("spec"))

@@ -355,3 +355,67 @@ def test_a_dropped_period_is_not_put_back():
     assert which == "whole" and other.person == "" and other.date_from == ""
     assert ca.other_scope(qb.QuerySpec(subject="tasks", status="overdue"), {"subject": "tasks",
                           "date_from": "2026-12-07", "date_to": "2026-12-13"}) is None
+
+
+# ---------- one person's tasks in both parts, teams of several roles, filters carried from the turn before
+
+def test_one_persons_tasks_say_which_they_lead_and_which_they_help_on(db, values):
+    out = run(db, values, subject="tasks", person="me")
+    assert [r["part"] for r in out["rows"]] == ["leads", "leads", "helps", "helps"]   # led ones first
+    assert sorted(r["title"] for r in out["rows"] if r["part"] == "leads") == ["Hire photographer", "Order flowers"]
+    assert out["split"] == {"leads": 2, "helps": 2}
+    note = ca.split_note(out["split"])
+    assert "leads 2" in note and "helps on 2" in note
+    # A count says both too, and one part asked for has nothing to split.
+    assert run(db, values, subject="tasks", person="me", measure="count")["split"] == {"leads": 2, "helps": 2}
+    assert run(db, values, subject="tasks", person="me", person_part="assignee")["split"] is None
+    # "my next deadline" keeps its order: the next task, led or helped.
+    nxt = run(db, values, subject="tasks", person="me", status="open", order="soonest", limit=1)
+    assert "part" not in nxt["rows"][0] and nxt["split"] is None
+    assert ca.split_note({"leads": 3, "helps": 0}) is None and ca.split_note(None) is None
+
+
+def test_a_team_of_several_roles(db, values):
+    both = run(db, values, subject="tasks", role="Bride | Planner")
+    assert titles(both) == sorted(set(titles(run(db, values, subject="tasks", role="Bride"))
+                                      + titles(run(db, values, subject="tasks", role="Planner"))))
+    assert both["matched"]["role"] == "Bride | Planner"
+    one = lambda role: len(run(db, values, subject="people", role=role)["rows"])
+    assert one("Bride | Planner") == one("Bride") + one("Planner") == 2
+
+
+def test_an_overview_of_a_person_is_the_work_they_lead():
+    assert ca.overview_scope(qb.QuerySpec(subject="tasks", person="Nhi")).person_part == "assignee"
+    helped = qb.QuerySpec(subject="tasks", person="me", person_part="collaborator")
+    assert ca.overview_scope(helped).person_part == "collaborator"
+
+
+def test_filters_carried_from_the_previous_turn():
+    before = {"subject": "tasks", "person": "me", "date_from": "2026-12-07", "date_to": "2026-12-13",
+              "priority": "high"}
+    spec = qb.QuerySpec(subject="tasks", person="me", status="overdue", date_from="2026-12-07",
+                        date_to="2026-12-13", priority="high", category="Venue")
+    carried = ca.carried_filters(spec, before)
+    assert carried == {"date_from": "2026-12-07", "date_to": "2026-12-13", "priority": "high"}  # not person
+    wider = ca.without(spec, carried)
+    assert (wider.date_from, wider.priority, wider.category, wider.person) == ("", "any", "Venue", "me")
+    assert ca.carried_filters(spec, None) == {}
+
+
+def test_an_empty_result():
+    tasks = qb.QuerySpec(subject="tasks")
+    count = qb.QuerySpec(subject="tasks", measure="count")
+    assert ca.is_empty(tasks, {"rows": [], "note": None})
+    assert ca.is_empty(count, {"rows": [{"tasks": 0, "done": None}], "note": None})
+    assert not ca.is_empty(count, {"rows": [{"tasks": 3}], "note": None})
+    assert not ca.is_empty(tasks, {"rows": [], "note": "No person 'Zed' in this event."})   # not found is not empty
+
+
+def test_a_period_after_today_cannot_hold_overdue_tasks():
+    spec = qb.QuerySpec(subject="tasks", person="me", status="overdue", date_from="2026-12-07", date_to="2026-12-13")
+    fixed = ca.impossible_period(spec, "2026-12-03")
+    assert fixed.date_from == "" and fixed.date_to == "" and fixed.person == "me"
+    assert ca.impossible_period(spec, "2026-12-07").date_from == ""             # starting today: due today only
+    assert ca.impossible_period(spec, "2026-12-08") is None                     # the window has started
+    assert ca.impossible_period(spec.model_copy(update={"status": "open"}), "2026-12-03") is None
+    assert ca.impossible_period(spec.model_copy(update={"date_field": "created"}), "2026-12-03") is None

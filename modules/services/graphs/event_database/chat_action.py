@@ -90,7 +90,8 @@ For each message choose one action:
   names no item and nothing earlier does ("has it been paid?", "why are some not done?" as a first message),
   or when a word fits two different things in this event's data ("extra costs": overspending or the
   expenses titled as extras; "money left" for a part of the event that has no budget of its own). Do not
-  clarify what one reading of the data answers plainly.
+  clarify what one reading of the data answers plainly, nor which role a team means: a team that spans
+  several roles is all of them (spec.role "A | B").
 - overview: the message asks how the event as a whole is going, for a summary or a status report, what
   needs attention, what is at risk, whether it is on track, or what to do next ("tinh hinh chung sao roi",
   "co gi can lo khong", "co kip khong", "nen uu tien gi truoc", "give me a status update"). Code computes the event's figures and the points that
@@ -219,6 +220,15 @@ def is_self(person: str | None, asker: str | None = None) -> bool:
     return person.lower() in SELF_VALUES or (bool(asker) and normalize_text(person) == normalize_text(asker))
 
 
+def split_note(split: dict | None) -> str | None:
+    """The writer's note for one person's tasks in both parts (query_builder LEAD_HELP)."""
+    if not split or not split.get("helps"):
+        return None   # nothing helped on: the list is all theirs
+    return (f"Of these tasks the person leads {split['leads']} and only helps on {split['helps']} (column part: "
+            "leads / helps). Give the two apart, the tasks they lead first (\"leads N ...; also helps on M ...\"); "
+            "never call all of them the person's tasks as one number.")
+
+
 def without_self(spec: QuerySpec) -> QuerySpec:
     return spec.model_copy(update={"person": "", "person_words": "", "person_part": "any"})
 
@@ -286,6 +296,10 @@ def overview_scope(spec: QuerySpec | None, today: str = "") -> QuerySpec | None:
         return None
     status = "open" if spec.status in ("any", "done", "deleted") else spec.status
     update = {"measure": "list", "group_by": "", "limit": 0, "order": "", "status": status}
+    if (spec.person or "").strip() and spec.person_part == "any":
+        # "Nhi lam toi dau r", "what should I do first": the work the person leads. With the tasks they help
+        # on, the figures read 13/41 done for an intern who leads 12 tasks.
+        update["person_part"] = "assignee"
     start = str(spec.date_from or "").strip()
     if (status == "open" and today and start and start[:10] <= today and str(spec.date_to or "").strip()
             and (spec.date_field or "deadline") == "deadline"):
@@ -337,6 +351,54 @@ def other_scope(spec: QuerySpec | None, previous: dict | None) -> tuple | None:
     # then "what of mine is overdue" cannot be next week).
     add = {k: v for k, v in before.items() if k in fields and k not in added and k not in ("date_from", "date_to")}
     return (spec.model_copy(update=add), "part") if add else None
+
+
+# Filters a follow-up may carry over from the previous spec without the message saying them again. Who and
+# what status are left out: the self filter has its own check, and the status is usually what is asked.
+CARRIED_FIELDS = ("milestone", "category", "role", "priority", "text", "date_from", "date_to")
+
+
+def carried_filters(spec: QuerySpec | None, previous: dict | None) -> dict:
+    """The spec's filters copied unchanged from the previous turn's spec (a dict); empty when none are."""
+    if spec is None or not previous:
+        return {}
+    now = spec.model_dump(exclude_defaults=True)
+    return {k: v for k, v in now.items() if k in CARRIED_FIELDS and str(v or "").strip() and previous.get(k) == v}
+
+
+def without(spec: QuerySpec, fields) -> QuerySpec:
+    return spec.model_copy(update={k: QuerySpec.model_fields[k].default for k in fields})
+
+
+def is_empty(spec: QuerySpec | None, result: dict | None) -> bool:
+    """A result that ran and found nothing: no rows, or a count of zero."""
+    if spec is None or not result or result.get("note"):
+        return False
+    rows = result.get("rows") or []
+    if not rows:
+        return True
+    if spec.measure == "count" and not spec.group_by and len(rows) == 1:
+        n = rows[0].get("tasks", rows[0].get("expenses"))
+        try:
+            return n is not None and float(n) == 0
+        except (TypeError, ValueError):
+            return False
+    return False
+
+
+def impossible_period(spec: QuerySpec | None, today: str) -> QuerySpec | None:
+    """The spec without a period that cannot hold for its status; None when nothing changes.
+
+    Overdue and late tasks are past their deadline, so a deadline window that starts after today finds none,
+    and one that starts today keeps only the tasks due today. Carried from "tuan sau" into "viec toi dang tre",
+    the empty list was said as "nothing is overdue"."""
+    if (spec is None or spec.subject != "tasks" or spec.status not in ("overdue", "late", "done_late")
+            or (spec.date_field or "deadline") != "deadline" or not today):
+        return None
+    start = str(spec.date_from or "").strip()[:10]
+    if start and start >= today:
+        return spec.model_copy(update={"date_from": "", "date_to": ""})
+    return None
 
 
 def says_self(message: str) -> bool:
