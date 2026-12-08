@@ -317,7 +317,7 @@ if (answer.status === 401) { /* the token expired: get a new one from your serve
 - `ttl_s` is 60 to 3600 seconds, 900 when left out. Give at least one of `project_id`, `user_id`, `workspace_id`.
 - The page's origin must be in `PLANZ_CORS_ORIGINS` on this server.
 
-**What an error means.**
+**What an error means.** Every error body has the same three fields: `{"error": "rate_limited", "message": "Too many requests: ...", "detail": ...}`. Branch on `error` (`unauthorized`, `forbidden`, `not_found`, `conflict`, `too_large`, `invalid_request`, `rate_limited`, `internal_error`, `unavailable`, `request_timeout`, or a model code such as `model_unavailable`) and show `message`. `detail` is what older versions sent (text, or for 422 the list of fields) and stays for clients that read it.
 
 | Status | Meaning | What to do |
 | --- | --- | --- |

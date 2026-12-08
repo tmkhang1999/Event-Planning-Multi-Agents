@@ -27,7 +27,7 @@ from collections import deque
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 
-from modules.services import auth
+from modules.services import auth, errors
 
 logger = logging.getLogger(__name__)
 
@@ -198,7 +198,6 @@ class DeadlineMiddleware:
         task.add_done_callback(_log_late)
         logger.error("%s %s not done after %s s; answered 504, the work continues in the background",
                      scope.get("method"), scope.get("path"), seconds)
-        answer = JSONResponse(status_code=status.HTTP_504_GATEWAY_TIMEOUT, content={
-            "error": "request_timeout",
-            "message": f"The request took longer than {seconds:g} seconds. Please try again."})
+        answer = JSONResponse(status_code=status.HTTP_504_GATEWAY_TIMEOUT, content=errors.body(
+            504, f"The request took longer than {seconds:g} seconds. Please try again."))
         await answer(scope, receive, send)
