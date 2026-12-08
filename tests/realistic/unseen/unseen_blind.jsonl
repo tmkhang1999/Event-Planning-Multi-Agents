@@ -1,0 +1,360 @@
+{"id": "u011-t1", "session": "u011", "turn": 1, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Tóm tắt tình hình giải hiện tại giúp tôi, có gì đáng lo không?"}
+{"id": "u011-t2", "session": "u011", "turn": 2, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Tính ra mình đã hoàn thành bao nhiêu % đầu việc rồi?"}
+{"id": "u011-t3", "session": "u011", "turn": 3, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Lọc riêng những việc quá hạn mà chưa có ai nhận nhé"}
+{"id": "u012-t1", "session": "u012", "turn": 1, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Trước expo tôi còn phải xử lý những việc gì, chỉ tính việc tôi phụ trách chính thôi"}
+{"id": "u012-t2", "session": "u012", "turn": 2, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Riêng những việc đã quá hạn thôi"}
+{"id": "u012-t3", "session": "u012", "turn": 3, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Vụ giải thưởng còn vướng chỗ nào nhỉ?"}
+{"id": "u013-t1", "session": "u013", "turn": 1, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Anh Huy bên vận hành còn những việc nào quá hạn từ tuần trước đến giờ?"}
+{"id": "u013-t2", "session": "u013", "turn": 2, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Giờ cấm đường hiện đang đề xuất từ mấy giờ?"}
+{"id": "u013-t3", "session": "u013", "turn": 3, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Hạn của việc này đang để ngày bao nhiêu trên app?"}
+{"id": "u014-t1", "session": "u014", "turn": 1, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Tổng dự toán trên app so với số thực chi đến nay thì còn dư bao nhiêu?"}
+{"id": "u014-t2", "session": "u014", "turn": 2, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Cho tôi 3 hạng mục đang chi nhiều nhất"}
+{"id": "u014-t3", "session": "u014", "turn": 3, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Trong 3 nhóm đó lọc các khoản chi trên 50tr trong tháng 10 và 11 nhé"}
+{"id": "u015-t1", "session": "u015", "turn": 1, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Mình còn bao nhiêu việc chưa xong nhỉ?"}
+{"id": "u015-t2", "session": "u015", "turn": 2, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Ý tôi là việc tôi đứng tên phụ trách"}
+{"id": "u015-t3", "session": "u015", "turn": 3, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Tuần sau tôi có việc nào đến hạn không?"}
+{"id": "u016-t1", "session": "u016", "turn": 1, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Cọc timing thế nào rồi?"}
+{"id": "u016-t2", "session": "u016", "turn": 2, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Khoản chi ấy, chuyển hôm nào?"}
+{"id": "u016-t3", "session": "u016", "turn": 3, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Có bản hợp đồng đã ký với bên PaceTrack cho tôi xem luôn không?"}
+{"id": "u017-t1", "session": "u017", "turn": 1, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Daniel có việc nào phụ trách chính đang quá hạn không?"}
+{"id": "u017-t2", "session": "u017", "turn": 2, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Báo cáo đo đường của Daniel ghi thế nào về chứng nhận quốc tế?"}
+{"id": "u017-t3", "session": "u017", "turn": 3, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Ừ rõ rồi, cảm ơn nhé"}
+{"id": "u017-t4", "session": "u017", "turn": 4, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Xem giúp tôi ai đang ôm nhiều việc chưa xong nhất bên mình"}
+{"id": "u018-t1", "session": "u018", "turn": 1, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Xem giúp tôi vụ đang vướng nhé"}
+{"id": "u018-t2", "session": "u018", "turn": 2, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "À tôi đang xem phần hậu giải. Hẹn bàn giao tiền cho quỹ ngày nào rồi?"}
+{"id": "u018-t3", "session": "u018", "turn": 3, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Tiền quyên góp trực tiếp có gộp vào khoản mình chuyển hôm đó không?"}
+{"id": "u018-t4", "session": "u018", "turn": 4, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Nhắc chị Mai bên quỹ chuẩn bị biên bản nhận tiền giúp tôi nhé"}
+{"id": "u019-t1", "session": "u019", "turn": 1, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Thực chi bảo hiểm với trạm nước đến giờ chênh nhau bao nhiêu?"}
+{"id": "u019-t2", "session": "u019", "turn": 2, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Bên đăng ký tính đến hôm nay đã bán được chính xác bao nhiêu suất 21K rồi?"}
+{"id": "u019-t3", "session": "u019", "turn": 3, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Gửi anh Quân bên tài trợ nhắc tôi đang chờ phần ký gói Vàng nhé"}
+{"id": "u019-t4", "session": "u019", "turn": 4, "user": "Khánh Nguyễn Minh", "user_role": "Giám đốc giải", "lang": "vi", "text": "Được rồi, để tôi nhắn trực tiếp vậy"}
+{"id": "u021-t1", "session": "u021", "turn": 1, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "list het cv dang lam"}
+{"id": "u021-t2", "session": "u021", "turn": 2, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "cv minh dung ten qua han tuan nay"}
+{"id": "u021-t3", "session": "u021", "turn": 3, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "minh de cam duong may h"}
+{"id": "u022-t1", "session": "u022", "turn": 1, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "Linh qua han cv nao"}
+{"id": "u022-t2", "session": "u022", "turn": 2, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "Linh ben design"}
+{"id": "u022-t3", "session": "u022", "turn": 3, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "co phu trach map ko"}
+{"id": "u023-t1", "session": "u023", "turn": 1, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "tram nuoc ai phu trach"}
+{"id": "u023-t2", "session": "u023", "turn": 2, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "tram km15"}
+{"id": "u023-t3", "session": "u023", "turn": 3, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "co do an j"}
+{"id": "u024-t1", "session": "u024", "turn": 1, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "cai do han nao"}
+{"id": "u024-t2", "session": "u024", "turn": 2, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "thoi tong the sao roi"}
+{"id": "u024-t3", "session": "u024", "turn": 3, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "ai qua han nhieu nhat"}
+{"id": "u025-t1", "session": "u025", "turn": 1, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "Linh phu trach con bn"}
+{"id": "u025-t2", "session": "u025", "turn": 2, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "cv minh phu trach tuan sau"}
+{"id": "u025-t3", "session": "u025", "turn": 3, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "17/1 21k minh de may h"}
+{"id": "u026-t1", "session": "u026", "turn": 1, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "tinh hinh chi tieu sao"}
+{"id": "u026-t2", "session": "u026", "turn": 2, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "ns vs chi ben duong chay"}
+{"id": "u026-t3", "session": "u026", "turn": 3, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "co chi coc rao chan k"}
+{"id": "u027-t1", "session": "u027", "turn": 1, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "cv y te theo nguoi"}
+{"id": "u027-t2", "session": "u027", "turn": 2, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "chua ai nhan bn"}
+{"id": "u027-t3", "session": "u027", "turn": 3, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "nhac bs Thao chot xe"}
+{"id": "u027-t4", "session": "u027", "turn": 4, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "ok de a nhac"}
+{"id": "u028-t1", "session": "u028", "turn": 1, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "sdt ben PaceTrack"}
+{"id": "u028-t2", "session": "u028", "turn": 2, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "cot 21k may tieng"}
+{"id": "u028-t3", "session": "u028", "turn": 3, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "hon 10k bn phut"}
+{"id": "u028-t4", "session": "u028", "turn": 4, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "link file do duong dau"}
+{"id": "u029-t1", "session": "u029", "turn": 1, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "Daniel phu trach qua han bn"}
+{"id": "u029-t2", "session": "u029", "turn": 2, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "audit truoc expo han nao"}
+{"id": "u029-t3", "session": "u029", "turn": 3, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "chuyen audit sang minh di"}
+{"id": "u029-t4", "session": "u029", "turn": 4, "user": "Huy Trần Quốc", "user_role": "Trưởng ban vận hành và đường chạy", "lang": "vi_no_diacritics", "text": "the lai phai sua tay"}
+{"id": "u031-t1", "session": "u031", "turn": 1, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Từ giờ tới trước expo em còn những việc nào phải tự phụ trách vậy ạ"}
+{"id": "u031-t2", "session": "u031", "turn": 2, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Tuần sau có cái nào trong số đấy khôngg ạ"}
+{"id": "u031-t3", "session": "u031", "turn": 3, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Thế tính tất cả việc em phụ trách thì có mấy cái quá hạn rồi ạ"}
+{"id": "u032-t1", "session": "u032", "turn": 1, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Chị Linh phụ trách mảng gì vậy ạ"}
+{"id": "u032-t2", "session": "u032", "turn": 2, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Chị bên đăng ký ấy ạ"}
+{"id": "u032-t3", "session": "u032", "turn": 3, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Chị ấy làm xong vụ rà lại size áo chưa ạ"}
+{"id": "u033-t1", "session": "u033", "turn": 1, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Em với chị Linh bên ĐH Quy Nhơn mỗi người còn bao nhiêu việc đứng tên phụ trách mà chưa xong nhỉ"}
+{"id": "u033-t2", "session": "u033", "turn": 2, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Cái việc chia người của em ấy, ngoài nhóm trực nước thì các bạn còn lại được chia vào đâu ạ"}
+{"id": "u033-t3", "session": "u033", "turn": 3, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Mỗi trạm nước mấy bạn trực ạ"}
+{"id": "u034-t1", "session": "u034", "turn": 1, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Giờ sao rồi ạ"}
+{"id": "u034-t2", "session": "u034", "turn": 2, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Ý em hỏi tiến độ chung cả giải ấy ạ, em mới vào nên chưa nắm hết"}
+{"id": "u034-t3", "session": "u034", "turn": 3, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Dạ em cảm ơn nhiều ạ"}
+{"id": "u035-t1", "session": "u035", "turn": 1, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Còn bao nhiêu việc chưa xong ạ"}
+{"id": "u035-t2", "session": "u035", "turn": 2, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "À việc đóng túi kit trước expo có tên em hỗ trợ k ạ"}
+{"id": "u035-t3", "session": "u035", "turn": 3, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Vậy ai phụ trách chính cái đó để em hỏi ạ"}
+{"id": "u036-t1", "session": "u036", "turn": 1, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Check hộ em bên y tế có những việc gì bị quá hạn từ tuần trước đến giờ với ạ"}
+{"id": "u036-t2", "session": "u036", "turn": 2, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Trong đấy có việc nào chưa có người nhận k ạ"}
+{"id": "u036-t3", "session": "u036", "turn": 3, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Cái danh sách bác sĩ lúc nãy là đang thiếu mấy bác sĩ vậy ạ"}
+{"id": "u037-t1", "session": "u037", "turn": 1, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Cho em xin cái lịch với ạ"}
+{"id": "u037-t2", "session": "u037", "turn": 2, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Anh Nam có mấy việc đứng tên mà đang trễ hạn ạ"}
+{"id": "u037-t3", "session": "u037", "turn": 3, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Cho em tên mấy cái có hạn từ 29/11 trở đi thôi ạ"}
+{"id": "u037-t4", "session": "u037", "turn": 4, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Bot nhắc anh Nam cập nhật việc đó giúp em được ko ạ"}
+{"id": "u038-t1", "session": "u038", "turn": 1, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Cả giải mình 3 khoản chi nhiều tiền nhất là mua gì vậy ạ"}
+{"id": "u038-t2", "session": "u038", "turn": 2, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "3 khoản đấy cộng lại chiếm bn % tổng tiền mình đã chi rồi ạ"}
+{"id": "u038-t3", "session": "u038", "turn": 3, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "À cho em xin sđt anh Nam điều phối hiện trường với ạ"}
+{"id": "u038-t4", "session": "u038", "turn": 4, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Dạ vâng em tự hỏi anh ấy vậy"}
+{"id": "u039-t1", "session": "u039", "turn": 1, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Nếu đủ 320 bạn thì riêng tiền hỗ trợ ca ngày chạy hết bn ạ, so với ngân sách TNV thì ít hơn bao nhiêu"}
+{"id": "u039-t2", "session": "u039", "turn": 2, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Ngoài tiền đấy các bạn còn được hỗ trợ gì nữa ạ"}
+{"id": "u039-t3", "session": "u039", "turn": 3, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Tạo hộ em 1 việc rà lại ds các bạn nhận tiền hỗ trợ, để em phụ trách luôn ạ"}
+{"id": "u039-t4", "session": "u039", "turn": 4, "user": "Tùng Lê Đức", "user_role": "Trưởng nhóm TNV Đại học Quang Trung", "lang": "vi", "text": "Em tải file danh sách ca trực của các bạn ngày 17/1 ở đây được không ạ"}
+{"id": "u041-t1", "session": "u041", "turn": 1, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Tình hình tiền nong của giải sao rồi nhỉ"}
+{"id": "u041-t2", "session": "u041", "turn": 2, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "3 mục ngốn nhiều tiền nhất là mục nào"}
+{"id": "u041-t3", "session": "u041", "turn": 3, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Riêng marketing vượt dự toán bn rồi"}
+{"id": "u042-t1", "session": "u042", "turn": 1, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Cọc timing ngày nào ấy nhỉ"}
+{"id": "u042-t2", "session": "u042", "turn": 2, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Ngày ghi khoản chi ấy"}
+{"id": "u042-t3", "session": "u042", "turn": 3, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Hồi đó chuyển cho bên nào ta"}
+{"id": "u043-t1", "session": "u043", "turn": 1, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Tiền gửi hàng mẫu hết bn một lần nhỉ"}
+{"id": "u043-t2", "session": "u043", "turn": 2, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Lấy cả 2 dòng ra cho c xem ngày với số tiền nhé"}
+{"id": "u043-t3", "session": "u043", "turn": 3, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Cộng lại hộ c"}
+{"id": "u044-t1", "session": "u044", "turn": 1, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Tổng tiền của giải mình đến giờ là bao nhiêu rồi nhỉ"}
+{"id": "u044-t2", "session": "u044", "turn": 2, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Ý chị là tiền đã chi kể cả mấy khoản chưa phân loại"}
+{"id": "u044-t3", "session": "u044", "turn": 3, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Tháng trước chi tăng bao nhiêu so với tháng 10 vậy"}
+{"id": "u045-t1", "session": "u045", "turn": 1, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Mấy việc chị đứng tên mà quá hạn rồi còn việc nào"}
+{"id": "u045-t2", "session": "u045", "turn": 2, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Lọc mấy cái chưa bắt tay làm thôi"}
+{"id": "u045-t3", "session": "u045", "turn": 3, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Cái đối soát lúc nãy có Linh Phạm Ngọc hỗ trợ chị ko"}
+{"id": "u046-t1", "session": "u046", "turn": 1, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Khoản kia đang để mục chi phí nào nhỉ"}
+{"id": "u046-t2", "session": "u046", "turn": 2, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "À thôi có xem được hóa đơn VAT tiền thuê kho tháng đầu ko"}
+{"id": "u046-t3", "session": "u046", "turn": 3, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Thế để c lục mail vậy"}
+{"id": "u047-t1", "session": "u047", "turn": 1, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Lọc chị các khoản đã chi trên 50 triệu xếp từ lớn xuống"}
+{"id": "u047-t2", "session": "u047", "turn": 2, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Riêng tuần này thôi"}
+{"id": "u047-t3", "session": "u047", "turn": 3, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Quay lại cái cọc huy chương 86 triệu 4 chị chuyển là mấy % đơn hàng ấy"}
+{"id": "u047-t4", "session": "u047", "turn": 4, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Có bản hợp đồng đã ký bên Kim Hoàn Việt cho chị xem luôn dc ko"}
+{"id": "u048-t1", "session": "u048", "turn": 1, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Nay tiến độ chung có gì đáng lo ko em"}
+{"id": "u048-t2", "session": "u048", "turn": 2, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Bên y tế từ giờ tới trước expo còn bao nhiêu việc chưa xong chia theo người phụ trách giúp chị, tính cả việc đang trễ nhé"}
+{"id": "u048-t3", "session": "u048", "turn": 3, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Chỗ ds bác sĩ của Thảo Phạm Minh còn thiếu xác nhận mấy người"}
+{"id": "u048-t4", "session": "u048", "turn": 4, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Nhắc chị Thảo chốt nốt 2 bác sĩ đấy hộ chị nhé"}
+{"id": "u049-t1", "session": "u049", "turn": 1, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Bên trạm nước có phát sinh khoản chi nào chưa nhỉ"}
+{"id": "u049-t2", "session": "u049", "turn": 2, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Anh Quân Lê Anh chốt với bên tài trợ nước là họ lo những gì rồi, phần nào BTC vẫn phải lo"}
+{"id": "u049-t3", "session": "u049", "turn": 3, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Tạo cho chị 1 việc rà chi phí nhân công với bàn trạm nước hạn thứ 2 tới nhé chị phụ trách"}
+{"id": "u049-t4", "session": "u049", "turn": 4, "user": "Thu Nguyễn Hoài", "user_role": "Kế toán và quản lý ngân sách", "lang": "vi", "text": "Ok cảm ơn nha"}
+{"id": "u051-t1", "session": "u051", "turn": 1, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Overall giải mình đang on track ko?"}
+{"id": "u051-t2", "session": "u051", "turn": 2, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Tổng bn task overdue rồi?"}
+{"id": "u051-t3", "session": "u051", "turn": 3, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Filter riêng mấy cái mình owner đi"}
+{"id": "u052-t1", "session": "u052", "turn": 1, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Progress bên mình sao rồi nhỉ"}
+{"id": "u052-t2", "session": "u052", "turn": 2, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Team sponsor ấy, list việc chưa done trong milestone chốt tài trợ nhé"}
+{"id": "u052-t3", "session": "u052", "turn": 3, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Riêng deal Vàng mình phụ trách deadline hôm nào ấy"}
+{"id": "u053-t1", "session": "u053", "turn": 1, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Hướng Dương mình cam kết bn slot chạy ấy nhỉ"}
+{"id": "u053-t2", "session": "u053", "turn": 2, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Deal đó cash cam kết bn nhỉ"}
+{"id": "u053-t3", "session": "u053", "turn": 3, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Có file PDF hợp đồng bên đó ko"}
+{"id": "u054-t1", "session": "u054", "turn": 1, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Marketing đang over budget bao nhiêu rồi"}
+{"id": "u054-t2", "session": "u054", "turn": 2, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Check rộng ra cả giải đi, mục nào over budget nữa? Xếp theo số vượt từ cao xuống nhé"}
+{"id": "u054-t3", "session": "u054", "turn": 3, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Ok thanks nha"}
+{"id": "u055-t1", "session": "u055", "turn": 1, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Linh có task gì tuần sau ko"}
+{"id": "u055-t2", "session": "u055", "turn": 2, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Linh bên design ấy"}
+{"id": "u055-t3", "session": "u055", "turn": 3, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Bỏ filter tuần sau đi, lấy mấy task bạn ấy đang overdue thôi"}
+{"id": "u056-t1", "session": "u056", "turn": 1, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Bên sponsor nước confirm bao nhiêu chai nước rồi ấy"}
+{"id": "u056-t2", "session": "u056", "turn": 2, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "So với commitment ban đầu tăng bn chai"}
+{"id": "u056-t3", "session": "u056", "turn": 3, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Hạng mục trạm nước có expense nào chưa"}
+{"id": "u057-t1", "session": "u057", "turn": 1, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Budget bên mình còn bn thế"}
+{"id": "u057-t2", "session": "u057", "turn": 2, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Budget plan của expo là bn nhỉ"}
+{"id": "u057-t3", "session": "u057", "turn": 3, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Thế spend tính đến 3/12 là bn"}
+{"id": "u057-t4", "session": "u057", "turn": 4, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "À budget bảo hiểm đã có expense chưa"}
+{"id": "u058-t1", "session": "u058", "turn": 1, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Check deadline giúp với"}
+{"id": "u058-t2", "session": "u058", "turn": 2, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Task chốt logo để in áo deadline hôm nào"}
+{"id": "u058-t3", "session": "u058", "turn": 3, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Sponsor ký sau cutoff gửi xưởng thì còn được lên ấn phẩm gì"}
+{"id": "u058-t4", "session": "u058", "turn": 4, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Remind mình trước deadline logo 1 ngày nhé"}
+{"id": "u059-t1", "session": "u059", "turn": 1, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Top 3 milestone còn nhiều task open nhất toàn giải"}
+{"id": "u059-t2", "session": "u059", "turn": 2, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Có contact phone bên Hướng Dương ko nhỉ"}
+{"id": "u059-t3", "session": "u059", "turn": 3, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "Set reminder cho mình check branding khu sponsor trước expo 1 hôm"}
+{"id": "u059-t4", "session": "u059", "turn": 4, "user": "Quân Lê Anh", "user_role": "Trưởng nhóm tài trợ", "lang": "mixed", "text": "À bot chỉ check data được thôi hả"}
+{"id": "u061-t1", "session": "u061", "turn": 1, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "What have I got on next week, including things I'm helping with?"}
+{"id": "u061-t2", "session": "u061", "turn": 2, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "Just the ones I'm actually responsible for"}
+{"id": "u061-t3", "session": "u061", "turn": 3, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "What's on the agenda for that review on 12 Dec?"}
+{"id": "u062-t1", "session": "u062", "turn": 1, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "What's Huy's role again?"}
+{"id": "u062-t2", "session": "u062", "turn": 2, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "The timing chap"}
+{"id": "u062-t3", "session": "u062", "turn": 3, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "Anything overdue assigned to him?"}
+{"id": "u063-t1", "session": "u063", "turn": 1, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "Why was the port remeasurement task deleted?"}
+{"id": "u063-t2", "session": "u063", "turn": 2, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "Who was down to do it?"}
+{"id": "u063-t3", "session": "u063", "turn": 3, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "Is it marked done?"}
+{"id": "u064-t1", "session": "u064", "turn": 1, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "What cutoff did we put down?"}
+{"id": "u064-t2", "session": "u064", "turn": 2, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "Half marathon"}
+{"id": "u064-t3", "session": "u064", "turn": 3, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "How much longer than the 10K cutoff is that?"}
+{"id": "u065-t1", "session": "u065", "turn": 1, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "When's that due again?"}
+{"id": "u065-t2", "session": "u065", "turn": 2, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "How many tasks assigned to me are overdue?"}
+{"id": "u065-t3", "session": "u065", "turn": 3, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "How's the race shaping up generally? Anything concerning?"}
+{"id": "u066-t1", "session": "u066", "turn": 1, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "How many have we got done on our side?"}
+{"id": "u066-t2", "session": "u066", "turn": 2, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "Give me a breakdown of all race tasks by status"}
+{"id": "u066-t3", "session": "u066", "turn": 3, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "Show just the overdue ones without an owner"}
+{"id": "u067-t1", "session": "u067", "turn": 1, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "Any concerns on the medical side at the moment?"}
+{"id": "u067-t2", "session": "u067", "turn": 2, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "Can you break down the medical and rescue category by task status?"}
+{"id": "u067-t3", "session": "u067", "turn": 3, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "Just list the high priority ones that are overdue"}
+{"id": "u067-t4", "session": "u067", "turn": 4, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "Please remind Thao about those two"}
+{"id": "u068-t1", "session": "u068", "turn": 1, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "Have you got Nam Phan Hoang's mobile number?"}
+{"id": "u068-t2", "session": "u068", "turn": 2, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "Can you message him to give me a ring then"}
+{"id": "u068-t3", "session": "u068", "turn": 3, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "Am I down to help Nam with marking the 5K turnaround before race day?"}
+{"id": "u068-t4", "session": "u068", "turn": 4, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "Right, cheers"}
+{"id": "u069-t1", "session": "u069", "turn": 1, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "Morning"}
+{"id": "u069-t2", "session": "u069", "turn": 2, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "Any actual wind forecast for race morning yet?"}
+{"id": "u069-t3", "session": "u069", "turn": 3, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "How much more have we spent on timing than on the course and traffic side?"}
+{"id": "u069-t4", "session": "u069", "turn": 4, "user": "Daniel Mitchell", "user_role": "Course Measurer & Technical Delegate", "lang": "en", "text": "How much have we spent on water stations and nutrition so far?"}
+{"id": "u071-t1", "session": "u071", "turn": 1, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "ui t con task nao qua han ko ta"}
+{"id": "u071-t2", "session": "u071", "turn": 2, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "loc may cai priority high thoi"}
+{"id": "u071-t3", "session": "u071", "turn": 3, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "nhac t gom feedback KOL chieu nay nha"}
+{"id": "u072-t1", "session": "u072", "turn": 1, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "alo KV minh doi sang mau gi r nhi, t dang sua slide"}
+{"id": "u072-t2", "session": "u072", "turn": 2, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "ai lead cai nay ay"}
+{"id": "u072-t3", "session": "u072", "turn": 3, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "co file psd goc cua Linh design ko cho t xin"}
+{"id": "u073-t1", "session": "u073", "turn": 1, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "cai chup anh diem truong tren app ghi ngay may nhi"}
+{"id": "u073-t2", "session": "u073", "turn": 2, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "y la ngay ghi khoan chi ay"}
+{"id": "u073-t3", "session": "u073", "turn": 3, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "tong tien ca giai chi den gio bn roi"}
+{"id": "u074-t1", "session": "u074", "turn": 1, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "update nhanh tinh hinh ca giai di b"}
+{"id": "u074-t2", "session": "u074", "turn": 2, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "rieng ben y te chia dau viec cho moi nguoi bn cai"}
+{"id": "u074-t3", "session": "u074", "turn": 3, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "bo het cai done ra xem ai con om nhieu nhat"}
+{"id": "u075-t1", "session": "u075", "turn": 1, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "loc ho t cai list vs"}
+{"id": "u075-t2", "session": "u075", "turn": 2, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "thoi check luon xem tuan sau c Yen ben quy phu trach nhung cv nao"}
+{"id": "u075-t3", "session": "u075", "turn": 3, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "chi lay thu 6 tuan sau thui"}
+{"id": "u076-t1", "session": "u076", "turn": 1, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "cai do xong chua b"}
+{"id": "u076-t2", "session": "u076", "turn": 2, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "vu book runner KOL ay"}
+{"id": "u076-t3", "session": "u076", "turn": 3, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "moi ban cam ket dang nhung gi nhi"}
+{"id": "u077-t1", "session": "u077", "turn": 1, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "cho t xin tong so voi"}
+{"id": "u077-t2", "session": "u077", "turn": 2, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "thoi, rieng tien mkt thang 11 so vs thang 8 thi lech bn"}
+{"id": "u077-t3", "session": "u077", "turn": 3, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "the cong tu dau den h thi vuot budget chua, lech bn"}
+{"id": "u077-t4", "session": "u077", "turn": 4, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "oi troi =)))"}
+{"id": "u078-t1", "session": "u078", "turn": 1, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "giai minh dang vuong gi ko de t con biet ma ne luc len bai"}
+{"id": "u078-t2", "session": "u078", "turn": 2, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "moc expo phat kit t dung ten bn task vay"}
+{"id": "u078-t3", "session": "u078", "turn": 3, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "a ma ben RaceHub gio ban dc bao nhieu slot ca 3 cu ly roi"}
+{"id": "u078-t4", "session": "u078", "turn": 4, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "oki de t hoi ben dk, tks nha"}
+{"id": "u079-t1", "session": "u079", "turn": 1, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "gio start 21k sua thanh may h r nhi, suyt de gio cu tren poster"}
+{"id": "u079-t2", "session": "u079", "turn": 2, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "con 10k thi sao"}
+{"id": "u079-t3", "session": "u079", "turn": 3, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "nhac a Huy ben van hanh chot gio som giup t voi k lai sua poster nua"}
+{"id": "u079-t4", "session": "u079", "turn": 4, "user": "Vy Đặng Thảo", "user_role": "Phụ trách marketing và nội dung", "lang": "vi_no_diacritics", "text": "deadline chot gio cua a Huy la hom nao ay"}
+{"id": "u081-t1", "session": "u081", "turn": 1, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Tôi cần nắm tình hình chung của giải để báo cáo với ban điều hành quỹ, hiện có vấn đề gì đáng lưu ý không?"}
+{"id": "u081-t2", "session": "u081", "turn": 2, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Riêng về kinh phí, đến hôm nay đã sử dụng bao nhiêu phần trăm ngân sách rồi?"}
+{"id": "u081-t3", "session": "u081", "turn": 3, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Như vậy số đã chi còn thấp hơn dự toán hiện tại của cả giải bao nhiêu?"}
+{"id": "u082-t1", "session": "u082", "turn": 1, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Sau giải tôi cần tham gia những công việc nào, thời hạn từng việc là khi nào để tôi sắp xếp lịch bên quỹ?"}
+{"id": "u082-t2", "session": "u082", "turn": 2, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Lọc riêng những việc tôi trực tiếp phụ trách thôi, không tính các việc hỗ trợ nhé."}
+{"id": "u082-t3", "session": "u082", "turn": 3, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Phần tôi công bố số tiền đó thì đã thống nhất cách trình bày số liệu như thế nào rồi?"}
+{"id": "u083-t1", "session": "u083", "turn": 1, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Cho tôi hỏi bạn Linh hiện phụ trách mảng nào trong ban tổ chức?"}
+{"id": "u083-t2", "session": "u083", "turn": 2, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Bạn Võ Thùy Linh ấy ạ, chức danh của bạn trong dự án là gì?"}
+{"id": "u083-t3", "session": "u083", "turn": 3, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Hiện bạn ấy có bao nhiêu việc được giao đã quá hạn?"}
+{"id": "u084-t1", "session": "u084", "turn": 1, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Cho tôi kiểm tra lại ngày ghi nhận phần chụp hình ở điểm trường với ạ."}
+{"id": "u084-t2", "session": "u084", "turn": 2, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Ý tôi là hạn hoàn thành công việc bên Yến, không phải ngày chi tiền."}
+{"id": "u084-t3", "session": "u084", "turn": 3, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Việc sử dụng hình ảnh các em đã xin ý kiến những ai rồi, xin để sử dụng vào mục đích gì vậy?"}
+{"id": "u085-t1", "session": "u085", "turn": 1, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Tổng kinh phí của giải hiện là bao nhiêu vậy bạn?"}
+{"id": "u085-t2", "session": "u085", "turn": 2, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Cho tôi xem ba nhóm chi phí có số tiền thực chi cao nhất của giải."}
+{"id": "u085-t3", "session": "u085", "turn": 3, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Riêng truyền thông thì có vượt dự toán không và vượt bao nhiêu?"}
+{"id": "u086-t1", "session": "u086", "turn": 1, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Tiến độ bên mình dạo này thế nào rồi bạn?"}
+{"id": "u086-t2", "session": "u086", "turn": 2, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Thôi để phần tổng quan sau. Xem giúp tôi, Hạnh và Yến có việc nào đứng tên phụ trách mà trễ hạn rồi nhé."}
+{"id": "u086-t3", "session": "u086", "turn": 3, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Bạn gửi lời nhắc cho Hạnh hoàn tất phần đối soát giúp tôi nhé."}
+{"id": "u087-t1", "session": "u087", "turn": 1, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Tôi muốn kiểm tra các khoản đã chi cho bảo hiểm và các trạm tiếp nước tính đến hôm nay, bạn liệt kê giúp tôi."}
+{"id": "u087-t2", "session": "u087", "turn": 2, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Nếu chỉ xem phần bảo hiểm trong tháng 11 thì sao?"}
+{"id": "u087-t3", "session": "u087", "turn": 3, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Bên kế toán đã chốt xong hợp đồng bảo hiểm cho giải chưa bạn?"}
+{"id": "u087-t4", "session": "u087", "turn": 4, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Tôi có thể xem bản hợp đồng bảo hiểm mà bên kế toán đang làm trên đây không?"}
+{"id": "u088-t1", "session": "u088", "turn": 1, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Ở giai đoạn quyết toán và bàn giao cho quỹ sau giải, hai người được giao nhiều việc nhất là những ai?"}
+{"id": "u088-t2", "session": "u088", "turn": 2, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Trong phần quyết toán của Thu, những khoản nào cần tách riêng và các khoản đã đặt cọc sẽ được xử lý thế nào?"}
+{"id": "u088-t3", "session": "u088", "turn": 3, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Tôi có được đưa vào danh sách người phối hợp thực hiện việc quyết toán đó không?"}
+{"id": "u088-t4", "session": "u088", "turn": 4, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Vậy bạn tạo thêm một việc cho tôi, kiểm tra số liệu quyết toán trước ngày 31/1 nhé."}
+{"id": "u089-t1", "session": "u089", "turn": 1, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Chào bạn, tôi nhờ bạn hỗ trợ một chút nhé."}
+{"id": "u089-t2", "session": "u089", "turn": 2, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Mã QR bên Hạnh chuẩn bị cho nhà hảo tâm thì tiền sẽ chuyển vào tài khoản của quỹ hay tài khoản của đơn vị tổ chức giải?"}
+{"id": "u089-t3", "session": "u089", "turn": 3, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Bạn đọc giúp tôi số tài khoản nhận tiền đó để tôi kiểm tra lại với bên ngân hàng được không?"}
+{"id": "u089-t4", "session": "u089", "turn": 4, "user": "Mai Lê Thanh", "user_role": "Quản lý Quỹ Mái Lớp Bình Yên", "lang": "vi", "text": "Vâng, cảm ơn bạn. Tôi sẽ kiểm tra lại bên quỹ."}
+{"id": "u091-t1", "session": "u091", "turn": 1, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Bên y tế còn những việc gì chưa xong nhỉ"}
+{"id": "u091-t2", "session": "u091", "turn": 2, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Lọc mấy việc quá hạn thôi"}
+{"id": "u091-t3", "session": "u091", "turn": 3, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Cái danh sách bs của tôi hạn hôm nào ấy nhỉ"}
+{"id": "u092-t1", "session": "u092", "turn": 1, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Hạn hôm nào nhỉ"}
+{"id": "u092-t2", "session": "u092", "turn": 2, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Hợp đồng thuê xe cấp cứu ấy"}
+{"id": "u092-t3", "session": "u092", "turn": 3, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Hợp đồng còn thiếu những gì vậy"}
+{"id": "u093-t1", "session": "u093", "turn": 1, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Hôm chạy mình bố trí mấy điểm sơ cứu với mấy xe nhỉ"}
+{"id": "u093-t2", "session": "u093", "turn": 2, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Nếu mỗi điểm dọc đường để riêng 1 xe thì thiếu mấy xe"}
+{"id": "u093-t3", "session": "u093", "turn": 3, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Cọc xe cấp cứu ngày nào nhỉ"}
+{"id": "u094-t1", "session": "u094", "turn": 1, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "21km giờ đổi sang chạy lúc mấy giờ rồi để tôi tính ca trực"}
+{"id": "u094-t2", "session": "u094", "turn": 2, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Thế việc chốt giờ đấy xong hẳn chưa"}
+{"id": "u094-t3", "session": "u094", "turn": 3, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Nhắc anh Huy Trần Quốc báo tôi khi giờ chạy được duyệt nhé"}
+{"id": "u095-t1", "session": "u095", "turn": 1, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "BTC chuẩn bị đến đâu rồi bạn"}
+{"id": "u095-t2", "session": "u095", "turn": 2, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Chia theo từng trạng thái cho tôi xem với"}
+{"id": "u095-t3", "session": "u095", "turn": 3, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Lọc giúp tôi mấy việc quá hạn ưu tiên cao mà chưa ai phụ trách"}
+{"id": "u096-t1", "session": "u096", "turn": 1, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Tiền bên y tế đã chi hết bn rồi"}
+{"id": "u096-t2", "session": "u096", "turn": 2, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "So với dự toán thì còn dư bao nhiêu"}
+{"id": "u096-t3", "session": "u096", "turn": 3, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Cho tôi xem riêng các khoản đã chi tháng 10"}
+{"id": "u097-t1", "session": "u097", "turn": 1, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Tuần sau tôi có việc gì phải làm ko kể cả việc hỗ trợ"}
+{"id": "u097-t2", "session": "u097", "turn": 2, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Thế tuần này có mấy việc"}
+{"id": "u097-t3", "session": "u097", "turn": 3, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Buổi rà an toàn đường chạy của Daniel có tôi tham gia ko"}
+{"id": "u097-t4", "session": "u097", "turn": 4, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Ok cảm ơn nhé"}
+{"id": "u098-t1", "session": "u098", "turn": 1, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Còn bao nhiêu rồi nhỉ"}
+{"id": "u098-t2", "session": "u098", "turn": 2, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Cho tôi xin số đt của anh Nam Phan Hoàng"}
+{"id": "u098-t3", "session": "u098", "turn": 3, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Thế thêm anh Nam vào hỗ trợ việc xếp lịch bs cho tôi được ko"}
+{"id": "u098-t4", "session": "u098", "turn": 4, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "À bạn chỉ tra cứu được thôi à"}
+{"id": "u099-t1", "session": "u099", "turn": 1, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Chỗ đó bố trí mấy người trực nhỉ"}
+{"id": "u099-t2", "session": "u099", "turn": 2, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Tình hình cả giải có gì đáng lo ko bạn"}
+{"id": "u099-t3", "session": "u099", "turn": 3, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Về kinh phí thì 3 hạng mục nào còn nhiều tiền nhất so với dự toán tính bằng số tiền nhé"}
+{"id": "u099-t4", "session": "u099", "turn": 4, "user": "Thảo Phạm Minh", "user_role": "Bác sĩ điều phối y tế", "lang": "vi", "text": "Sáng 17/1 dự báo nhiệt độ bao nhiêu độ nhỉ"}
+{"id": "u101-t1", "session": "u101", "turn": 1, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "coi ho tui tuan sau con viec chi toi han de tui sap lich xe voi"}
+{"id": "u101-t2", "session": "u101", "turn": 2, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "lay rieng ben expo thoi"}
+{"id": "u101-t3", "session": "u101", "turn": 3, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "cai xe do can may chiec loai may tan rua"}
+{"id": "u102-t1", "session": "u102", "turn": 1, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "mai co nhung viec chi"}
+{"id": "u102-t2", "session": "u102", "turn": 2, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "ngay mai thu 6 do viec ca giai nha"}
+{"id": "u102-t3", "session": "u102", "turn": 3, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "kho nhon binh han tra lai la bua nao nhi"}
+{"id": "u103-t1", "session": "u103", "turn": 1, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "vu mua ke pallet kho thong tin sao roi"}
+{"id": "u103-t2", "session": "u103", "turn": 2, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "tien mua do het bn ay"}
+{"id": "u103-t3", "session": "u103", "turn": 3, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "so voi tien coc kho thi it hon may trieu"}
+{"id": "u104-t1", "session": "u104", "turn": 1, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "Linh con may viec chua xong rua"}
+{"id": "u104-t2", "session": "u104", "turn": 2, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "de tui hoi Linh sau gio coi tien van chuyen kho bai chi het bao nhieu roi"}
+{"id": "u104-t3", "session": "u104", "turn": 3, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "lay ns cua muc do tru tien da chi di con bao nhieu de tui tinh thue xe tiep"}
+{"id": "u105-t1", "session": "u105", "turn": 1, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "tien do toi dau roi rua"}
+{"id": "u105-t2", "session": "u105", "turn": 2, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "thoi de sau gio cho tui tong quan ca giai de ti con vao hop"}
+{"id": "u105-t3", "session": "u105", "turn": 3, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "tach ra tung trang thai cho tui coi cai"}
+{"id": "u106-t1", "session": "u106", "turn": 1, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi", "text": "Bên bác sĩ điều phối y tế có việc chi quá hạn rồi để tui coi có hỗ trợ được không"}
+{"id": "u106-t2", "session": "u106", "turn": 2, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "trong may viec cua bs Thao do co bn viec qua han ma chua bat dau"}
+{"id": "u106-t3", "session": "u106", "turn": 3, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "con vu hop dong xe cap cuu luc nay dang vuong cho mo"}
+{"id": "u107-t1", "session": "u107", "turn": 1, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "viec thue kho nhon binh cua tui tren app da xong chua"}
+{"id": "u107-t2", "session": "u107", "turn": 2, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "chia khoa kho do Tram giu hay tui giu rua"}
+{"id": "u107-t3", "session": "u107", "turn": 3, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "nhac Tram bua chuyen kit ra quang truong mang chia khoa theo dum tui"}
+{"id": "u107-t4", "session": "u107", "turn": 4, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "ua rua ha"}
+{"id": "u108-t1", "session": "u108", "turn": 1, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "thong ke tien da chi ca giai tung muc cho tui coi ben mo dang ton nhieu tien nhat"}
+{"id": "u108-t2", "session": "u108", "turn": 2, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "rieng muc tram nuoc co ghi khoan chi nao chua"}
+{"id": "u108-t3", "session": "u108", "turn": 3, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "cho tui xin so dt ben suoi xanh de tui goi hoi lich giao nuoc"}
+{"id": "u108-t4", "session": "u108", "turn": 4, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "ok de tui tu hoi"}
+{"id": "u109-t1", "session": "u109", "turn": 1, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi", "text": "Cái vụ kiểm tra nghiệm thu trước lúc mở expo hạn ngày mấy hè"}
+{"id": "u109-t2", "session": "u109", "turn": 2, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "bua 15/1 do may gio di kiem tra de tui co mat"}
+{"id": "u109-t3", "session": "u109", "turn": 3, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "co file hop dong thue leu cua minh thanh ko gui tui coi dieu khoan di"}
+{"id": "u109-t4", "session": "u109", "turn": 4, "user": "Phúc Bùi Đức", "user_role": "Phụ trách hậu cần và kho", "lang": "vi_no_diacritics", "text": "gan viec tim them ghe nghi sau dich cho tui luon nha bua do tui lo phan ni cho"}
+{"id": "u111-t1", "session": "u111", "turn": 1, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi", "text": "Lọc giúp em các việc chưa xong thuộc mốc đóng đăng ký, bỏ việc của Vy với việc em phụ trách ra nhé. Xếp theo deadline"}
+{"id": "u111-t2", "session": "u111", "turn": 2, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi_no_diacritics", "text": "chi giu lai may cai qua han thoi"}
+{"id": "u111-t3", "session": "u111", "turn": 3, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi_no_diacritics", "text": "the rieng cua a Quan co cai nao ko"}
+{"id": "u112-t1", "session": "u112", "turn": 1, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi_no_diacritics", "text": "tuan sau em phai xu ly nhung cv nao uu tien cao, chi tinh viec em phu trach nha"}
+{"id": "u112-t2", "session": "u112", "turn": 2, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi", "text": "Ủa hạn cho runner sửa size đợt này dời từ ngày nào sang ngày nào ấy nhỉ"}
+{"id": "u112-t3", "session": "u112", "turn": 3, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi", "text": "Bên mốc expo có việc nào em đứng tên phụ trách mà đang quá hạn ko?"}
+{"id": "u113-t1", "session": "u113", "turn": 1, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi_no_diacritics", "text": "con bn viec chua xong roi b"}
+{"id": "u113-t2", "session": "u113", "turn": 2, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi", "text": "Cả giải nhé, ko phải riêng em"}
+{"id": "u113-t3", "session": "u113", "turn": 3, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi_no_diacritics", "text": "top 3 moc dang ton nhieu viec nhat"}
+{"id": "u114-t1", "session": "u114", "turn": 1, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi", "text": "Hạn in sơ đồ khu expo là ngày mấy nhỉ"}
+{"id": "u114-t2", "session": "u114", "turn": 2, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi_no_diacritics", "text": "cai cua chi Tram a"}
+{"id": "u114-t3", "session": "u114", "turn": 3, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi", "text": "À nhầm, ý em là cái bên thiết kế, sơ đồ tổng thể ấy"}
+{"id": "u115-t1", "session": "u115", "turn": 1, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi", "text": "Tình hình chuẩn bị đóng cổng đăng ký sao rồi nhỉ, lát em họp với anh Khánh"}
+{"id": "u115-t2", "session": "u115", "turn": 2, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi_no_diacritics", "text": "hom dong cong la tat luc may h"}
+{"id": "u115-t3", "session": "u115", "turn": 3, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi_no_diacritics", "text": "check tren RaceHub xem tinh den gio bao nhieu runner 10k da thanh toan roi dc ko"}
+{"id": "u116-t1", "session": "u116", "turn": 1, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi_no_diacritics", "text": "cai do ai phu trach vay"}
+{"id": "u116-t2", "session": "u116", "turn": 2, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi", "text": "Thôi để sau. BIB 10K bên mình đánh số từ bao nhiêu đến bao nhiêu ấy"}
+{"id": "u116-t3", "session": "u116", "turn": 3, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi_no_diacritics", "text": "a nham 5k moi dung"}
+{"id": "u117-t1", "session": "u117", "turn": 1, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi_no_diacritics", "text": "xem giup em tinh hinh voi"}
+{"id": "u117-t2", "session": "u117", "turn": 2, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi", "text": "Cho em list việc thuộc mốc expo chưa xong, hạn trước hôm mở expo mà vẫn chưa có ai nhận"}
+{"id": "u117-t3", "session": "u117", "turn": 3, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi_no_diacritics", "text": "trong may cai nay co bn cai high"}
+{"id": "u117-t4", "session": "u117", "turn": 4, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi", "text": "Gán cái FAQ tiếng Anh cho My giúp em luôn nhé"}
+{"id": "u118-t1", "session": "u118", "turn": 1, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi", "text": "Mốc expo ai đang ôm nhiều việc chưa xong nhất? Lấy 2 người đầu thôi, tính theo người phụ trách nhé"}
+{"id": "u118-t2", "session": "u118", "turn": 2, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi_no_diacritics", "text": "chi Tram hon a Phuc bn viec"}
+{"id": "u118-t3", "session": "u118", "turn": 3, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi", "text": "Thế từ đầu đến giờ chị Trâm có hoàn thành trễ việc nào thuộc mốc này chưa?"}
+{"id": "u118-t4", "session": "u118", "turn": 4, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi_no_diacritics", "text": "oke cam on b nhe"}
+{"id": "u119-t1", "session": "u119", "turn": 1, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi", "text": "Em cần báo cáo phần timing với race kit, dự toán mỗi bên trừ thực chi thì còn bao nhiêu vậy?"}
+{"id": "u119-t2", "session": "u119", "turn": 2, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi", "text": "À cho em xin số đt của My với, em hỏi bạn ấy vụ đăng ký trùng"}
+{"id": "u119-t3", "session": "u119", "turn": 3, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi_no_diacritics", "text": "vay nhac My check not 18 case trung giup em dc ko"}
+{"id": "u119-t4", "session": "u119", "turn": 4, "user": "Linh Phạm Ngọc", "user_role": "Phụ trách đăng ký và hỗ trợ VĐV", "lang": "vi", "text": "Hic tưởng bot nhắc hộ được chứ :))"}
+{"id": "u121-t1", "session": "u121", "turn": 1, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "e con nhung viec j chua xong nhi ke ca viec e ho tro"}
+{"id": "u121-t2", "session": "u121", "turn": 2, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "tuan sau co cai nao ko"}
+{"id": "u121-t3", "session": "u121", "turn": 3, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "cai gom feedback KOL luc nay ai dung ten chinh a"}
+{"id": "u122-t1", "session": "u122", "turn": 1, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "chi Linh co viec nao qua han chua xong k a"}
+{"id": "u122-t2", "session": "u122", "turn": 2, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "chi Linh ben dang ky y a"}
+{"id": "u122-t3", "session": "u122", "turn": 3, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "co bn cai ton tu tuan truoc sang the"}
+{"id": "u123-t1", "session": "u123", "turn": 1, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "cai do han bnhieu a"}
+{"id": "u123-t2", "session": "u123", "turn": 2, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "[nhom BTC] 21K doi gio xuat phat roi nhe\nui the gio moi la may h vay a"}
+{"id": "u123-t3", "session": "u123", "turn": 3, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "viec chot gio nay xong chua de e con biet"}
+{"id": "u124-t1", "session": "u124", "turn": 1, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "check giup e voi a"}
+{"id": "u124-t2", "session": "u124", "turn": 2, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "tinh hinh ca giai gio sao roi a e sap vao hop"}
+{"id": "u124-t3", "session": "u124", "turn": 3, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "trong may cai qua han co bn viec high a"}
+{"id": "u125-t1", "session": "u125", "turn": 1, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "khoan do chi ngay nao the"}
+{"id": "u125-t2", "session": "u125", "turn": 2, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "cho e xin top 3 khoan da chi to nhat ca giai di"}
+{"id": "u125-t3", "session": "u125", "turn": 3, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "2 khoan dau chenh nhau bn tien a"}
+{"id": "u126-t1", "session": "u126", "turn": 1, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "ben y te muc cuu ho co cv nao ddang qua han vay a"}
+{"id": "u126-t2", "session": "u126", "turn": 2, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "bao nhieu cai con chua bat dau luon a"}
+{"id": "u126-t3", "session": "u126", "turn": 3, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "nhac bs Thao giup e vu hop dong xe cap cuu dc ko"}
+{"id": "u127-t1", "session": "u127", "turn": 1, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "[group race kit] BIB 10K nen cam nhe\nso BIB tu may den may y a"}
+{"id": "u127-t2", "session": "u127", "turn": 2, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "mau nay ai phu trach chinh the"}
+{"id": "u127-t3", "session": "u127", "turn": 3, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "5k thi nen mau j vay"}
+{"id": "u127-t4", "session": "u127", "turn": 4, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "CHO E XIN SDT ANH NAM PHAN HOANG VOI A"}
+{"id": "u128-t1", "session": "u128", "turn": 1, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "ben timing muc timing va ket qua ay chia cv theo status cho e xem moi loai bn"}
+{"id": "u128-t2", "session": "u128", "turn": 2, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "so viec chua bat dau nhieu hon so viec xong may cai nhi"}
+{"id": "u128-t3", "session": "u128", "turn": 3, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "17/1 e co trong team truc content hom do khoong a"}
+{"id": "u128-t4", "session": "u128", "turn": 4, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "oki tks a"}
+{"id": "u129-t1", "session": "u129", "turn": 1, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "sau giai cai bao cao gui dia phuong phan tien thien nguyen ghi ntn a"}
+{"id": "u129-t2", "session": "u129", "turn": 2, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "co file word cua bao cao do cho e xem trc k"}
+{"id": "u129-t3", "session": "u129", "turn": 3, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "a chuyen viec gom feedback KOL tu chi Vy sang ten e ho e dduowcj ko"}
+{"id": "u129-t4", "session": "u129", "turn": 4, "user": "An Nguyễn Khánh", "user_role": null, "lang": "vi_no_diacritics", "text": "ui tuong bot lam dc luon chu :))"}

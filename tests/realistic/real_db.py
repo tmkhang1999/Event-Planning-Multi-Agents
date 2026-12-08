@@ -3,7 +3,8 @@
 make_real_db(path) -> (db, people) where people maps "First Last" -> user id. Run from the repo root.
 REAL_DATA picks the dataset: unset or "dev" = data/dataset.json (wedding, dev set),
 "heldout" = heldout/data/dataset2.json (company year-end party, held-out set), "dev2" =
-dev2/data/dataset3.json (two-day tech conference, second dev set), or a path to a JSON file.
+dev2/data/dataset3.json (two-day tech conference, second dev set), "unseen" = unseen/data/dataset4.json
+(charity road race; measured only, its failures are not read for tuning), or a path to a JSON file.
 """
 import os
 import json
@@ -18,7 +19,8 @@ from fake_planz import SCHEMA, MySQLOnSQLite, _register  # noqa: E402
 from sqlalchemy import create_engine, event  # noqa: E402
 
 DATASETS = {"dev": HERE / "data" / "dataset.json", "heldout": HERE / "heldout" / "data" / "dataset2.json",
-            "dev2": HERE / "dev2" / "data" / "dataset3.json"}
+            "dev2": HERE / "dev2" / "data" / "dataset3.json",
+            "unseen": HERE / "unseen" / "data" / "dataset4.json"}
 
 
 def data_path():
