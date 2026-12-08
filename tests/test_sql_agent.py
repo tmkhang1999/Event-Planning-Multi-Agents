@@ -4,6 +4,7 @@ Written before the code (test-first). The database is a small SQLite file behind
 so no MySQL server or OpenAI key is needed.
 """
 import html
+import logging
 import re
 import sqlite3
 
@@ -451,6 +452,58 @@ def test_real_example_selector_gets_a_text_project_id(monkeypatch, tmp_path, db)
     assert out["answer"] == "<p>ok</p>" and out["rows"]
     prompt = next(p for kind, p in llm.calls if kind == "QueryResponse")
     assert "SQL query:" in prompt  # examples were selected and shown
+
+
+def test_markup_from_stored_text_is_removed_before_the_answer_leaves(monkeypatch, tmp_path, planz, caplog):
+    """A model that repeats a stored title with markup in it: the answer is cleaned at the one exit, and said so."""
+    evil = '<p>Late: <img src=x onerror=alert(1)>Book venue <a href="javascript:alert(1)">open</a></p><script>x()</script>'
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "QueryResponse": [_query(GOOD)]}, text=lambda prompt: evil)
+    bot = _bot(monkeypatch, tmp_path, planz, llm)
+    with caplog.at_level(logging.WARNING):
+        out = bot.answer_with_details("c1", "Show all tasks", 7, 1, "")
+    assert out["answer"] == "<p>Late: Book venue <a>open</a></p>"
+    assert out["markup_removed"] == {"<img>": 1, "link": 1, "<script>": 1}
+    assert "markup removed" in caplog.text and "c1" in caplog.text
+    assert bot.execute_workflow("c2", "Show all tasks", 7, 1, "") == "<p>Late: Book venue <a>open</a></p>"
+
+
+def test_a_database_error_reaches_the_model_without_our_statement_or_the_database_name(monkeypatch, tmp_path,
+                                                                                         planz, caplog):
+    """The model gets the driver's message to fix its query; the statement that ran and the schema name stay here."""
+    from sqlalchemy.exc import ProgrammingError
+    event_sql = import_graph_module("modules.services.graphs.event_database.event_sql")
+
+    class Driver(Exception):
+        pass
+    raised = ProgrammingError("SELECT secret_view FROM (SELECT * FROM planz_tasks WHERE project_id = 7) AS t", {},
+                              Driver(1146, "Table 'planz_prod.planz_nope' doesn't exist"))
+
+    class Db:
+        class _engine:
+            class url:
+                database = "planz_prod"
+    said = event_sql.db_error_for_model(raised, Db)
+    assert said == """(1146, "Table 'planz_nope' doesn't exist")"""
+    assert event_sql.db_error_for_model(ValueError("x " * 400)) == ("x " * 400).strip()[:300]
+
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "QueryResponse": [_query(GOOD)]})
+    bot = _bot(monkeypatch, tmp_path, planz, llm)
+    real, calls = planz._execute, []
+
+    def fail_once(sql, *a, **k):
+        own_query = str(sql).startswith("SELECT `title` FROM")
+        if own_query:
+            calls.append(sql)
+            if len(calls) == 1:
+                raise raised
+        return real(sql, *a, **k)
+    monkeypatch.setattr(planz, "_execute", fail_once)
+    with caplog.at_level(logging.ERROR):
+        out = bot.answer_with_details("c1", "Show all tasks", 7, 1, "")
+    assert out["rows"] and len(calls) >= 2
+    retry = [p for kind, p in llm.calls if kind == "QueryResponse"][-1]
+    assert "planz_nope" in retry and "secret_view" not in retry and "[SQL:" not in retry
+    assert "secret_view" in caplog.text  # the full error is still in the log for us
 
 
 # ---------- tools first ----------
@@ -971,7 +1024,7 @@ def test_not_stored_and_read_only_replies_are_written_by_code(monkeypatch, tmp_p
 def test_small_talk_reply_is_still_the_models_text(monkeypatch, tmp_path, planz):
     llm = FakeLLM({"ChatAction": [_action(action="reply", question="thanks", reply="You're welcome!")]})
     out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "thanks a lot", 7, 5, "")
-    assert "You&#x27;re welcome!" in out["answer"] and "reply_kind" not in out["trace"]
+    assert out["answer"] == "<p>You're welcome!</p>" and "reply_kind" not in out["trace"]
 
 
 def test_overview_is_computed_by_code_and_written_from_its_points(monkeypatch, tmp_path, planz):

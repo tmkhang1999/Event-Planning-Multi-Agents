@@ -20,7 +20,7 @@ from langgraph.graph.state import CompiledStateGraph
 from modules.services import common
 from modules.services.common import create_few_shot_prompt_template
 from modules.services.trace_store import model_name, traced
-from . import capabilities, chat_action, chat_tools, checks, grounding, overview, query_builder, semantic
+from . import capabilities, chat_action, chat_tools, checks, grounding, html_safe, overview, query_builder, semantic
 from .examples import sql_examples
 from .memory import ConversationMemory
 from .models import ClassificationOutput, QueryResponse, Query, QuestionType, SQLState, SchemaRelevance
@@ -77,6 +77,18 @@ def sql_only(text: str) -> str:
         return text
     found = re.search(r"\b(SELECT|WITH)\b\s.+", text, re.S | re.I)
     return found.group(0).strip() if found and re.search(r"\bFROM\b", found.group(0), re.I) else text
+
+
+def db_error_for_model(error: Exception, database=None) -> str:
+    """What the model needs to fix its query: the driver's message, nothing else.
+    SQLAlchemy's text also holds the statement that ran (ours, with the views that limit it to the project)
+    and a help link, and MySQL names the database in front of a table; the full text is in the log."""
+    text = str(getattr(error, "orig", None) or error)
+    text = re.split(r"\n\[SQL: |\n\(Background on this error", text)[0]
+    name = getattr(getattr(getattr(database, "_engine", None), "url", None), "database", None)
+    if name and isinstance(name, str):
+        text = re.sub(rf"`?{re.escape(name)}`?\.", "", text)
+    return " ".join(text.split())[:300]
 
 
 class EventChatbot:
@@ -421,8 +433,9 @@ class EventChatbot:
                             f"{h['table']}.{h['column']} = '{h['value']}' matches nothing in this project, "
                             f"closest: {', '.join(repr(c) for c in h['closest'])}" for h in hints) + \
                             ". If one of these is what the user meant, use it; keep everything else."
-                except Exception as e:  # the database's own error goes back to the model
-                    error = f"database error: {e}"
+                except Exception as e:  # the database's own error goes back to the model, cut down
+                    self.logger.error(f"Database error on the checked query: {type(e).__name__}: {e}")
+                    error = f"database error: {db_error_for_model(e, self.database)}"
                     span.check("runs", False, error[:500])
             else:
                 error = "; ".join(f"{p['check']}: {p['detail']}" for p in guard["problems"])
@@ -590,7 +603,18 @@ class EventChatbot:
 
     def answer_with_details(self, conversation_id: str, question: str, project_id, user_id: int,
                             workspace_link: str) -> dict:
-        """The answer plus the final SQL, its rows and the question type (used by the gold-set eval)."""
+        """The answer plus the final SQL, its rows and the question type (used by the gold-set eval).
+        Every chat answer leaves through here, whichever path wrote it, so this is where its HTML is cut
+        down to what may reach a browser (html_safe): stored text and the model are not trusted with markup."""
+        out = self._answer_details(conversation_id, question, project_id, user_id, workspace_link)
+        cleaned, removed = html_safe.clean(out.get("answer"))
+        if not removed:
+            return {**out, "answer": cleaned}
+        self.logger.warning(f"Chat {conversation_id}: markup removed from the answer before it is sent: {removed}")
+        return {**out, "answer": cleaned, "markup_removed": removed}
+
+    def _answer_details(self, conversation_id: str, question: str, project_id, user_id: int,
+                        workspace_link: str) -> dict:
         out = {"answer": "", "query": None, "rows": [], "question_type": None, "tool": None}
         try:
             project = parse_project_id(project_id)
