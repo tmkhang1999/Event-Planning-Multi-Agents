@@ -394,6 +394,16 @@ def _fallback_chat(temperature: float, **kwargs):
                        extra_body={"reasoning_effort": "none"}, **_with_usage(kwargs))
 
 
+def _effort_args(effort: str) -> dict:
+    """How reasoning_effort is handed to the chat class. langchain-openai 1.x has a field for it and drops the
+    temperature of a gpt-5 model unless it sees "none" there; older releases have no field, so the value goes
+    into the request body. The request sent is the same either way."""
+    from langchain_openai import ChatOpenAI
+    if "reasoning_effort" in getattr(ChatOpenAI, "model_fields", {}):
+        return {"reasoning_effort": effort}
+    return {"extra_body": {"reasoning_effort": effort}}
+
+
 def chat_model(model_name: str, temperature: float = 0, role: str = "main", **kwargs):
     base_url = _base_url("PLANZ_LLM_BASE_URL")
     model = _role_model(role) or model_name
@@ -405,7 +415,7 @@ def chat_model(model_name: str, temperature: float = 0, role: str = "main", **kw
         extra["fallback"] = fallback
     temperature, effort = _model_params(model, temperature)
     if effort:
-        extra["extra_body"] = {"reasoning_effort": effort}
+        extra.update(_effort_args(effort))
     return _chat_cls()(model=model, temperature=temperature, structured_method=_structured_method(base_url),
                        **extra, **_key(base_url), **_with_usage(kwargs))
 

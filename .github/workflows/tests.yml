@@ -1,8 +1,7 @@
 # Deterministic tests on every push and pull request. No API key: live cases (-m live) skip themselves.
 # Installs requirements-lock.txt, the exact versions the tests pass with; the loose requirements.txt made pip
 # backtrack through langchain releases for over ten minutes and could pick different versions each run.
-# --no-deps: the lock already lists every package, and the dev venv pairs langchain-community 0.0.38 with
-# langchain-core 0.3.0, which pip's resolver refuses although the tests pass with it.
+# --no-deps: the lock already lists every package (pip check passes on it), so nothing is resolved at install.
 name: tests
 
 on:

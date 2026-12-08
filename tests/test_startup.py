@@ -156,10 +156,11 @@ def test_the_index_is_built_from_the_configured_embedding_server_on_first_use(mo
         selector = common.create_example_selector(EXAMPLES, llm.embeddings, FAISS, 2, ["input"])
         assert server.requests == []
         assert len(selector.select_examples({"input": "dam cuoi"})) == 2
-        # A local server gets one request per example, then one for the question.
-        assert [path for path, _ in server.requests] == ["/v1/embeddings"] * (len(EXAMPLES) + 1)
+        # The examples first (one batch with langchain-openai 1.x, one request each before), then the question.
+        paths = [path for path, _ in server.requests]
+        assert set(paths) == {"/v1/embeddings"} and 2 <= len(paths) <= len(EXAMPLES) + 1
         selector.select_examples({"input": "tat nien"})
-        assert len(server.requests) == len(EXAMPLES) + 2  # the examples are not embedded again
+        assert len(server.requests) == len(paths) + 1  # the examples are not embedded again
     finally:
         server.close()
 
