@@ -12,8 +12,11 @@ left out, and the rest of the overview stands.
 """
 import datetime as dt
 import logging
+import re
 
-from .query_builder import CURRENCY, LATE, MISSING_SQL, STATUS_NAME, STATUS_SQL, today_of
+from utils.vn_parsing import normalize_text
+
+from .query_builder import CURRENCY, LATE, MISSING_SQL, SELF_VALUES, STATUS_NAME, STATUS_SQL, today_of
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +28,8 @@ MILESTONE_WATCH_DAYS = 14  # a next milestone this close with open tasks is an a
 EXPENSE_DAYS = 30      # "recent" expenses
 EXPENSES_SHOWN = 5
 BUDGET_WATCH_SHARE = 0.9   # this share of the total budget spent is an attention point
+RANKED_SHOWN = 3       # people named in a ranking; more only when they tie with the last one shown
+RANKED_MAX = 6
 
 _TASKS = "t.project_id = :project_id AND t.deleted = 0"
 _OPEN = STATUS_SQL["open"]
@@ -209,13 +214,15 @@ def event_overview(db, project_id: int) -> dict:
     return out
 
 
-def scoped_overview(rows: list, today: dt.date, scope: dict) -> dict:
+def scoped_overview(rows: list, today: dt.date, scope: dict, extra: dict | None = None) -> dict:
     """The same figures for a PART of the event: the open tasks of one person, a milestone, a category or a
     period, as the query builder listed them (rows with title, deadline, assignee, ...).
 
     Keys as in event_overview where they apply (today, tasks, overdue, due_soon, no_assignee, no_deadline,
     people), plus scope (what the part is, as the builder matched it) and open_tasks (every row, soonest
-    first). attention_points() reads it unchanged. Nothing about budget or milestones: the part has none."""
+    first). attention_points() reads it unchanged. extra (part_figures) adds what open tasks cannot show:
+    progress (done of all the part's tasks), part_budget (a category part) and part_milestone (a milestone
+    part)."""
     until = today + dt.timedelta(days=SOON_DAYS)
     tasks = []
     for r in rows or []:
@@ -241,12 +248,56 @@ def scoped_overview(rows: list, today: dt.date, scope: dict) -> dict:
         return {"count": len(found), "rows": found[:shown]}
 
     return {"today": today.isoformat(), "scope": scope, "tasks": {"open": len(tasks), "overdue": len(late)},
+            **(extra or {}),
             "overdue": part(late), "due_soon": {"days": SOON_DAYS, "until": until.isoformat(), **part(soon)},
             "no_assignee": part([r for r in tasks if not r.get("assignee")]),
             "no_deadline": part([r for r in tasks if r["deadline"] is None]),
             "people": sorted(({"person": k, "tasks": v["open"], **v} for k, v in people.items() if k != "Unassigned"),
                              key=lambda r: (-r["overdue"], -r["open"], r["person"])),
             "open_tasks": tasks[:30]}
+
+
+def part_figures(db, project_id: int, today: dt.date, scope: dict, status_counts: list | None) -> dict:
+    """What a part's open tasks cannot show, for scoped_overview(extra=...): progress from the builder's count
+    of the part's tasks by status (rows with tasks and done), the budget of a category part and the due date
+    of a milestone part. Anything that fails is logged and left out; the overview still stands without it."""
+    out = {}
+    try:
+        total = sum(int(_num(r.get("tasks")) or 0) for r in status_counts or [])
+        done = sum(int(_num(r.get("done")) or 0) for r in status_counts or [])
+        if total:
+            out["progress"] = {"total": total, "done": done, "open": total - done,
+                               "percent_done": round(100 * done / total, 1)}
+    except (TypeError, ValueError, AttributeError) as e:
+        logger.warning("Part progress left out, unreadable status counts %r: %s", status_counts, e)
+    p = {"project_id": project_id}
+    category, milestone = scope.get("category"), scope.get("milestone")
+    if isinstance(category, str) and category.strip():
+        try:
+            rows = _rows(db, "SELECT b.title, b.budget, COALESCE((SELECT SUM(e.amount) FROM planz_expenses e"
+                             " WHERE e.budget_id = b.id AND e.project_id = :project_id), 0) AS spent,"
+                             f" {CURRENCY} AS currency FROM planz_budgets b"
+                             " WHERE b.project_id = :project_id AND b.title = :title", **p, title=category)
+            if rows:
+                budget, spent = _num(rows[0]["budget"]) or 0, _num(rows[0]["spent"]) or 0
+                out["part_budget"] = {"category": rows[0]["title"], "budget": budget, "spent": spent,
+                                      "remaining": _num(float(budget) - float(spent)),
+                                      "percent_spent": round(100 * spent / budget, 1) if budget else None,
+                                      "currency": rows[0]["currency"]}
+        except Exception as e:
+            logger.warning("Budget of category %r left out of the part overview: %s: %s", category,
+                           type(e).__name__, e)
+    if isinstance(milestone, str) and milestone.strip():
+        try:
+            rows = _rows(db, "SELECT title, due_date FROM planz_milestones WHERE project_id = :project_id"
+                             " AND deleted = 0 AND title = :title", **p, title=milestone)
+            if rows:
+                due = _day(rows[0]["due_date"])
+                out["part_milestone"] = {"title": rows[0]["title"], "due_date": due,
+                                         "days_left": _days_between(due, today)}
+        except Exception as e:
+            logger.warning("Milestone %r left out of the part overview: %s: %s", milestone, type(e).__name__, e)
+    return out
 
 
 # ---------- facts that need attention ----------
@@ -268,9 +319,10 @@ def _ago(days_left: int | None) -> str:
     return f" ({_count(-days_left, 'day')} ago)" if days_left < 0 else f" (in {_count(days_left, 'day')})"
 
 
-def attention_points(overview: dict) -> list:
+def attention_points(overview: dict, focus: str | None = None) -> list:
     """The facts in an overview that need attention, most urgent first: what is already late or overspent,
-    then what is coming, then gaps in the data.
+    then what is coming, then gaps in the data. focus ("chase" / "workload", see advice_focus) puts a
+    ranking of people first, the one the question asks for.
 
     Each point is {kind, fact, numbers, rows}: fact is one plain-English sentence with its numbers, numbers
     the same values by name, rows the rows behind it. Only what the overview shows: no opinion, no cause,
@@ -353,4 +405,210 @@ def attention_points(overview: dict) -> list:
             f"{budget['percent_spent']}% of the total budget is spent: {_money(budget['total_spent'], currency)} of"
             f" {_money(budget['total_budget'], currency)}, {_money(budget['remaining'], currency)} left.",
             {"percent_spent": budget["percent_spent"], "remaining": budget["remaining"]}, [])
+    ranked = ranking_point(overview, focus) if focus else None
+    if ranked is not None:
+        points.insert(0, ranked)
     return points
+
+
+def _top(rows: list, key) -> list:
+    """The first RANKED_SHOWN rows with a figure above 0, and any that tie with the last of them."""
+    rows = [r for r in rows if key(r) > 0]
+    if len(rows) <= RANKED_SHOWN:
+        return rows
+    cut = key(rows[RANKED_SHOWN - 1])
+    return [r for i, r in enumerate(rows) if i < RANKED_SHOWN or key(r) == cut][:RANKED_MAX]
+
+
+def ranking_point(overview: dict, focus: str | None) -> dict | None:
+    """People ranked for advice, by code: "chase" by open tasks overdue or due soon, "workload" by open tasks.
+    A model asked "who should I push first" from a table of people picked by feel; here the order is fixed."""
+    people = [r for r in overview.get("people") or [] if r.get("person") and r["person"] != "Unassigned"]
+    days = (overview.get("due_soon") or {}).get("days", SOON_DAYS)
+    if focus == "chase":
+        def key(r):
+            return int(r.get("overdue") or 0) + int(r.get("due_soon") or 0)
+        ranked = _top(sorted(people, key=lambda r: (-key(r), -int(r.get("overdue") or 0), r["person"])), key)
+        if not ranked:
+            fact = f"Nobody has an open task overdue or due in the next {days} days."
+        else:
+            fact = (f"People with the most open tasks overdue or due in the next {days} days: " + "; ".join(
+                f"{r['person']} {key(r)} ({r['overdue']} overdue, {r['due_soon']} due soon, {r['open']} open in all)"
+                for r in ranked) + ".")
+        return {"kind": "chase", "fact": fact, "numbers": {"people": len(ranked), "days": days}, "rows": ranked}
+    if focus == "workload":
+        def key(r):
+            return int(r.get("open") or 0)
+        busy = [r for r in people if key(r)]
+        ranked = _top(sorted(people, key=lambda r: (-key(r), -int(r.get("overdue") or 0), r["person"])), key)
+        if not ranked:
+            fact = "Nobody has an open task."
+        else:
+            fact = ("Most open tasks per person: " + "; ".join(
+                f"{r['person']} {key(r)} ({r['overdue']} overdue)" for r in ranked)
+                + f". {_count(len(busy), 'person has', 'people have')} open tasks,"
+                  f" {sum(key(r) for r in busy)} open tasks in all.")
+        return {"kind": "workload", "fact": fact, "numbers": {"people": len(ranked), "days": days}, "rows": ranked}
+    return None
+
+
+# ---------- what the question asks of an overview, and the lines code writes ----------
+
+# "Will it be ready / on track": the figures show where things stand, never whether the event will make it.
+_VERDICT = re.compile(r"\b(?:kip|dung tien do|cham tien do|tre tien do|on (?:khong|ko|k|hong|chua)|on track|off track"
+                      r"|in time|on time|on schedule|behind schedule|make it|be ready|ready in time|going ok)\b")
+# "Who should I chase first" and "is anyone carrying too much": a ranking of people, see ranking_point.
+_CHASE = re.compile(r"\b(?:giuc|hoi thuc|thuc giuc|doc thuc|don doc|nhac nho|nhac ai|theo sat|chase|nudge"
+                    r"|remind(?! me)|follow up)\b")
+_WORKLOAD = re.compile(r"\b(?:om nhieu|om qua|nhieu viec nhat|nhieu task nhat|nhieu viec qua(?! han)|qua nhieu viec"
+                       r"|qua tai|overloaded|workload|busiest|too much on|too many tasks|most tasks)\b")
+
+
+def asks_verdict(message: str) -> bool:
+    return bool(_VERDICT.search(normalize_text(message)))
+
+
+def advice_focus(message: str) -> str | None:
+    """"chase" when the message asks whom to push, "workload" when it asks who has too much; None otherwise."""
+    text = normalize_text(message)
+    if _CHASE.search(text):
+        return "chase"
+    if _WORKLOAD.search(text):
+        return "workload"
+    return None
+
+
+def verdict_note(lang) -> str:
+    """The fixed last line of an answer to "will it be ready": the data has no forecast in it."""
+    if lang == "vi":
+        return "S\u1ed1 li\u1ec7u ch\u1ec9 cho th\u1ea5y t\u00ecnh tr\u1ea1ng \u0111\u1ebfn h\u00f4m nay, kh\u00f4ng d\u1ef1 b\u00e1o \u0111\u01b0\u1ee3c s\u1ef1 ki\u1ec7n c\u00f3 k\u1ecbp hay kh\u00f4ng."
+    return "These figures show where things stand today; they cannot say whether the event will be ready in time."
+
+
+def ranking_line(point: dict | None, lang) -> str:
+    """The ranking of a "chase" or "workload" point as one plain sentence, written by code under the status
+    line: the model was told to lead with it and still ordered by its own reading. Empty for other points."""
+    if not point or point.get("kind") not in ("chase", "workload") or not point.get("rows"):
+        return ""
+    vi = lang == "vi"
+    rows = point["rows"]
+    if point["kind"] == "chase":
+        days = (point.get("numbers") or {}).get("days", SOON_DAYS)
+        head = (f"N\u00ean gi\u1ee5c tr\u01b0\u1edbc (vi\u1ec7c tr\u1ec5 h\u1ea1n ho\u1eb7c \u0111\u1ebfn h\u1ea1n trong {days} ng\u00e0y t\u1edbi)" if vi
+                else f"To chase first (open tasks overdue or due in the next {days} days)")
+        items = [f"{r['person']} {r['overdue'] + r['due_soon']} ({r['overdue']} tr\u1ec5 h\u1ea1n, {r['due_soon']} s\u1eafp \u0111\u1ebfn h\u1ea1n)"
+                 if vi else f"{r['person']} {r['overdue'] + r['due_soon']} ({r['overdue']} overdue, {r['due_soon']} due soon)"
+                 for r in rows]
+    else:
+        head = "Nhi\u1ec1u vi\u1ec7c ch\u01b0a xong nh\u1ea5t" if vi else "Most open tasks"
+        items = [f"{r['person']} {r['open']} ({r['overdue']} tr\u1ec5 h\u1ea1n)" if vi
+                 else f"{r['person']} {r['open']} ({r['overdue']} overdue)" for r in rows]
+    return f"{head}: {'; '.join(items)}."
+
+
+def _date_text(day) -> str:
+    day = str(day or "")[:10]
+    return f"{day[8:10]}/{day[5:7]}/{day[:4]}" if len(day) == 10 else day
+
+
+def _pct(value) -> str:
+    return f"{float(value):g}%"
+
+
+def scope_label(scope: dict, lang) -> str:
+    """A part of the event in a few words ("category Venue", "your tasks"), from builder matches or spec values."""
+    vi = lang == "vi"
+    parts = []
+    person = str(scope.get("person") or "").strip()
+    if person == "the user asking" or person.lower() in SELF_VALUES:
+        parts.append("vi\u1ec7c c\u1ee7a b\u1ea1n" if vi else "your tasks")
+    elif person:
+        parts.append(f"vi\u1ec7c c\u1ee7a {person}" if vi else f"{person}'s tasks")
+    for key, vi_word, en_word in (("role", "vai tr\u00f2", "role"), ("milestone", "m\u1ed1c", "milestone"),
+                                  ("category", "h\u1ea1ng m\u1ee5c", "category")):
+        value = str(scope.get(key) or "").strip()
+        if value:
+            parts.append(f"{vi_word if vi else en_word} {value}")
+    start, end = _date_text(scope.get("date_from")), _date_text(scope.get("date_to"))
+    if start or end:
+        if vi:
+            parts.append(f"h\u1ea1n t\u1eeb {start} \u0111\u1ebfn {end}" if start and end else (f"h\u1ea1n t\u1eeb {start}" if start else f"h\u1ea1n \u0111\u1ebfn {end}"))
+        else:
+            parts.append(f"due {start} to {end}" if start and end else (f"due from {start}" if start else f"due by {end}"))
+    return ", ".join(parts)
+
+
+def _milestone_text(title, due, days, vi: bool) -> str:
+    when = _date_text(due)
+    if days is None:
+        return f"M\u1ed1c {title}: h\u1ea1n {when}" if vi else f"Milestone {title}: due {when}"
+    if days == 0:
+        return f"M\u1ed1c {title}: h\u1ea1n h\u00f4m nay ({when})" if vi else f"Milestone {title}: due today ({when})"
+    if days > 0:
+        return (f"M\u1ed1c {title}: h\u1ea1n {when}, c\u00f2n {days} ng\u00e0y" if vi
+                else f"Milestone {title}: due {when}, in {_count(days, 'day')}")
+    return (f"M\u1ed1c {title}: h\u1ea1n {when}, \u0111\u00e3 qua {-days} ng\u00e0y" if vi
+            else f"Milestone {title}: was due {when}, {_count(-days, 'day')} ago")
+
+
+def status_line(figures: dict, lang) -> str:
+    """The figures every overview starts from, as plain sentences written by code so they are always there
+    and always right. The event: days to its deadline, tasks done of all, open and overdue, budget spent.
+    A part: its tasks done of all (or open, when the count by status is missing), its budget when it is a
+    category, its due date when it is a milestone. Empty when no figure is there."""
+    vi = lang == "vi"
+    out = []
+    scope = figures.get("scope")
+    tasks = figures.get("tasks") or {}
+    if scope is None:
+        event = figures.get("event") or {}
+        days, end = event.get("days_left"), _date_text(event.get("end_date"))
+        title = event.get("title") or ("S\u1ef1 ki\u1ec7n" if vi else "The event")
+        if days is not None and days >= 0:
+            out.append(f"{title}: c\u00f2n {days} ng\u00e0y \u0111\u1ebfn h\u1ea1n ch\u00f3t ({end})" if vi
+                       else f"{title}: {_count(days, 'day')} to its deadline ({end})")
+        elif days is not None:
+            out.append(f"{title}: h\u1ea1n ch\u00f3t \u0111\u00e3 qua {-days} ng\u00e0y ({end})" if vi
+                       else f"{title}: its deadline was {_count(-days, 'day')} ago ({end})")
+        if tasks.get("total"):
+            out.append(f"{tasks['done']}/{tasks['total']} vi\u1ec7c \u0111\u00e3 xong ({_pct(tasks['percent_done'])}),"
+                       f" {tasks['open']} vi\u1ec7c ch\u01b0a xong, {tasks['overdue']} vi\u1ec7c tr\u1ec5 h\u1ea1n" if vi
+                       else f"{tasks['done']} of {_count(tasks['total'], 'task')} done ({_pct(tasks['percent_done'])}),"
+                            f" {tasks['open']} open, {tasks['overdue']} overdue")
+        budget = figures.get("budget") or {}
+        if budget.get("total_budget"):
+            spent, plan, cur = budget["total_spent"], budget["total_budget"], budget.get("currency")
+            share = f" ({_pct(budget['percent_spent'])})" if budget.get("percent_spent") is not None else ""
+            out.append(f"\u0110\u00e3 chi {_money(spent, cur)} tr\u00ean t\u1ed5ng ng\u00e2n s\u00e1ch {_money(plan, cur)}{share}" if vi
+                       else f"{_money(spent, cur)} spent of a total budget of {_money(plan, cur)}{share}")
+        return " ".join(s + "." for s in out)
+    label = scope_label(scope, lang) or ("Ph\u1ea7n n\u00e0y" if vi else "This part")
+    label = label[:1].upper() + label[1:]
+    progress = figures.get("progress")
+    overdue = int(tasks.get("overdue") or 0)
+    if progress and progress.get("total"):
+        out.append(f"{label}: {progress['done']}/{progress['total']} vi\u1ec7c \u0111\u00e3 xong ({_pct(progress['percent_done'])}),"
+                   f" {progress['open']} vi\u1ec7c ch\u01b0a xong, {overdue} vi\u1ec7c tr\u1ec5 h\u1ea1n" if vi
+                   else f"{label}: {progress['done']} of {_count(progress['total'], 'task')} done"
+                        f" ({_pct(progress['percent_done'])}), {progress['open']} open, {overdue} overdue")
+    else:
+        out.append(f"{label}: {tasks.get('open', 0)} vi\u1ec7c ch\u01b0a xong, {overdue} vi\u1ec7c tr\u1ec5 h\u1ea1n" if vi
+                   else f"{label}: {tasks.get('open', 0)} open, {overdue} overdue")
+    budget = figures.get("part_budget")
+    if budget and budget.get("budget"):
+        cur, cat = budget.get("currency"), budget["category"]
+        spent, plan, left = budget["spent"], budget["budget"], budget["remaining"]
+        if left >= 0:
+            share = f" ({_pct(budget['percent_spent'])})" if budget.get("percent_spent") is not None else ""
+            out.append(f"Ng\u00e2n s\u00e1ch {cat}: \u0111\u00e3 chi {_money(spent, cur)} tr\u00ean {_money(plan, cur)}{share},"
+                       f" c\u00f2n {_money(left, cur)}" if vi
+                       else f"Budget of {cat}: {_money(spent, cur)} spent of {_money(plan, cur)}{share},"
+                            f" {_money(left, cur)} left")
+        else:
+            out.append(f"Ng\u00e2n s\u00e1ch {cat}: \u0111\u00e3 chi {_money(spent, cur)} tr\u00ean {_money(plan, cur)}, v\u01b0\u1ee3t {_money(-left, cur)}"
+                       if vi else f"Budget of {cat}: {_money(spent, cur)} spent of {_money(plan, cur)},"
+                                  f" {_money(-left, cur)} over")
+    milestone = figures.get("part_milestone")
+    if milestone and milestone.get("due_date"):
+        out.append(_milestone_text(milestone["title"], milestone["due_date"], milestone.get("days_left"), vi))
+    return " ".join(s + "." for s in out)

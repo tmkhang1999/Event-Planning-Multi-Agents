@@ -937,6 +937,17 @@ class EventChatbot:
             history, grounded = turn["history"], turn["grounded"]
             state["milestone_dates"] = values.get("milestone_dates") or {}
             trace["grounding"] = turn["grounding_text"]
+            if grounding.vague(question, grounded) and last.get("action") in (None, "reply"):
+                # "sao r a", "any news?" as a first message: answered as if clear, it got a guess right 1 time
+                # in 10. Code asks which part of the event, with what the data shows for each, and no model call.
+                topics = self._ask_topic(project, values["people"].get(uid), lang)
+                if topics is not None:
+                    trace.update(action="clarify", final_action="clarify", path="vague")
+                    out.update(answer=choices.as_html(topics, with_list=not draws_options),
+                               question_type=QuestionType.NON_PROJECT.value,
+                               options=topics if choices.enabled() else None)
+                    saved.update(action="clarify", spec=None, shown=[])
+                    return self._save_turn(conversation_id, question, out, saved, trace)
             try:
                 action = self._act(system, human, conversation_id)
                 trace["action"] = action.action
@@ -990,7 +1001,7 @@ class EventChatbot:
             if action.action == "overview":
                 user = values["people"].get(uid) or "a team member not on any task"
                 part = None
-                scope = chat_action.overview_scope(action.spec)
+                scope = chat_action.overview_scope(action.spec, query_builder.today_of(self.database).isoformat())
                 if scope is not None:
                     # Advice about a part of the event: the builder lists that part's open tasks, the same
                     # figures are computed from them. A part it cannot place falls back to the whole event.
@@ -1004,13 +1015,27 @@ class EventChatbot:
                                 "scope": {**(listed.get("matched") or {}),
                                           **{k: v for k, v in action.spec.model_dump(exclude_defaults=True).items()
                                              if k in ("date_from", "date_to", "status", "person_part", "text")}}}
+                        if action.spec.status == "open":
+                            # Done of all the part's tasks: the list above holds only the open ones.
+                            counted = self._run_spec(action.spec.model_copy(update={
+                                "status": "any", "measure": "count", "group_by": "status"}),
+                                values, project, uid, workspace_link)
+                            if counted.get("note") is None:
+                                part["counts"] = counted["rows"]
+                            else:
+                                self.logger.warning(f"Part overview without done of all: {counted.get('note')}")
                     else:
                         self.logger.warning(f"Overview scope could not be listed ({listed.get('note')}); "
                                             f"the whole event is used: {question!r}")
                 summary = self._overview_answer(action, question, project, user, lang, conversation_id, part)
+                if (part is None and not assumed and not chat_action.asks_whole(question)
+                        and not (grounded is not None and grounded.names_a_part())):
+                    # "e oi tinh hinh", "moi thu on ca chu": the whole event is the reading taken, said first.
+                    assumed = checks.assumption_line(lang, "t\u00ecnh h\u00ecnh chung c\u1ee7a c\u1ea3 s\u1ef1 ki\u1ec7n"
+                                                     if lang == "vi" else "how the whole event is going")
                 if part is not None:
                     trace["overview_scope"] = part["scope"]
-                trace["overview"] = {k: summary[k] for k in ("points", "errors", "problem") if k in summary}
+                trace["overview"] = {k: summary[k] for k in ("points", "errors", "problem", "verdict") if k in summary}
                 if summary.get("answer") is None:
                     # No figures at all: text-to-SQL answers the stand-alone question instead.
                     self.logger.warning(f"Overview gave no answer ({summary.get('problem')}); using text-to-SQL: "
@@ -1079,6 +1104,46 @@ class EventChatbot:
                     action.spec, result, said = both
                     assumed = said or assumed
                     trace["namesakes"] = "one" if said else ("each" if result["rows"] else "ask")
+            scope_alt = scope_line = None
+            follow_up = (last.get("action") in ("query", "sql", "overview") and grounded is not None
+                         and not grounded.names_a_part() and bool(chat_action.part_of(last.get("spec"))))
+            other = (chat_action.other_scope(action.spec, last.get("spec"))
+                     if follow_up and not assumed and action.action == "query" and action.spec is not None
+                     and result is not None and result["note"] is None else None)
+            label = overview.scope_label(chat_action.part_of(last.get("spec")), lang) if other else ""
+            if other is not None and action.spec2 is None:
+                # "con bn tien" after a turn about one part: that part again, or the whole event (a date in the
+                # message narrows the time, not the part). The likely reading is the part the conversation is
+                # on, unless the message says the whole event; the answer says which reading it took and
+                # offers the other one.
+                reading = action.question or question
+                if other[1] == "part" and not chat_action.asks_whole(question):
+                    kept = self._run_spec(other[0], values, project, uid, workspace_link)
+                    if kept.get("note") is None:
+                        self.logger.info(f"Follow-up kept on the previous part ({label}): {question!r}")
+                        other, action.spec, result = (action.spec, "whole"), other[0], kept
+                        only = "ch\u1ec9 " if lang == "vi" else "only "
+                        reading = f"{question.strip().rstrip('?.! ')} ({only}{label})"
+                        trace["scope_kept"] = True
+                ran = self._run_spec(other[0], values, project, uid, workspace_link)
+                if ran.get("note") is None:
+                    figure = query_builder.figure(other[0], ran) or {}
+                    detail = (choices.rows_detail(lang, "tasks", figure["value"]) if figure.get("what") == "tasks"
+                              else f"{figure['value']:,.0f}" if isinstance(figure.get("value"), (int, float)) else "")
+                    scope_alt = choices.for_scope(other[0], other[1], label, question, lang, detail)
+                    if scope_alt is not None:
+                        assumed = checks.assumption_line(lang, reading)
+                        trace["other_scope"] = other[1]
+            elif other is not None:
+                # Two figures set against each other ("money left" = plan minus spending): the reading is said
+                # and the other scope named in the closing line; no option, which would need both specs.
+                assumed = checks.assumption_line(lang, action.question or question)
+                whole = "c\u1ea3 s\u1ef1 ki\u1ec7n" if lang == "vi" else "the whole event"
+                only = f"ch\u1ec9 {label}" if lang == "vi" else f"only {label}"
+                scope_line = checks.other_reading_line(lang, whole if other[1] == "whole" else only)
+                trace["other_scope"] = other[1]
+            elif follow_up and not assumed and action.action == "sql":
+                assumed = checks.assumption_line(lang, action.question or question)
             saved["question"] = action.question
             # The spec that is saved for the next turn is settled too: a spec written for the sql action has
             # not been through the check yet (a query spec has, and the turn's memo answers without a call).
@@ -1194,6 +1259,13 @@ class EventChatbot:
                 saved.update(action="query", spec=spec.model_dump(exclude_defaults=True),
                              shown=chat_action.shown_items(result["rows"]))
                 trace["path"] = "builder"
+                if scope_line:
+                    out["answer"] += f"\n<p>{html.escape(scope_line)}</p>"
+                if scope_alt is not None:
+                    out["options"] = scope_alt
+                    if not draws_options:
+                        # No buttons: the other reading as a closing line the user can answer in one word.
+                        out["answer"] += f"\n<p>{html.escape(checks.other_reading_line(lang, scope_alt['items'][0]['label'].lower()))}</p>"
             else:
                 # sql, a query the builder could not place, or a missing spec: text-to-SQL on the stand-alone question
                 spec = action.spec
@@ -1241,6 +1313,10 @@ class EventChatbot:
         except Exception as e:
             self.logger.exception(f"Chat {conversation_id} failed: {e}")
             return {**out, "answer": self.FAILED_ERROR, "options": None}
+        return self._save_turn(conversation_id, question, out, saved, trace)
+
+    def _save_turn(self, conversation_id: str, question: str, out: dict, saved: dict, trace: dict) -> dict:
+        """The turn kept in memory with its state, for the next turn; the answer is returned either way."""
         if out.get("options"):
             # Kept with the turn, apply and all: the next turn of this conversation may pick from them.
             saved["options"] = out["options"]
@@ -1251,6 +1327,14 @@ class EventChatbot:
         except Exception as e:  # losing one turn of history must not lose the answer
             self.logger.error(f"Could not save chat turn for {conversation_id}: {e}")
         return out
+
+    def _ask_topic(self, project: int, asker: str | None, lang) -> dict | None:
+        """The question back for a first message that names nothing, with the event's parts as options."""
+        try:
+            return choices.for_topics(overview.event_overview(self.database, project), asker, lang)
+        except Exception as e:  # the model's own handling of the message takes over
+            self.logger.error(f"Topic question failed, the action step decides: {type(e).__name__}: {e}")
+            return None
 
     def _read_item(self, action, message: str, grounded, values: dict, project: int, user: str, last: dict,
                    workspace_link: str, lang, conversation_id: str, items: list | None = None) -> dict:
@@ -1325,19 +1409,24 @@ class EventChatbot:
     def _overview_answer(self, action, message: str, project: int, user: str, lang, conversation_id: str,
                          part: dict | None = None) -> dict:
         """"How is the event going / what needs attention / what next": code computes the figures and the
-        attention points (overview.py), one call writes the answer from them. Returns {answer, rows, shown,
-        points, errors}; answer is None with a `problem` when no figure could be read. If the writing call
-        fails, the points are sent as a plain list, so the user still gets the facts."""
+        attention points (overview.py), one call writes the answer from them. Code also writes the first line
+        (status_line: done of all, overdue, budget, a milestone's date) and, for "will we make it", the last
+        one (the figures are no forecast). Returns {answer, rows, shown, points, errors, verdict}; answer is
+        None with a `problem` when no figure could be read. If the writing call fails, the points are sent as
+        a plain list, so the user still gets the facts."""
         out = {"answer": None, "rows": [], "shown": [], "points": []}
         try:
             if part is not None:
-                # part: {rows, scope, total} - the open tasks of one part of the event (see scoped_overview)
-                figures = overview.scoped_overview(part["rows"], query_builder.today_of(self.database), part["scope"])
+                # part: {rows, scope, total, counts} - the open tasks of one part of the event, and the count
+                # of all its tasks by status (see scoped_overview and part_figures)
+                today = query_builder.today_of(self.database)
+                extra = overview.part_figures(self.database, project, today, part["scope"], part.get("counts"))
+                figures = overview.scoped_overview(part["rows"], today, part["scope"], extra)
                 if part.get("total"):
                     figures["tasks"]["open"] = int(part["total"])   # the list stopped at the row cap
             else:
                 figures = overview.event_overview(self.database, project)
-            points = overview.attention_points(figures)
+            points = overview.attention_points(figures, overview.advice_focus(message))
         except Exception as e:
             out["problem"] = f"overview: {type(e).__name__}: {e}"[:200]
             return out
@@ -1352,6 +1441,11 @@ class EventChatbot:
         if part is not None:
             out["shown"] = [str(r["title"]) for r in figures["open_tasks"] if r.get("title")][:15]
         facts = "\n".join(f"- {p['fact']}" for p in points) or "(none)"
+        # The base figures are written by code above the answer, so they are there and right every time.
+        line = " ".join(x for x in (overview.status_line(figures, lang),
+                                    overview.ranking_line(points[0] if points else None, lang)) if x)
+        if line:
+            figures["shown_above"] = line
         prompt = PromptTemplate(template=OVERVIEW_ANSWER_PROMPT,
                                 input_variables=["question", "message", "points", "figures", "language", "user", "today"])
         try:
@@ -1371,8 +1465,14 @@ class EventChatbot:
         if out["answer"] is None:
             items = "".join(f"<li>{html.escape(p['fact'])}</li>" for p in points)
             out["answer"] = f"<ul>{items}</ul>" if items else None
-            if out["answer"] is None:
+            if out["answer"] is None and not line:
                 out.setdefault("problem", "answer: empty and no attention point to list")
+                return out
+        out["answer"] = "\n".join(x for x in (f"<p>{html.escape(line)}</p>" if line else "", out["answer"] or "") if x)
+        if overview.asks_verdict(message):
+            # "Will we make it": the figures say where things stand; code says once that they are no forecast.
+            out["answer"] += f"\n<p><em>{html.escape(overview.verdict_note(lang))}</em></p>"
+            out["verdict"] = True
         return out
 
     @staticmethod

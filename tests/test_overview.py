@@ -284,3 +284,66 @@ def test_a_far_milestone_and_a_quiet_event_raise_nothing(seed):
     assert "milestone_next" not in [p["kind"] for p in ov.attention_points(seed)]
     assert ov.attention_points({}) == []
     assert ov.attention_points({"overdue": {"count": 0, "rows": []}, "people": [], "errors": {}}) == []
+
+
+def test_part_figures_add_progress_budget_and_milestone(db):
+    counts = [{"status": "done", "tasks": 3, "done": 3}, {"status": "to do", "tasks": 1, "done": 0}]
+    got = ov.part_figures(db, PROJECT, dt.date(2026, 12, 3), {"category": "Venue", "milestone": "Engagement"}, counts)
+    assert got["progress"] == {"total": 4, "done": 3, "open": 1, "percent_done": 75.0}
+    assert got["part_budget"] == {"category": "Venue", "budget": 100000000, "spent": 30000000, "remaining": 70000000,
+                                  "percent_spent": 30.0, "currency": "VND"}
+    assert got["part_milestone"] == {"title": "Engagement", "due_date": "2027-01-10", "days_left": 38}
+    # A name the data does not have, and no counts: nothing is added, nothing fails.
+    assert ov.part_figures(db, PROJECT, dt.date(2026, 12, 3), {"category": "Nope", "milestone": "Nope"}, None) == {}
+
+
+def test_status_line_of_a_part_in_vietnamese():
+    figures = {"scope": {"category": "Qu\u00e0 t\u1eb7ng"}, "tasks": {"open": 4, "overdue": 1},
+               "progress": {"total": 10, "done": 6, "open": 4, "percent_done": 60.0},
+               "part_budget": {"category": "Qu\u00e0 t\u1eb7ng", "budget": 1000, "spent": 1500, "remaining": -500,
+                               "percent_spent": 150.0, "currency": "VND"},
+               "part_milestone": {"title": "Gala", "due_date": "2026-11-30", "days_left": -3}}
+    line = ov.status_line(figures, "vi")
+    assert line.startswith("H\u1ea1ng m\u1ee5c Qu\u00e0 t\u1eb7ng: 6/10 vi\u1ec7c \u0111\u00e3 xong (60%), 4 vi\u1ec7c")
+    assert "v\u01b0\u1ee3t 500 VND" in line                       # over budget says by how much
+    assert "\u0111\u00e3 qua 3 ng\u00e0y" in line                 # a milestone already past
+    # Without the count by status, the open tasks are still given.
+    assert ov.status_line({"scope": {"person": "the user asking"}, "tasks": {"open": 2, "overdue": 0}}, "en") == \
+        "Your tasks: 2 open, 0 overdue."
+
+
+def test_people_ranked_for_chasing_and_for_workload():
+    people = [{"person": "A", "tasks": 5, "open": 5, "overdue": 0, "due_soon": 1},
+              {"person": "B", "tasks": 3, "open": 3, "overdue": 2, "due_soon": 1},
+              {"person": "C", "tasks": 9, "open": 9, "overdue": 1, "due_soon": 2},
+              {"person": "D", "tasks": 2, "open": 2, "overdue": 0, "due_soon": 1},
+              {"person": "E", "tasks": 1, "open": 1, "overdue": 0, "due_soon": 0}]
+    chase = ov.ranking_point({"people": people, "due_soon": {"days": 7}}, "chase")
+    # B and C have 3 each (B more overdue first); A and D tie at 1 and both stay; E has nothing to chase.
+    assert [r["person"] for r in chase["rows"]] == ["B", "C", "A", "D"]
+    load = ov.ranking_point({"people": people}, "workload")
+    assert [r["person"] for r in load["rows"]] == ["C", "A", "B"]
+    assert "5 people have open tasks, 20 open tasks in all" in load["fact"]
+    assert ov.ranking_point({"people": []}, "chase")["fact"].startswith("Nobody")
+    assert ov.attention_points({"people": people}, "workload")[0]["kind"] == "workload"
+    assert ov.ranking_line(load, "en") == "Most open tasks: C 9 (1 overdue); A 5 (0 overdue); B 3 (2 overdue)."
+    assert ov.ranking_line(chase, "vi").startswith("N\u00ean gi\u1ee5c tr\u01b0\u1edbc (vi\u1ec7c tr\u1ec5 h\u1ea1n ho\u1eb7c")
+    assert ov.ranking_line({"kind": "overdue_tasks", "rows": people}, "en") == ""
+
+
+@pytest.mark.parametrize("message, verdict, focus", [
+    ("YEP \u0111ang on track ko", True, None),
+    ("co kip ko a", True, None),
+    ("gio tong the dang on ko em", True, None),
+    ("are we going to make it?", True, None),
+    ("T\u1eeb gi\u1edd \u0111\u1ebfn cu\u1ed1i tu\u1ea7n anh n\u00ean gi\u1ee5c b\u00ean n\u00e0o tr\u01b0\u1edbc", False, "chase"),
+    ("C\u00f3 ai \u0111ang \u00f4m nhi\u1ec1u vi\u1ec7c qu\u00e1 ko", False, "workload"),
+    ("who is busiest right now", False, "workload"),
+    ("t\u00ecnh h\u00ecnh chung sao r\u1ed3i", False, None),
+    ("nh\u1ea1c n\u1ec1n sao r\u1ed3i", False, None),
+    ("remind me what size the main screen ended up being", False, None),
+    ("Ai \u0111ang c\u00f3 nhi\u1ec1u vi\u1ec7c qu\u00e1 h\u1ea1n ch\u01b0a x\u1eed l\u00fd xong nh\u1ea5t", False, None),
+])
+def test_what_an_overview_question_asks_for(message, verdict, focus):
+    assert ov.asks_verdict(message) is verdict
+    assert ov.advice_focus(message) == focus

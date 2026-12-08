@@ -762,6 +762,63 @@ Cost: 44 requests, 0.044 USD for the two runs together (cap 0.10).
 
 **Why the options run was slower** (median 6.4 s and 90th percentile 17.7 s against 5.6 s and 10.8 s on main). Read from the two result files by path, no paid call: the slowdown is on every path, including the ones the options code does not touch (overview median 5.6 -> 11.4 s, text-to-SQL 11.7 -> 17.2 s, reply 2.4 -> 2.7 s), while the tokens per run are the same (0.368 and 0.364 USD). So the model API was slower during that run (two hours later); it is not the code. The options code adds work only on a question back, and that path stayed short (median 4.0 s).
 
+### Why the unseen event scores 80%: causes (2026-12-08, branch `quality-85`)
+
+Read without opening the unseen set's messages: its counts per question type and per ambiguity label, counts of trace fields (path, first and final action, whether a reading was shown) per type and grade, and the misses of the readable sets (dev2, held-out, the 40 extra messages). The unseen set is slightly less clean for the trace counts.
+
+| Group (unseen, main) | Right | Of |
+| --- | --- | --- |
+| Vague or open-scope messages, any type | 3 | 21 |
+| Overview, clear message | 6 | 17 (10 partial) |
+| Count or sum, clear message | 21 | 25 |
+| Everything else | 258 | 297 (87%) |
+
+1. **The tuning sets hardly have these messages.** Overviews: 3 of 489 readable messages against 24 of 360 unseen; vague: 2 against 10; open scope: 11 against 11. The harness was never tuned on them.
+2. **Unclear messages are answered as if clear, and the reading is not said.** 20 of the 21 are first messages; 2 were asked back (both right). The rest went to an overview (6, all wrong), a lookup (3), SQL (2) or the builder (8). None showed the reading it took: the reading line is only added when a question back is turned into an answer. Readable examples: "any news?", "sao r a", "co gi ko a" answered with a full overview or a count per person; "con bao nhieu tien" and "con bao nhieu viec chua xong" after a turn about one part answered for another scope without saying so.
+3. **An overview of a part of the event lacks half its figures.** `scoped_overview()` gets only the part's open tasks: no done of total, no budget or spending for a category, no due date for a milestone ("the part has none"). "Phan giai thuong the nao roi" got the open tasks only, and the answer said the data does not show the total.
+4. **An overview gives verdicts and advice the figures do not carry.** "On track?" got a verdict where the data only shows status; "who should I chase first" got a list of tasks, not people ranked by open and overdue work.
+
+Counts and sums on clear messages are 84% right: their low score is cause 2, not the builder.
+
+### Fixes for the four causes (2026-12-08, branch `quality-85`)
+
+Each fix is a rule for a kind of message, not for one message; code writes what must be there every time.
+
+- **Cause 2, vague first messages.** `grounding.vague()`: a message made only of words that name no topic ("sao r a", "any news?", "check giup e"), with nothing grounded and no earlier data turn. Code asks which part of the event, without a model call, with the parts the data has something for as options (`choices.for_topics`: overall status, the asker's own tasks, budget, deadlines in the next 7 days, each with its figure). On all 529 readable messages it fires on the 4 vague first messages of the extra set and nowhere else (one more match is a fourth turn, which the rule skips).
+- **Cause 2, open-scope follow-ups.** A count, total or breakdown after a turn about one part, naming no part of its own (`chat_action.other_scope`): the answer opens with the reading taken ("Minh hieu cau nay la: ...") and offers the other scope (the whole event, or that part again) as one suggested option, with its figure; without buttons, a closing line names it. On the SQL path only the reading line is added.
+- **Cause 3, overview of a part.** `overview.part_figures`: done of all the part's tasks (the builder's count by status), the budget, spending and what is left for a category, the due date and days left for a milestone. `overview.status_line` writes the base figures as the first line of every overview, for the event or the part; the writer is told not to repeat them. A period that starts today or earlier ("tu gio den cuoi tuan") counts open tasks due by its end, overdue ones included: they are the work most in need of a push and were left out.
+- **Cause 4, verdicts and advice.** "Co kip khong / on track / on ko": a fixed last line says the figures show status, not a forecast (`verdict_note`), and the writer may not judge. "Who should I chase" and "anyone carrying too much": code ranks people (overdue plus due in 7 days, or open tasks; ties with the third kept) and writes the ranking under the status line (`ranking_point`, `ranking_line`). The cues fire on 4 and 2 readable messages, all of that kind (two misfires, "remind me what size" and "nhieu viec qua han", were fixed first).
+
+Unit tests: 1450 pass (new: vague detection, topic options and a typed pick, open-scope reading and option, part figures, status line in both languages, rankings with ties, the period rule, the cues on readable misses).
+
+A first run of the 40 extra messages on the branch (0.04 USD, before the ranking line, the period rule and the wider verdict cue were added): the 4 vague first messages were asked back with options; every overview opened with the code line; "on track" and "co kip ko" ended with the fixed line; "gio tong the dang on ko em" was still judged by the writer ("chua the xem la on"), and "tu gio den cuoi tuan nen giuc ben nao truoc" left out the overdue work and listed tasks instead of people. Both led to the last three fixes above.
+
+A second run of the extra set with those fixes: all 4 vague first messages asked back; "tu gio den cuoi tuan nen giuc ben nao truoc" ranked the two people with the most overdue or soon-due work, as in the answer key.
+
+**Probe set** (`tests/realistic/probe/`, 60 readable messages on dev2 and held-out events, one per kind the fixes cover: vague, open scope, part overview, verdict, advice). Same messages, gpt-6-luna, two Claude graders per answer and a third on disagreement:
+
+| Code | Right | Partial | Wrong |
+|---|---|---|---|
+| main (f84bf72) | 37 (62%) | 16 | 7 |
+| branch, first version | 44 (73%) | - | - |
+| branch, with ranking line, period rule, wider verdict cue | 47 (78%) | 5 | 8 |
+
+main to the last branch run: 13 won, 3 lost (q04-t2, q08-t1, q19-t2, each a different spec from the model on an unchanged path), sign test p = 0.021. Part overviews: 8 then 16 right of 22.
+
+**dev2 and held-out** (one run each, code before the last fix that stops a dropped period from being put back): dev2 106/119 (89%), wrong stated as fact 6 (5%), right or safe 92%; held-out 105/120 (88%), wrong stated as fact 5 (4%), right or safe 89%. The last two main runs were 108, 110 and 109, 106, so neither set moved beyond run-to-run noise; two held-out losses came from the put-back period and are fixed (unit-tested only on those two).
+
+**Unseen, once, on the final branch code** (360 messages on events never read or tuned on; graded by two Claude graders and a third on 22 disagreements; only totals and per-type counts read):
+
+| Run | Right | Partial | Wrong | Wrong stated as fact | Right or safe |
+|---|---|---|---|---|---|
+| main (baseline) | 288 (80%) | 32 | 40 | 31 (9%) | 290 (81%) |
+| + options (PR 12) | 297 (82%) | 29 | 34 | 25 (7%) | 299 (83%) |
+| quality-85 branch | 299 (83%) | 25 | 36 | 31 (9%) | 304 (84%) |
+
+main to branch: 26 became right, 15 became not right, p = 0.117; options to branch is within run-to-run spread (11 messages, 3.1%). Overview is the one type that moved: 7, 9, then 16 right of 24 (overview path 9/27, 15/29, 19/27). Every other type stayed within 2 either way. The 85% target is not reached (83%), and wrong stated as fact is 9%, above the 6% target; the remaining misses sit in group_rank, count_sum, lookup_field and the SQL path, which this round did not touch.
+
+Spend for this round: 0.90 USD in total (unseen 0.37). Before unseen: 0.53 USD (two extra runs, three probe runs on both sets, dev2 and held-out). Latency per message: dev2 median 5.9 s (p90 14.2 s), held-out 6.3 s (15.7 s); on the probe set main 6.7 s (13.5 s) and branch 7.0 s (14.9 s), so the fixes add about 0.3 s at the median.
+
 ## Numbers for reports
 
 Everything measured since v1 in one place. The sections above say what each change was; `tests/realistic/run_table.py` prints the per-run table again from the files in `tests/realistic/results/`.

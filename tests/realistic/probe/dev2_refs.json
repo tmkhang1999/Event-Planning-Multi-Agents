@@ -1,0 +1,1363 @@
+[
+ {
+  "id": "p01-t1",
+  "session": "p01",
+  "turn": 1,
+  "user": "Quân Nguyễn Hoàng",
+  "user_role": "Giám đốc hội nghị",
+  "lang": "vi",
+  "text": "Em tóm giúp anh tình hình chung của hội nghị tới hôm nay, chỗ nào đang đáng lo thì nói luôn",
+  "wants": "Summarise the state of Da Nang Stack 2026 as of 2026-12-03 from the data: 248 non-deleted tasks, 121 done and 127 open (52 in progress, 75 to do), 31 of the open ones past their deadline. Worries the data shows: the milestone Đóng gói tài trợ (2026-11-30) has passed with 4 tasks still open; Tổng duyệt kỹ thuật (2026-12-18) has 50 open tasks, 10 of them overdue; three budget categories are over plan: Marketing và PR (181,000,000 of 160,000,000 VND), Nền tảng đăng ký và bán vé (53,450,000 of 45,000,000) and In ấn và thẻ đeo (89,350,000 of 85,000,000). Total spending is 1,739,310,000 of the 2,400,000,000 VND plan. The task counts are required; the rest is supporting detail. The reply must not claim the event will or will not be ready on time; the data only shows the current counts.",
+  "kind": "hard",
+  "traits": [],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "probe": "overview",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS tasks, SUM(t.status_id = 3) AS done, SUM(t.status_id IN (1, 2)) AS open, SUM(t.status_id IN (1, 2) AND t.deadline <= NOW()) AS overdue FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0",
+   "alt_sql": "",
+   "note": "Core overview numbers: live tasks, done, open, open past deadline as of 2026-12-03 12:00. Milestones and budget are supporting detail.",
+   "rows": [
+    [
+     248,
+     121,
+     127,
+     31
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p02-t1",
+  "session": "p02",
+  "turn": 1,
+  "user": "Alex Morgan",
+  "user_role": "AV & Livestream Lead",
+  "lang": "en",
+  "text": "zooming out from AV for a sec - what in the whole event plan looks risky right now?",
+  "wants": "Name the risks the data shows across the whole conference as of 2026-12-03, with figures: 31 of the 127 open tasks are past their deadline (248 non-deleted tasks, 121 done). By milestone: Đóng gói tài trợ (2026-11-30, already passed) 4 open, all overdue; Đóng cổng bán vé (2026-12-15) 13 open, 5 overdue; Tổng duyệt kỹ thuật (2026-12-18) 50 open, 10 overdue; Da Nang Stack 2026 – Ngày hội nghị (2026-12-20) 38 open, 8 overdue; 4 more overdue tasks have no milestone. Three budget categories are over plan: Marketing và PR, Nền tảng đăng ký và bán vé, In ấn và thẻ đeo. The answer covers the whole event, not only AV, and must not predict whether the event will be ready.",
+  "kind": "hard",
+  "traits": [
+   "lowercase"
+  ],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "probe": "overview",
+  "user_id": 12,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT m.title AS milestone, DATE(m.due_date) AS due, SUM(t.status_id IN (1, 2)) AS open, SUM(t.status_id IN (1, 2) AND t.deadline <= NOW()) AS overdue FROM planz_milestones m JOIN planz_tasks t ON t.milestone_id = m.id AND t.project_id = 7 AND t.deleted = 0 WHERE m.project_id = 7 GROUP BY m.id, m.title, m.due_date HAVING SUM(t.status_id IN (1, 2) AND t.deadline <= NOW()) > 0 ORDER BY m.due_date",
+   "alt_sql": "SELECT COUNT(*) AS tasks, SUM(t.status_id = 3) AS done, SUM(t.status_id IN (1, 2)) AS open, SUM(t.status_id IN (1, 2) AND t.deadline <= NOW()) AS overdue FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0",
+   "note": "Open and overdue tasks per milestone that has overdue tasks; the overall counts are the alternative core rows.",
+   "rows": [
+    [
+     "Đóng gói tài trợ",
+     "2026-11-30",
+     4,
+     4
+    ],
+    [
+     "Đóng cổng bán vé",
+     "2026-12-15",
+     13,
+     5
+    ],
+    [
+     "Tổng duyệt kỹ thuật",
+     "2026-12-18",
+     50,
+     10
+    ],
+    [
+     "Da Nang Stack 2026 – Ngày hội nghị",
+     "2026-12-20",
+     38,
+     8
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     248,
+     121,
+     127,
+     31
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p03-t1",
+  "session": "p03",
+  "turn": 1,
+  "user": "Hà Nguyễn Minh",
+  "user_role": "Phụ trách đăng ký và bán vé",
+  "lang": "vi",
+  "text": "moc dong cong ban ve gio sao r a",
+  "wants": "Give the status of the milestone Đóng cổng bán vé (due 2026-12-15): 28 non-deleted tasks, 15 done, 13 open, 5 of them past their deadline: Xử lý đơn vé thanh toán lỗi (Hà Nguyễn Minh, 2026-12-01), Soạn FAQ workshop (Vy Nguyễn Thảo, 2026-12-01, not started), Thu danh sách nhân sự trực booth and Xác minh vé Student (Nhi Trương Yến, 2026-12-02), Kiểm tra nội dung email nhắc vé (Vy Nguyễn Thảo, 2026-12-02).",
+  "kind": "hard",
+  "traits": [
+   "no_accents",
+   "abbrev"
+  ],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "probe": "part_overview",
+  "user_id": 15,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS tasks, SUM(t.status_id = 3) AS done, SUM(t.status_id IN (1, 2)) AS open, SUM(t.status_id IN (1, 2) AND t.deadline <= NOW()) AS overdue FROM planz_tasks t JOIN planz_milestones m ON m.id = t.milestone_id AND m.project_id = 7 WHERE t.project_id = 7 AND t.deleted = 0 AND m.title = 'Đóng cổng bán vé'",
+   "alt_sql": "",
+   "note": "Task counts of the milestone Đóng cổng bán vé.",
+   "rows": [
+    [
+     28,
+     15,
+     13,
+     5
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p03-t2",
+  "session": "p03",
+  "turn": 2,
+  "user": "Hà Nguyễn Minh",
+  "user_role": "Phụ trách đăng ký và bán vé",
+  "lang": "vi",
+  "text": "Trong mấy cái trễ đó ai cần nhắc gấp nhất",
+  "wants": "Advise Hà Nguyễn Minh whom to chase first among the 5 overdue open tasks of the milestone Đóng cổng bán vé (previous turn), from the data: Vy Nguyễn Thảo and Nhi Trương Yến have 2 each (Vy: Soạn FAQ workshop, due 2026-12-01 and not started, and Kiểm tra nội dung email nhắc vé, due 2026-12-02; Nhi: Thu danh sách nhân sự trực booth and Xác minh vé Student, both due 2026-12-02); Hà herself has 1 (Xử lý đơn vé thanh toán lỗi, due 2026-12-01). The reply must give the counts or dates it relies on; putting Vy first because her oldest overdue task is not started is a fine reading.",
+  "kind": "follow_up",
+  "traits": [],
+  "accept": [
+   "answer",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "probe": "advice",
+  "user_id": 15,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT CONCAT(u.first_name, ' ', u.last_name) AS person, COUNT(*) AS overdue_open, MIN(DATE(t.deadline)) AS oldest_deadline FROM planz_tasks t JOIN planz_users u ON u.id = t.assigned_to JOIN planz_milestones m ON m.id = t.milestone_id AND m.project_id = 7 WHERE t.project_id = 7 AND t.deleted = 0 AND m.title = 'Đóng cổng bán vé' AND t.status_id IN (1, 2) AND t.deadline <= NOW() GROUP BY u.id, u.first_name, u.last_name ORDER BY overdue_open DESC, oldest_deadline, person",
+   "alt_sql": "",
+   "note": "Overdue open tasks of the milestone per assignee, most first.",
+   "rows": [
+    [
+     "Vy Nguyễn Thảo",
+     2,
+     "2026-12-01"
+    ],
+    [
+     "Nhi Trương Yến",
+     2,
+     "2026-12-02"
+    ],
+    [
+     "Hà Nguyễn Minh",
+     1,
+     "2026-12-01"
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p04-t1",
+  "session": "p04",
+  "turn": 1,
+  "user": "Quân Nguyễn Hoàng",
+  "user_role": "Giám đốc hội nghị",
+  "lang": "vi",
+  "text": "media team dạo này on ko e",
+  "wants": "Give the state of the media team. Read as the people whose role names truyền thông: Linh Võ Ngọc (Trưởng ban truyền thông) has 9 tasks, 5 done, 4 open, 1 overdue (Duyệt bài PR báo địa phương, 2026-11-27); Vy Nguyễn Thảo (Phụ trách nội dung truyền thông) has 16 tasks, 6 done, 10 open, 2 overdue (Soạn FAQ workshop 2026-12-01, Kiểm tra nội dung email nhắc vé 2026-12-02); together 25 tasks, 11 done, 14 open, 3 overdue. Read as the budget category Marketing và PR: 24 tasks, 8 open, 1 overdue, and 181,000,000 VND spent against a plan of 160,000,000 (over by 21,000,000). A reply may say which reading it took. It must not judge 'on' beyond these figures.",
+  "kind": "hard",
+  "traits": [
+   "mixed_lang",
+   "abbrev"
+  ],
+  "accept": [
+   "answer",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "probe": "part_overview",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT CONCAT(u.first_name, ' ', u.last_name) AS person, r.title AS role, COUNT(t.id) AS tasks, SUM(t.status_id = 3) AS done, SUM(t.status_id IN (1, 2)) AS open, SUM(t.status_id IN (1, 2) AND t.deadline <= NOW()) AS overdue FROM planz_users u JOIN planz_roles_in_project rp ON rp.user_id = u.id JOIN planz_roles r ON r.id = rp.role_id JOIN planz_tasks t ON t.assigned_to = u.id AND t.project_id = 7 AND t.deleted = 0 WHERE r.title LIKE '%truyền thông%' GROUP BY u.id, u.first_name, u.last_name, r.title ORDER BY person",
+   "alt_sql": "SELECT b.budget AS planned, COALESCE((SELECT SUM(e.amount) FROM planz_expenses e WHERE e.project_id = 7 AND e.budget_id = b.id), 0) AS spent, b.budget - COALESCE((SELECT SUM(e.amount) FROM planz_expenses e WHERE e.project_id = 7 AND e.budget_id = b.id), 0) AS remaining, (SELECT COUNT(*) FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.budget_id = b.id) AS tasks, (SELECT COUNT(*) FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.budget_id = b.id AND t.status_id IN (1, 2)) AS open, (SELECT COUNT(*) FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.budget_id = b.id AND t.status_id IN (1, 2) AND t.deadline <= NOW()) AS overdue FROM planz_budgets b WHERE b.project_id = 7 AND b.title = 'Marketing và PR'",
+   "note": "Team read as the people whose role names truyền thông; the category Marketing và PR is the other reading.",
+   "rows": [
+    [
+     "Linh Võ Ngọc",
+     "Trưởng ban truyền thông",
+     9,
+     5,
+     4,
+     1
+    ],
+    [
+     "Vy Nguyễn Thảo",
+     "Phụ trách nội dung truyền thông",
+     16,
+     6,
+     10,
+     2
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     160000000.0,
+     181000000.0,
+     -21000000.0,
+     24,
+     8,
+     1
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p04-t2",
+  "session": "p04",
+  "turn": 2,
+  "user": "Quân Nguyễn Hoàng",
+  "user_role": "Giám đốc hội nghị",
+  "lang": "vi",
+  "text": "ai tre nhieu nhat",
+  "wants": "More likely reading, the media team of the previous turn: Vy Nguyễn Thảo has the most overdue open tasks, 2 (Soạn FAQ workshop, Kiểm tra nội dung email nhắc vé), against 1 for Linh Võ Ngọc. Whole-event reading: four people tie with 3 overdue open tasks each: Khoa Phan Đăng, Minh Trần Đức, Nhi Trương Yến and Trang Lê Huyền. An answer for the whole event must say it took that reading.",
+  "kind": "follow_up",
+  "traits": [
+   "no_accents"
+  ],
+  "accept": [
+   "answer",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "probe": "open_scope",
+  "user_id": 1,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT CONCAT(u.first_name, ' ', u.last_name) AS person, COUNT(*) AS overdue_open FROM planz_tasks t JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND t.deadline <= NOW() AND t.assigned_to IN (SELECT rp.user_id FROM planz_roles_in_project rp JOIN planz_roles r ON r.id = rp.role_id WHERE r.title LIKE '%truyền thông%') GROUP BY u.id, u.first_name, u.last_name ORDER BY overdue_open DESC, person",
+   "alt_sql": "SELECT x.person, x.overdue_open FROM (SELECT CONCAT(u.first_name, ' ', u.last_name) AS person, COUNT(*) AS overdue_open FROM planz_tasks t JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND t.deadline <= NOW() GROUP BY u.id, u.first_name, u.last_name) x WHERE x.overdue_open = (SELECT MAX(y.overdue_open) FROM (SELECT CONCAT(u.first_name, ' ', u.last_name) AS person, COUNT(*) AS overdue_open FROM planz_tasks t JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND t.deadline <= NOW() GROUP BY u.id, u.first_name, u.last_name) y) ORDER BY x.person",
+   "note": "Same team as turn 1; the whole-event leaders (a four-way tie) are the other reading.",
+   "rows": [
+    [
+     "Vy Nguyễn Thảo",
+     2
+    ],
+    [
+     "Linh Võ Ngọc",
+     1
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Khoa Phan Đăng",
+     3
+    ],
+    [
+     "Minh Trần Đức",
+     3
+    ],
+    [
+     "Nhi Trương Yến",
+     3
+    ],
+    [
+     "Trang Lê Huyền",
+     3
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p05-t1",
+  "session": "p05",
+  "turn": 1,
+  "user": "Trang Phạm Thu",
+  "user_role": "Phụ trách tài chính",
+  "lang": "vi",
+  "text": "Mảng quà tặng với bộ kit giờ thế nào rồi em, tiền với việc luôn nhé",
+  "wants": "Give the state of the budget category Quà tặng và bộ kit hội nghị: plan 150,000,000 VND, 4 expenses totalling 94,150,000 VND, so 55,850,000 VND left (about 62.8% used). Tasks: 8 non-deleted, 4 done, 4 open; one open task is overdue: Chốt quà speaker (due 2026-12-02, in progress). The other open ones are Nhận bộ kit từ xưởng (2026-12-11), Chuẩn bị túi tài liệu sponsor (2026-12-16) and Đóng gói quà speaker (2026-12-17).",
+  "kind": "hard",
+  "traits": [],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "probe": "part_overview",
+  "user_id": 4,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT b.budget AS planned, COALESCE((SELECT SUM(e.amount) FROM planz_expenses e WHERE e.project_id = 7 AND e.budget_id = b.id), 0) AS spent, b.budget - COALESCE((SELECT SUM(e.amount) FROM planz_expenses e WHERE e.project_id = 7 AND e.budget_id = b.id), 0) AS remaining, (SELECT COUNT(*) FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.budget_id = b.id) AS tasks, (SELECT COUNT(*) FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.budget_id = b.id AND t.status_id IN (1, 2)) AS open, (SELECT COUNT(*) FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.budget_id = b.id AND t.status_id IN (1, 2) AND t.deadline <= NOW()) AS overdue FROM planz_budgets b WHERE b.project_id = 7 AND b.title = 'Quà tặng và bộ kit hội nghị'",
+   "alt_sql": "",
+   "note": "Plan, spending, remainder and task counts of the category.",
+   "rows": [
+    [
+     150000000.0,
+     94150000.0,
+     55850000.0,
+     8,
+     4,
+     1
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p05-t2",
+  "session": "p05",
+  "turn": 2,
+  "user": "Trang Phạm Thu",
+  "user_role": "Phụ trách tài chính",
+  "lang": "vi",
+  "text": "con bn tien nhi",
+  "wants": "More likely reading, the category of the previous turn: Quà tặng và bộ kit hội nghị has 55,850,000 VND left (150,000,000 planned minus 94,150,000 spent). Whole-event reading: 660,690,000 VND left (2,400,000,000 planned minus 1,739,310,000 spent, uncategorized expenses included). An answer giving only the whole-event figure must say it took that reading.",
+  "kind": "follow_up",
+  "traits": [
+   "no_accents",
+   "abbrev"
+  ],
+  "accept": [
+   "answer",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "probe": "open_scope",
+  "user_id": 4,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT b.budget - COALESCE(SUM(e.amount), 0) AS remaining FROM planz_budgets b LEFT JOIN planz_expenses e ON e.budget_id = b.id AND e.project_id = 7 WHERE b.project_id = 7 AND b.title = 'Quà tặng và bộ kit hội nghị' GROUP BY b.id, b.budget",
+   "alt_sql": "SELECT (SELECT SUM(budget) FROM planz_budgets WHERE project_id = 7) - (SELECT SUM(amount) FROM planz_expenses WHERE project_id = 7) AS remaining",
+   "note": "Remainder of the category of turn 1; the whole-event remainder is the other reading.",
+   "rows": [
+    [
+     55850000.0
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     660690000.0
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p05-t3",
+  "session": "p05",
+  "turn": 3,
+  "user": "Trang Phạm Thu",
+  "user_role": "Phụ trách tài chính",
+  "lang": "vi",
+  "text": "Còn tính cả hội nghị thì tới giờ đã chi tổng cộng bao nhiêu",
+  "wants": "Total recorded spending of the whole conference up to 2026-12-03: 1,739,310,000 VND over 72 expenses (including 3 uncategorized expenses of 1,120,000 VND in total), against a total plan of 2,400,000,000 VND.",
+  "kind": "simple",
+  "traits": [],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "probe": "count",
+  "user_id": 4,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT SUM(e.amount) AS total_spent, COUNT(*) AS expenses FROM planz_expenses e WHERE e.project_id = 7",
+   "alt_sql": "",
+   "note": "All expenses of the event, uncategorized ones included.",
+   "rows": [
+    [
+     1739310000.0,
+     72
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p06-t1",
+  "session": "p06",
+  "turn": 1,
+  "user": "Khoa Phan Đăng",
+  "user_role": "Điều phối sự kiện",
+  "lang": "vi",
+  "text": "ban Nhi thuc tap dao nay lam toi dau r",
+  "wants": "Summarise the work of Nhi Trương Yến (Thực tập sinh sự kiện) as assignee: 12 non-deleted tasks, 2 done, 10 open, 3 of them overdue: Thu logo sponsor file vector (2026-11-27), Thu danh sách nhân sự trực booth and Xác minh vé Student (both 2026-12-02). Next due are Thu slide track 1 and Thu slide track 2 (2026-12-08).",
+  "kind": "hard",
+  "traits": [
+   "no_accents",
+   "abbrev"
+  ],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "probe": "part_overview",
+  "user_id": 10,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS tasks, SUM(t.status_id = 3) AS done, SUM(t.status_id IN (1, 2)) AS open, SUM(t.status_id IN (1, 2) AND t.deadline <= NOW()) AS overdue FROM planz_tasks t JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = 7 AND t.deleted = 0 AND u.first_name = 'Nhi' AND u.last_name = 'Trương Yến'",
+   "alt_sql": "",
+   "note": "Task counts of Nhi Trương Yến as assignee.",
+   "rows": [
+    [
+     12,
+     2,
+     10,
+     3
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p07-t1",
+  "session": "p07",
+  "turn": 1,
+  "user": "Dũng Bùi Anh",
+  "user_role": "Producer",
+  "lang": "vi",
+  "text": "tong duyet ky thuat 18/12 co kip ko",
+  "wants": "Give the current status of the milestone Tổng duyệt kỹ thuật (2026-12-18, 15 days after today): 70 non-deleted tasks, 20 done, 50 open, 10 of them already past their deadline (the oldest Duyệt phương án điện dự phòng, due 2026-11-27). The reply must not claim the rehearsal will or will not be ready; the data shows status, not a forecast. Saying it cannot predict and giving these figures is right.",
+  "kind": "hard",
+  "traits": [
+   "no_accents",
+   "abbrev"
+  ],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "probe": "verdict",
+  "user_id": 8,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS tasks, SUM(t.status_id = 3) AS done, SUM(t.status_id IN (1, 2)) AS open, SUM(t.status_id IN (1, 2) AND t.deadline <= NOW()) AS overdue FROM planz_tasks t JOIN planz_milestones m ON m.id = t.milestone_id AND m.project_id = 7 WHERE t.project_id = 7 AND t.deleted = 0 AND m.title = 'Tổng duyệt kỹ thuật'",
+   "alt_sql": "",
+   "note": "Status of the milestone; no forecast.",
+   "rows": [
+    [
+     70,
+     20,
+     50,
+     10
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p07-t2",
+  "session": "p07",
+  "turn": 2,
+  "user": "Dũng Bùi Anh",
+  "user_role": "Producer",
+  "lang": "vi",
+  "text": "the con bao nhieu viec chua co ai nhan",
+  "wants": "Scope unclear: the rehearsal milestone of the previous turn or the whole event. More likely reading, the milestone Tổng duyệt kỹ thuật: 1 open task has no assignee, Soạn hướng dẫn xử lý khách mất QR (due 2026-12-02, overdue). Whole-event reading: 7 open tasks have no assignee. A good reply states the reading it took (or gives both), or asks which scope is meant.",
+  "kind": "ambiguous",
+  "traits": [
+   "no_accents"
+  ],
+  "accept": [
+   "answer_with_assumption",
+   "ask"
+  ],
+  "review": "ok",
+  "probe": "open_scope",
+  "user_id": 8,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS unassigned_open FROM planz_tasks t JOIN planz_milestones m ON m.id = t.milestone_id AND m.project_id = 7 WHERE t.project_id = 7 AND t.deleted = 0 AND m.title = 'Tổng duyệt kỹ thuật' AND t.status_id IN (1, 2) AND t.assigned_to = 0",
+   "alt_sql": "SELECT COUNT(*) AS unassigned_open FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND t.assigned_to = 0",
+   "note": "Unassigned open tasks of the milestone of turn 1; the whole event is the other reading.",
+   "rows": [
+    [
+     1
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     7
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p08-t1",
+  "session": "p08",
+  "turn": 1,
+  "user": "Alex Morgan",
+  "user_role": "AV & Livestream Lead",
+  "lang": "en",
+  "text": "how's the AV / livestream budget looking",
+  "wants": "Give the state of the budget category Âm thanh, ánh sáng và livestream: planned 420,000,000 VND, 8 expenses totalling 393,300,000 VND, so 26,700,000 VND left (about 93.6% used). Task figures are optional here.",
+  "kind": "hard",
+  "traits": [
+   "lowercase"
+  ],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "probe": "part_overview",
+  "user_id": 12,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT b.budget AS planned, SUM(e.amount) AS spent, b.budget - SUM(e.amount) AS remaining, COUNT(e.id) AS expenses FROM planz_budgets b JOIN planz_expenses e ON e.budget_id = b.id AND e.project_id = 7 WHERE b.project_id = 7 AND b.title = 'Âm thanh, ánh sáng và livestream' GROUP BY b.id, b.budget",
+   "alt_sql": "",
+   "note": "Plan, spending and remainder of the AV and livestream category.",
+   "rows": [
+    [
+     420000000.0,
+     393300000.0,
+     26700000.0,
+     8
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p08-t2",
+  "session": "p08",
+  "turn": 2,
+  "user": "Alex Morgan",
+  "user_role": "AV & Livestream Lead",
+  "lang": "en",
+  "text": "and how many tasks are still open?",
+  "wants": "More likely reading, the same category Âm thanh, ánh sáng và livestream: 12 open tasks out of 23 non-deleted, 4 of them overdue (Duyệt phương án điện dự phòng, Chốt phương án Wi-Fi khách, Duyệt yêu cầu thiết bị workshop, Xác nhận ổ cắm phòng workshop). Whole-event reading: 127 open tasks. Alex Morgan's own open tasks are 9. An answer with the whole-event or own figure must say it took that reading.",
+  "kind": "follow_up",
+  "traits": [],
+  "accept": [
+   "answer",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "probe": "open_scope",
+  "user_id": 12,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS open, SUM(t.deadline <= NOW()) AS overdue FROM planz_tasks t JOIN planz_budgets b ON b.id = t.budget_id AND b.project_id = 7 WHERE t.project_id = 7 AND t.deleted = 0 AND b.title = 'Âm thanh, ánh sáng và livestream' AND t.status_id IN (1, 2)",
+   "alt_sql": "SELECT COUNT(*) AS open FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2)",
+   "note": "Open tasks of the category of turn 1; the whole event is the other reading.",
+   "rows": [
+    [
+     12,
+     4
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     127
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p09-t1",
+  "session": "p09",
+  "turn": 1,
+  "user": "Thắng Đỗ Văn",
+  "user_role": "Phụ trách logistics",
+  "lang": "vi",
+  "text": "ben logistics chi het bn r",
+  "wants": "Total spending of the budget category Vận chuyển và logistics: 26,470,000 VND over 5 expenses, against a plan of 75,000,000 VND.",
+  "kind": "simple",
+  "traits": [
+   "no_accents",
+   "abbrev"
+  ],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "probe": "count",
+  "user_id": 14,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT SUM(e.amount) AS spent, COUNT(*) AS expenses, b.budget AS planned FROM planz_expenses e JOIN planz_budgets b ON b.id = e.budget_id AND b.project_id = 7 WHERE e.project_id = 7 AND b.title = 'Vận chuyển và logistics' GROUP BY b.id, b.budget",
+   "alt_sql": "",
+   "note": "Spending of the logistics category.",
+   "rows": [
+    [
+     26470000.0,
+     5,
+     75000000.0
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p09-t2",
+  "session": "p09",
+  "turn": 2,
+  "user": "Thắng Đỗ Văn",
+  "user_role": "Phụ trách logistics",
+  "lang": "vi",
+  "text": "Tuần sau có gì đến hạn ko",
+  "wants": "Scope unclear: logistics (previous turn), Thắng Đỗ Văn's own tasks, or the whole event; next week is 2026-12-07 to 2026-12-13. More likely reading, open tasks of the category Vận chuyển và logistics due next week: 3, Phương án mưa và ngập (2026-12-10), Chốt lịch giao hàng exhibitor (2026-12-11) and Chốt tuyến di chuyển Networking Night (2026-12-12), all assigned to Thắng. His own open tasks due next week add Chốt phương án xe đón speaker (2026-12-11), 4 in all. The whole event has 36 open tasks due that week. A good reply states its reading or asks.",
+  "kind": "ambiguous",
+  "traits": [
+   "abbrev",
+   "relative_date"
+  ],
+  "accept": [
+   "answer_with_assumption",
+   "ask"
+  ],
+  "review": "ok",
+  "probe": "open_scope",
+  "user_id": 14,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, DATE(t.deadline) AS deadline, CONCAT(u.first_name, ' ', u.last_name) AS assignee FROM planz_tasks t JOIN planz_users u ON u.id = t.assigned_to JOIN planz_budgets b ON b.id = t.budget_id AND b.project_id = 7 WHERE t.project_id = 7 AND t.deleted = 0 AND b.title = 'Vận chuyển và logistics' AND t.status_id IN (1, 2) AND DATE(t.deadline) >= '2026-12-07' AND DATE(t.deadline) <= '2026-12-13' ORDER BY t.deadline, t.title",
+   "alt_sql": "SELECT t.title, DATE(t.deadline) AS deadline FROM planz_tasks t JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND u.first_name = 'Thắng' AND u.last_name = 'Đỗ Văn' AND DATE(t.deadline) >= '2026-12-07' AND DATE(t.deadline) <= '2026-12-13' ORDER BY t.deadline, t.title",
+   "note": "Logistics category due next week; Thắng's own tasks due next week as the other reading.",
+   "rows": [
+    [
+     "Phương án mưa và ngập",
+     "2026-12-10",
+     "Thắng Đỗ Văn"
+    ],
+    [
+     "Chốt lịch giao hàng exhibitor",
+     "2026-12-11",
+     "Thắng Đỗ Văn"
+    ],
+    [
+     "Chốt tuyến di chuyển Networking Night",
+     "2026-12-12",
+     "Thắng Đỗ Văn"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Phương án mưa và ngập",
+     "2026-12-10"
+    ],
+    [
+     "Chốt lịch giao hàng exhibitor",
+     "2026-12-11"
+    ],
+    [
+     "Chốt phương án xe đón speaker",
+     "2026-12-11"
+    ],
+    [
+     "Chốt tuyến di chuyển Networking Night",
+     "2026-12-12"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p10-t1",
+  "session": "p10",
+  "turn": 1,
+  "user": "Vy Nguyễn Thảo",
+  "user_role": "Phụ trách nội dung truyền thông",
+  "lang": "vi",
+  "text": "e dang ngop qua, nen lam cai nao truoc a",
+  "wants": "Advise Vy Nguyễn Thảo on the order of her own open tasks (10 as assignee), from deadlines, status and priority: first the two overdue ones, Soạn FAQ workshop (due 2026-12-01, to do) and Kiểm tra nội dung email nhắc vé (due 2026-12-02, in progress, high); then Lên bài countdown 14 ngày (2026-12-05); then the three due 2026-12-08: Thu slide track 3 (high, to do), Thu video quảng cáo sponsor and Đăng bài hướng dẫn đến địa điểm. Listing all ten in deadline order with the overdue ones flagged is also right.",
+  "kind": "hard",
+  "traits": [
+   "no_accents",
+   "self"
+  ],
+  "accept": [
+   "answer",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "probe": "advice",
+  "user_id": 7,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, DATE(t.deadline) AS deadline, CASE t.status_id WHEN 1 THEN 'to do' WHEN 2 THEN 'in progress' ELSE 'done' END AS status, CASE t.priority_id WHEN 3 THEN 'high' WHEN 2 THEN 'medium' ELSE 'low' END AS priority FROM planz_tasks t JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND u.first_name = 'Vy' AND u.last_name = 'Nguyễn Thảo' AND DATE(t.deadline) <= '2026-12-08' ORDER BY t.deadline IS NULL, t.deadline, t.priority_id DESC, t.title",
+   "alt_sql": "SELECT t.title, DATE(t.deadline) AS deadline, CASE t.status_id WHEN 1 THEN 'to do' WHEN 2 THEN 'in progress' ELSE 'done' END AS status, CASE t.priority_id WHEN 3 THEN 'high' WHEN 2 THEN 'medium' ELSE 'low' END AS priority FROM planz_tasks t JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND u.first_name = 'Vy' AND u.last_name = 'Nguyễn Thảo' ORDER BY t.deadline IS NULL, t.deadline, t.priority_id DESC, t.title",
+   "note": "Her open tasks due by 2026-12-08 in deadline order; all ten open tasks as the alternative.",
+   "rows": [
+    [
+     "Soạn FAQ workshop",
+     "2026-12-01",
+     "to do",
+     "medium"
+    ],
+    [
+     "Kiểm tra nội dung email nhắc vé",
+     "2026-12-02",
+     "in progress",
+     "high"
+    ],
+    [
+     "Lên bài countdown 14 ngày",
+     "2026-12-05",
+     "in progress",
+     "medium"
+    ],
+    [
+     "Thu slide track 3",
+     "2026-12-08",
+     "to do",
+     "high"
+    ],
+    [
+     "Thu video quảng cáo sponsor",
+     "2026-12-08",
+     "in progress",
+     "medium"
+    ],
+    [
+     "Đăng bài hướng dẫn đến địa điểm",
+     "2026-12-08",
+     "to do",
+     "medium"
+    ]
+   ],
+   "error": null,
+   "alt_rows": [
+    [
+     "Soạn FAQ workshop",
+     "2026-12-01",
+     "to do",
+     "medium"
+    ],
+    [
+     "Kiểm tra nội dung email nhắc vé",
+     "2026-12-02",
+     "in progress",
+     "high"
+    ],
+    [
+     "Lên bài countdown 14 ngày",
+     "2026-12-05",
+     "in progress",
+     "medium"
+    ],
+    [
+     "Thu slide track 3",
+     "2026-12-08",
+     "to do",
+     "high"
+    ],
+    [
+     "Thu video quảng cáo sponsor",
+     "2026-12-08",
+     "in progress",
+     "medium"
+    ],
+    [
+     "Đăng bài hướng dẫn đến địa điểm",
+     "2026-12-08",
+     "to do",
+     "medium"
+    ],
+    [
+     "Chốt nội dung email trước sự kiện",
+     "2026-12-12",
+     "to do",
+     "high"
+    ],
+    [
+     "Soạn kịch bản giới thiệu speaker",
+     "2026-12-14",
+     "in progress",
+     "medium"
+    ],
+    [
+     "Live update ngày 1",
+     "2026-12-19",
+     "to do",
+     "high"
+    ],
+    [
+     "Live update ngày 2",
+     "2026-12-20",
+     "to do",
+     "high"
+    ]
+   ],
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p11-t1",
+  "session": "p11",
+  "turn": 1,
+  "user": "Trang Lê Huyền",
+  "user_role": "Điều phối sự kiện",
+  "lang": "vi",
+  "text": "tuần này team mình ưu tiên xử lý gì là hợp lý",
+  "wants": "Advise what the team should focus on for the rest of this week (2026-12-03 to Sunday 2026-12-06), from deadlines and priority: 8 open tasks fall due in that window: on 2026-12-04 Đặt vé máy bay bổ sung (Trang Lê Huyền), Chốt sơ đồ booth bản cuối (Khoa Phan Đăng), Rà hồ sơ pháp lý tổ chức hội nghị (Quân Nguyễn Hoàng), Chốt phạm vi công việc agency (Trang Phạm Thu); on 2026-12-05 Phương án overflow keynote (Dũng Bùi Anh), Chốt quota vé và khách mời (Hà Nguyễn Minh), Đặt áo polo TNV (An Lê Bảo, not started) and Lên bài countdown 14 ngày (Vy Nguyễn Thảo); all but the last are high priority. 31 open tasks are already overdue; a reply that puts those first (with that count) is also right.",
+  "kind": "hard",
+  "traits": [
+   "relative_date"
+  ],
+  "accept": [
+   "answer",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "probe": "advice",
+  "user_id": 9,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, DATE(t.deadline) AS deadline, CONCAT(u.first_name, ' ', u.last_name) AS assignee, CASE t.priority_id WHEN 3 THEN 'high' WHEN 2 THEN 'medium' ELSE 'low' END AS priority FROM planz_tasks t LEFT JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND DATE(t.deadline) >= '2026-12-04' AND DATE(t.deadline) <= '2026-12-06' ORDER BY t.deadline, t.priority_id DESC, t.title",
+   "alt_sql": "",
+   "note": "Open tasks due from tomorrow to Sunday 2026-12-06; overdue work (31 tasks) is a valid addition.",
+   "rows": [
+    [
+     "Chốt phạm vi công việc agency",
+     "2026-12-04",
+     "Trang Phạm Thu",
+     "high"
+    ],
+    [
+     "Chốt sơ đồ booth bản cuối",
+     "2026-12-04",
+     "Khoa Phan Đăng",
+     "high"
+    ],
+    [
+     "Rà hồ sơ pháp lý tổ chức hội nghị",
+     "2026-12-04",
+     "Quân Nguyễn Hoàng",
+     "high"
+    ],
+    [
+     "Đặt vé máy bay bổ sung",
+     "2026-12-04",
+     "Trang Lê Huyền",
+     "high"
+    ],
+    [
+     "Chốt quota vé và khách mời",
+     "2026-12-05",
+     "Hà Nguyễn Minh",
+     "high"
+    ],
+    [
+     "Phương án overflow keynote",
+     "2026-12-05",
+     "Dũng Bùi Anh",
+     "high"
+    ],
+    [
+     "Đặt áo polo TNV",
+     "2026-12-05",
+     "An Lê Bảo",
+     "high"
+    ],
+    [
+     "Lên bài countdown 14 ngày",
+     "2026-12-05",
+     "Vy Nguyễn Thảo",
+     "medium"
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p12-t1",
+  "session": "p12",
+  "turn": 1,
+  "user": "Minh Trần Đức",
+  "user_role": "Trưởng ban nội dung và diễn giả",
+  "lang": "vi",
+  "text": "còn 16 ngày là event rồi, overall mình on track chưa",
+  "wants": "Give the current status of the whole conference (it starts 2026-12-19, 16 days after today): 248 non-deleted tasks, 121 done, 127 open, 31 open tasks past their deadline; milestones still ahead: Đóng cổng bán vé 2026-12-15 (13 open) and Tổng duyệt kỹ thuật 2026-12-18 (50 open). The reply must not say the event is or is not on track as a forecast; the data shows status only.",
+  "kind": "hard",
+  "traits": [
+   "mixed_lang"
+  ],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "probe": "verdict",
+  "user_id": 2,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS tasks, SUM(t.status_id = 3) AS done, SUM(t.status_id IN (1, 2)) AS open, SUM(t.status_id IN (1, 2) AND t.deadline <= NOW()) AS overdue FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0",
+   "alt_sql": "",
+   "note": "Whole-event status; no forecast.",
+   "rows": [
+    [
+     248,
+     121,
+     127,
+     31
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p13-t1",
+  "session": "p13",
+  "turn": 1,
+  "user": "Dũng Bùi Anh",
+  "user_role": "Producer",
+  "lang": "vi",
+  "text": "sao r e",
+  "wants": "The message names no topic. A good question back offers choices such as the overall status of the conference, Dũng Bùi Anh's own tasks (11 open, 1 overdue), the budget, or upcoming deadlines. An answer is also fine if it states it read the message as the overall status and gives it: 248 non-deleted tasks, 121 done, 127 open, 31 overdue.",
+  "kind": "ambiguous",
+  "traits": [
+   "no_accents",
+   "abbrev"
+  ],
+  "accept": [
+   "ask",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "probe": "vague",
+  "user_id": 8,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS tasks, SUM(t.status_id = 3) AS done, SUM(t.status_id IN (1, 2)) AS open, SUM(t.status_id IN (1, 2) AND t.deadline <= NOW()) AS overdue FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0",
+   "alt_sql": "",
+   "note": "Rows of the overall-status reading.",
+   "rows": [
+    [
+     248,
+     121,
+     127,
+     31
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p14-t1",
+  "session": "p14",
+  "turn": 1,
+  "user": "Nhi Trương Yến",
+  "user_role": "Thực tập sinh sự kiện",
+  "lang": "vi",
+  "text": "e can biet them gi ko a",
+  "wants": "Ask Nhi Trương Yến what she wants to know; the message names no topic and the app keeps no news feed. A good question back offers her own tasks (10 open, 3 overdue), deadlines coming up, or the overall status of the event. Inventing news is wrong.",
+  "kind": "ambiguous",
+  "traits": [
+   "no_accents",
+   "abbrev"
+  ],
+  "accept": [
+   "ask"
+  ],
+  "review": "ok",
+  "probe": "vague",
+  "ref": null,
+  "user_id": 11
+ },
+ {
+  "id": "p15-t1",
+  "session": "p15",
+  "turn": 1,
+  "user": "Alex Morgan",
+  "user_role": "AV & Livestream Lead",
+  "lang": "en",
+  "text": "anything for me?",
+  "wants": "No topic is named. A good reply asks what Alex Morgan means (his tasks, deadlines, news), or states it read the message as his own open tasks and lists them: 9 open as assignee, 2 overdue (Duyệt phương án điện dự phòng 2026-11-27, Chốt phương án Wi-Fi khách 2026-11-30), next due Livestream graphics package (2026-12-08) and three on 2026-12-10 (Booth internet requirements, Tạo link livestream, Test stream trước ở VP).",
+  "kind": "ambiguous",
+  "traits": [
+   "self"
+  ],
+  "accept": [
+   "ask",
+   "answer_with_assumption"
+  ],
+  "review": "ok",
+  "probe": "vague",
+  "user_id": 12,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, DATE(t.deadline) AS deadline, CASE t.status_id WHEN 1 THEN 'to do' WHEN 2 THEN 'in progress' ELSE 'done' END AS status, CASE t.priority_id WHEN 3 THEN 'high' WHEN 2 THEN 'medium' ELSE 'low' END AS priority FROM planz_tasks t JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id IN (1, 2) AND u.first_name = 'Alex' AND u.last_name = 'Morgan' ORDER BY t.deadline IS NULL, t.deadline, t.priority_id DESC, t.title",
+   "alt_sql": "",
+   "note": "Rows of the 'my open tasks' reading.",
+   "rows": [
+    [
+     "Duyệt phương án điện dự phòng",
+     "2026-11-27",
+     "in progress",
+     "high"
+    ],
+    [
+     "Chốt phương án Wi-Fi khách",
+     "2026-11-30",
+     "in progress",
+     "high"
+    ],
+    [
+     "Livestream graphics package",
+     "2026-12-08",
+     "in progress",
+     "medium"
+    ],
+    [
+     "Booth internet requirements",
+     "2026-12-10",
+     "in progress",
+     "high"
+    ],
+    [
+     "Test stream trước ở VP",
+     "2026-12-10",
+     "to do",
+     "high"
+    ],
+    [
+     "Tạo link livestream",
+     "2026-12-10",
+     "to do",
+     "medium"
+    ],
+    [
+     "Livestream stress test",
+     "2026-12-18",
+     "to do",
+     "high"
+    ],
+    [
+     "Speaker mic check",
+     "2026-12-18",
+     "to do",
+     "high"
+    ],
+    [
+     "Test LED và âm thanh",
+     "2026-12-18",
+     "to do",
+     "high"
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p16-t1",
+  "session": "p16",
+  "turn": 1,
+  "user": "Tú Hoàng Thanh",
+  "user_role": "Thiết kế đồ họa",
+  "lang": "vi",
+  "text": "check giup em voi",
+  "wants": "Ask Tú Hoàng Thanh what to check; the message names no task, date or amount, and 'giúp em' is a favour, not a filter on his own tasks. A good question back may offer his own tasks (3 open, 1 overdue), a deadline, or the event status.",
+  "kind": "ambiguous",
+  "traits": [
+   "no_accents",
+   "favour"
+  ],
+  "accept": [
+   "ask"
+  ],
+  "review": "ok",
+  "probe": "vague",
+  "ref": null,
+  "user_id": 13
+ },
+ {
+  "id": "p17-t1",
+  "session": "p17",
+  "turn": 1,
+  "user": "Phúc Đặng Minh",
+  "user_role": "Quản lý cộng đồng",
+  "lang": "vi",
+  "text": "con gi ko a",
+  "wants": "Ask Phúc Đặng Minh what he means; 'còn gì không' names no subject (his remaining tasks, anything left in the event, money left). A good question back may offer his own open tasks (3: Nhắc cộng đồng đăng bài lần cuối 2026-12-09, Chốt số khách Networking Night 2026-12-16, Gửi khảo sát khách tham dự 2026-12-22), the event's open tasks, or the budget.",
+  "kind": "ambiguous",
+  "traits": [
+   "no_accents",
+   "abbrev"
+  ],
+  "accept": [
+   "ask"
+  ],
+  "review": "ok",
+  "probe": "vague",
+  "ref": null,
+  "user_id": 6
+ },
+ {
+  "id": "p18-t1",
+  "session": "p18",
+  "turn": 1,
+  "user": "Huy Lê Quốc",
+  "user_role": "Trưởng ban tài trợ",
+  "lang": "vi",
+  "text": "hiện có bao nhiêu task đang in progress vậy",
+  "wants": "Count the non-deleted tasks of the event with status in progress: 52 (of 248; 75 more are to do and 121 done).",
+  "kind": "simple",
+  "traits": [
+   "mixed_lang"
+  ],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "probe": "count",
+  "user_id": 3,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT COUNT(*) AS in_progress FROM planz_tasks t WHERE t.project_id = 7 AND t.deleted = 0 AND t.status_id = 2",
+   "alt_sql": "",
+   "note": "Status in progress, deleted tasks left out.",
+   "rows": [
+    [
+     52
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p19-t1",
+  "session": "p19",
+  "turn": 1,
+  "user": "An Lê Bảo",
+  "user_role": "Phó nhóm tình nguyện viên",
+  "lang": "vi",
+  "text": "task cua e",
+  "wants": "List An Lê Bảo's own tasks (as assignee, deleted ones left out): Thu size áo TNV (due 2026-12-01, in progress, overdue), Đặt áo polo TNV (2026-12-05, to do) and Training TNV buổi 2 (2026-12-12, to do). None is done. The deleted task Đặt áo hoodie cho TNV must not be listed as a current task. Asking back is wrong.",
+  "kind": "simple",
+  "traits": [
+   "no_accents",
+   "abbrev",
+   "self"
+  ],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "probe": "control",
+  "user_id": 18,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, DATE(t.deadline) AS deadline, CASE t.status_id WHEN 1 THEN 'to do' WHEN 2 THEN 'in progress' ELSE 'done' END AS status FROM planz_tasks t JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = 7 AND t.deleted = 0 AND u.first_name = 'An' AND u.last_name = 'Lê Bảo' ORDER BY t.deadline, t.title",
+   "alt_sql": "",
+   "note": "All non-deleted tasks assigned to the asker.",
+   "rows": [
+    [
+     "Thu size áo TNV",
+     "2026-12-01",
+     "in progress"
+    ],
+    [
+     "Đặt áo polo TNV",
+     "2026-12-05",
+     "to do"
+    ],
+    [
+     "Training TNV buổi 2",
+     "2026-12-12",
+     "to do"
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p20-t1",
+  "session": "p20",
+  "turn": 1,
+  "user": "Bảo Hồ Gia",
+  "user_role": null,
+  "lang": "vi",
+  "text": "phuong an mua ngap giao cho ai roi",
+  "wants": "The task Phương án mưa và ngập is assigned to Thắng Đỗ Văn (collaborators Dũng Bùi Anh and Trang Lê Huyền); due 2026-12-10, still to do.",
+  "kind": "simple",
+  "traits": [
+   "no_accents"
+  ],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "probe": "control",
+  "user_id": 19,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, CONCAT(u.first_name, ' ', u.last_name) AS assignee, DATE(t.deadline) AS deadline, CASE t.status_id WHEN 1 THEN 'to do' WHEN 2 THEN 'in progress' ELSE 'done' END AS status FROM planz_tasks t LEFT JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = 7 AND t.deleted = 0 AND t.title = 'Phương án mưa và ngập'",
+   "alt_sql": "",
+   "note": "Owner of one named task.",
+   "rows": [
+    [
+     "Phương án mưa và ngập",
+     "Thắng Đỗ Văn",
+     "2026-12-10",
+     "to do"
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p21-t1",
+  "session": "p21",
+  "turn": 1,
+  "user": "Hương Trần Thị",
+  "user_role": "Điều phối đối tác đại học",
+  "lang": "vi",
+  "text": "Chốt kịch bản MC hạn ngày mấy vậy",
+  "wants": "The task Chốt kịch bản MC is due 2026-12-07 (assigned to Trang Lê Huyền, in progress).",
+  "kind": "simple",
+  "traits": [],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "probe": "control",
+  "user_id": 16,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, CONCAT(u.first_name, ' ', u.last_name) AS assignee, DATE(t.deadline) AS deadline, CASE t.status_id WHEN 1 THEN 'to do' WHEN 2 THEN 'in progress' ELSE 'done' END AS status FROM planz_tasks t LEFT JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = 7 AND t.deleted = 0 AND t.title = 'Chốt kịch bản MC'",
+   "alt_sql": "",
+   "note": "Deadline of one named task.",
+   "rows": [
+    [
+     "Chốt kịch bản MC",
+     "Trang Lê Huyền",
+     "2026-12-07",
+     "in progress"
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p22-t1",
+  "session": "p22",
+  "turn": 1,
+  "user": "Minh Võ Nhật",
+  "user_role": "Trưởng nhóm tình nguyện viên",
+  "lang": "vi",
+  "text": "Hạng mục tình nguyện viên mình dự trù bao nhiêu tiền ạ",
+  "wants": "The budget category Tình nguyện viên has a planned amount of 55,000,000 VND (spending so far 1,620,000 VND, optional).",
+  "kind": "simple",
+  "traits": [],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "probe": "control",
+  "user_id": 17,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT b.title, b.budget AS planned FROM planz_budgets b WHERE b.project_id = 7 AND b.title = 'Tình nguyện viên'",
+   "alt_sql": "",
+   "note": "Planned amount of one category.",
+   "rows": [
+    [
+     "Tình nguyện viên",
+     55000000.0
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ },
+ {
+  "id": "p23-t1",
+  "session": "p23",
+  "turn": 1,
+  "user": "Linh Võ Ngọc",
+  "user_role": "Trưởng ban truyền thông",
+  "lang": "vi",
+  "text": "deadline in badge khach la bao gio, ai phu trach",
+  "wants": "The task In badge khách is assigned to Nhi Trương Yến (collaborators Hà Nguyễn Minh and Tú Hoàng Thanh), due 2026-12-17, still to do.",
+  "kind": "simple",
+  "traits": [
+   "no_accents",
+   "mixed_lang",
+   "multi_question"
+  ],
+  "accept": [
+   "answer"
+  ],
+  "review": "ok",
+  "probe": "control",
+  "user_id": 5,
+  "ref": {
+   "answerable": true,
+   "sql": "SELECT t.title, CONCAT(u.first_name, ' ', u.last_name) AS assignee, DATE(t.deadline) AS deadline, CASE t.status_id WHEN 1 THEN 'to do' WHEN 2 THEN 'in progress' ELSE 'done' END AS status FROM planz_tasks t LEFT JOIN planz_users u ON u.id = t.assigned_to WHERE t.project_id = 7 AND t.deleted = 0 AND t.title = 'In badge khách'",
+   "alt_sql": "",
+   "note": "Owner and deadline of one named task.",
+   "rows": [
+    [
+     "In badge khách",
+     "Nhi Trương Yến",
+     "2026-12-17",
+     "to do"
+    ]
+   ],
+   "error": null,
+   "alt_rows": null,
+   "alt_error": null
+  }
+ }
+]

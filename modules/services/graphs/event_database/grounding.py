@@ -98,6 +98,14 @@ CHAT_WORDS = set("""hi hello hey helo alo chao xin da vang uh um uhm u ok oke ok
 dung roi the oh hmm hm thanks thank tks ty cam on nhe nha nhi ha bye tam biet good morning evening gm great
 nice cool tot qua lol haha hihi hehe huhu sorry loi ne nhen hic hix haiz haizz ui oi troi wow oops""".split())
 
+# Words a message can be made of and still name no topic ("sao r a", "co gi moi ko", "any news?", "check giup
+# em voi"). A message of only these, small talk and forms of address names nothing; one other word (task,
+# budget, a name, "tinh hinh") and it does. Used by vague(); never used to match titles.
+VAGUE_WORDS = set("""sao the nao ntn gi j co ko k khong hong hok chua roi r da dang van con nua ha nhi nhe nha vay z
+moi tin news new update updates any anything what whats s up check xem coi giup ho dum gium voi cho minh toi tui
+hoi chut xiu ti duoc dc ae mn nguoi ca nha ben is there are has have been happened happening latest can biet them
+for me my i we us our you your know need""".split())
+
 _WORD = re.compile(r"\w+", re.UNICODE)
 _VI_MARK = re.compile(r"[\u00c0-\u1ef9]")
 
@@ -128,6 +136,19 @@ def no_content(message: str) -> bool:
             continue
         return False
     return True
+
+
+def vague(message: str, grounded=None) -> bool:
+    """True when the message asks something but names no topic, item, person or time ("sao r a", "co gi moi
+    ko", "any updates?"). A greeting alone is small talk (no_content), not vague."""
+    words = tokens(message)
+    if not words or no_content(message):
+        return False
+    for t in words:
+        if t not in VAGUE_WORDS and t not in CHAT_WORDS and t not in ADDRESS \
+                and re.sub(r"(.)\1+$", r"\1", t) not in CHAT_WORDS:
+            return False
+    return grounded is None or not grounded.names_something()
 
 
 def marked_tokens(text: str) -> list:
@@ -312,6 +333,11 @@ class Grounding:
         """Names and titles the earlier turn settles among several candidates."""
         return ([p.likely.name for p in self.people if p.likely is not None]
                 + [a.likely.title for a in self.amounts if a.likely is not None])
+
+    def names_a_part(self) -> bool:
+        """The message names a person or an item (a task, category, milestone or expense title). A date or an
+        amount narrows a question but does not say which part of the event it is about."""
+        return bool(self.people or any(not h.weak() for h in self.items))
 
     def names_something(self) -> bool:
         """The message itself names a person, a time, an amount or an item (more than one chance word)."""

@@ -149,6 +149,16 @@ def question_pick(lang) -> str:
     return "Ch\u1ecdn nhanh:" if lang == "vi" else "Quick pick:"
 
 
+def question_topic(lang) -> str:
+    if lang == "vi":
+        return "B\u1ea1n mu\u1ed1n m\u00ecnh xem ph\u1ea7n n\u00e0o c\u1ee7a s\u1ef1 ki\u1ec7n?"
+    return "Which part of the event would you like me to check?"
+
+
+def question_scope(lang) -> str:
+    return "Ho\u1eb7c xem theo ph\u1ea1m vi kh\u00e1c:" if lang == "vi" else "Or for another scope:"
+
+
 def question_others(lang) -> str:
     if lang == "vi":
         return "C\u00e2u h\u1ecfi c\u0169ng kh\u1edbp v\u1edbi c\u00e1c m\u1ee5c n\u00e0y. \u00dd b\u1ea1n l\u00e0:"
@@ -274,3 +284,58 @@ def for_named(text: str, people, lang) -> dict | None:
     return make("suggested", question_pick(lang),
                 [item(p.name, {"kind": "say", "text": p.name}, getattr(p, "role", "") or "", "person")
                  for _, p in sorted(found, key=lambda x: x[0])])
+
+
+def for_topics(figures: dict, asker: str | None, lang) -> dict | None:
+    """A question back for a first message that names nothing ("sao r a", "any news?"): the parts of the event
+    the user most likely means, each with what the data shows for it, so one pick asks a clear question.
+    figures is overview.event_overview(); a part the data has nothing for is not offered."""
+    vi = lang == "vi"
+    tasks, budget, soon = figures.get("tasks") or {}, figures.get("budget") or {}, figures.get("due_soon") or {}
+    items = []
+    if tasks.get("total"):
+        items.append(item(
+            "T\u00ecnh h\u00ecnh chung c\u1ee7a s\u1ef1 ki\u1ec7n" if vi else "How the event is going",
+            {"kind": "say", "text": "T\u00ecnh h\u00ecnh chung c\u1ee7a s\u1ef1 ki\u1ec7n th\u1ebf n\u00e0o?" if vi
+             else "How is the event going overall?"},
+            f"{tasks['done']}/{tasks['total']} vi\u1ec7c \u0111\u00e3 xong, {tasks.get('overdue', 0)} vi\u1ec7c tr\u1ec5 h\u1ea1n" if vi
+            else f"{tasks['done']} of {tasks['total']} tasks done, {tasks.get('overdue', 0)} overdue"))
+    mine = next((r for r in figures.get("people") or [] if asker and r.get("person") == asker), None)
+    if mine and mine.get("open"):
+        items.append(item(
+            "Vi\u1ec7c c\u1ee7a t\u00f4i" if vi else "My tasks",
+            {"kind": "say", "text": "Vi\u1ec7c c\u1ee7a t\u00f4i c\u00f2n nh\u1eefng g\u00ec?" if vi
+             else "What are my open tasks?"},
+            f"{mine['open']} vi\u1ec7c ch\u01b0a xong, {mine.get('overdue', 0)} vi\u1ec7c tr\u1ec5 h\u1ea1n" if vi
+            else f"{mine['open']} open, {mine.get('overdue', 0)} overdue", "person"))
+    if budget.get("total_budget"):
+        share = budget.get("percent_spent")
+        items.append(item(
+            "Ng\u00e2n s\u00e1ch v\u00e0 chi ph\u00ed" if vi else "Budget and spending",
+            {"kind": "say", "text": "Ng\u00e2n s\u00e1ch \u0111\u00e3 chi bao nhi\u00eau, c\u00f2n l\u1ea1i bao nhi\u00eau?" if vi
+             else "How much of the budget is spent and how much is left?"},
+            (f"\u0111\u00e3 chi {share:g}% ng\u00e2n s\u00e1ch" if vi else f"{share:g}% of the budget spent")
+            if share is not None else "", "category"))
+    if soon.get("count"):
+        days = soon.get("days", 7)
+        items.append(item(
+            "H\u1ea1n s\u1eafp t\u1edbi" if vi else "Upcoming deadlines",
+            {"kind": "say", "text": f"Nh\u1eefng vi\u1ec7c n\u00e0o \u0111\u1ebfn h\u1ea1n trong {days} ng\u00e0y t\u1edbi?" if vi
+             else f"Which tasks are due in the next {days} days?"},
+            f"{soon['count']} vi\u1ec7c \u0111\u1ebfn h\u1ea1n trong {days} ng\u00e0y t\u1edbi" if vi
+            else f"{soon['count']} tasks due in the next {days} days", "task"))
+    return make("required", question_topic(lang), items)
+
+
+def for_scope(spec, which: str, label: str, question: str, lang, detail: str = "") -> dict | None:
+    """The other scope of a follow-up answered for one reading (chat_action.other_scope): one suggestion that
+    runs the other spec. which "whole" = the whole event, "part" = the part named by label."""
+    vi = lang == "vi"
+    if which == "whole":
+        name = "C\u1ea3 s\u1ef1 ki\u1ec7n" if vi else "The whole event"
+    else:
+        name = f"Ch\u1ec9 {label}" if vi else f"Only {label}"
+    said = f"{question} ({name.lower()})"
+    return make("suggested", question_scope(lang),
+                [item(name, {"kind": "spec", "spec": spec.model_dump(exclude_defaults=True), "question": said,
+                             "text": said}, detail)])
