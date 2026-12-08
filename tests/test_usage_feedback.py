@@ -325,7 +325,7 @@ def test_feedback_that_cannot_be_used_is_refused_with_the_reason(feedback_api, b
 
 
 def test_feedback_follows_the_auth_mode_and_the_rate_limit(feedback_api, monkeypatch):
-    secret = "test-secret-0123456789abcdef"
+    secret = "test-secret-0123456789abcdef-0123456789"
     monkeypatch.setenv("PLANZ_AUTH_MODE", "enforce")
     monkeypatch.setenv("PLANZ_AUTH_SECRET", secret)
     body = {"conversation_id": "c1", "rating": "up", "project_id": "7", "user_id": 3}
@@ -395,3 +395,22 @@ def test_admin_usage_endpoint_sums_tokens_and_cost(feedback_api, monkeypatch):
         {"workflow": "chat", "model": "gpt-6-luna", "traces": 2, "llm_calls": 2, "prompt_tokens": 200,
          "completion_tokens": 40, "cost_usd": 0.5}]
     assert feedback_api.get("/traces/usage?days=0").status_code == 422
+
+
+def test_feedback_cannot_be_attached_to_another_owners_answer(feedback_api, monkeypatch):
+    from modules.services import auth
+    from modules.services.trace_store import default_store
+    monkeypatch.setenv("PLANZ_TRACE_ADMIN", "1")
+    mine = default_store().record("chat", "answer", input="q", subject_id=auth.conversation_key("7", 3, "c1"))
+    theirs = default_store().record("chat", "answer", input="q", subject_id=auth.conversation_key("8", 4, "c9"))
+    assert mine and theirs
+    base = {"rating": "down", "project_id": "7", "user_id": 3}
+    assert feedback_api.post("/chat/feedback", json={**base, "trace_id": mine}).status_code == 201
+    # someone else's answer, and nothing else to file the rating under: refused
+    assert feedback_api.post("/chat/feedback", json={**base, "trace_id": theirs}).status_code == 404
+    # with the caller's own conversation id the rating is kept, without the foreign trace
+    kept = feedback_api.post("/chat/feedback", json={**base, "trace_id": theirs, "conversation_id": "c1"})
+    assert kept.status_code == 201
+    rows = feedback_api.get("/traces/feedback").json()["data"]
+    assert [r["trace_id"] for r in rows if r["id"] == kept.json()["id"]] == [None]
+    assert theirs not in [r["trace_id"] for r in rows]

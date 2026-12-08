@@ -4,6 +4,7 @@ Written before the code (test-first). The database is a small SQLite file behind
 so no MySQL server or OpenAI key is needed.
 """
 import html
+import logging
 import re
 import sqlite3
 
@@ -451,6 +452,58 @@ def test_real_example_selector_gets_a_text_project_id(monkeypatch, tmp_path, db)
     assert out["answer"] == "<p>ok</p>" and out["rows"]
     prompt = next(p for kind, p in llm.calls if kind == "QueryResponse")
     assert "SQL query:" in prompt  # examples were selected and shown
+
+
+def test_markup_from_stored_text_is_removed_before_the_answer_leaves(monkeypatch, tmp_path, planz, caplog):
+    """A model that repeats a stored title with markup in it: the answer is cleaned at the one exit, and said so."""
+    evil = '<p>Late: <img src=x onerror=alert(1)>Book venue <a href="javascript:alert(1)">open</a></p><script>x()</script>'
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "QueryResponse": [_query(GOOD)]}, text=lambda prompt: evil)
+    bot = _bot(monkeypatch, tmp_path, planz, llm)
+    with caplog.at_level(logging.WARNING):
+        out = bot.answer_with_details("c1", "Show all tasks", 7, 1, "")
+    assert out["answer"] == "<p>Late: Book venue <a>open</a></p>"
+    assert out["markup_removed"] == {"<img>": 1, "link": 1, "<script>": 1}
+    assert "markup removed" in caplog.text and "c1" in caplog.text
+    assert bot.execute_workflow("c2", "Show all tasks", 7, 1, "") == "<p>Late: Book venue <a>open</a></p>"
+
+
+def test_a_database_error_reaches_the_model_without_our_statement_or_the_database_name(monkeypatch, tmp_path,
+                                                                                         planz, caplog):
+    """The model gets the driver's message to fix its query; the statement that ran and the schema name stay here."""
+    from sqlalchemy.exc import ProgrammingError
+    event_sql = import_graph_module("modules.services.graphs.event_database.event_sql")
+
+    class Driver(Exception):
+        pass
+    raised = ProgrammingError("SELECT secret_view FROM (SELECT * FROM planz_tasks WHERE project_id = 7) AS t", {},
+                              Driver(1146, "Table 'planz_prod.planz_nope' doesn't exist"))
+
+    class Db:
+        class _engine:
+            class url:
+                database = "planz_prod"
+    said = event_sql.db_error_for_model(raised, Db)
+    assert said == """(1146, "Table 'planz_nope' doesn't exist")"""
+    assert event_sql.db_error_for_model(ValueError("x " * 400)) == ("x " * 400).strip()[:300]
+
+    llm = FakeLLM({"ClassificationOutput": [_classified()], "QueryResponse": [_query(GOOD)]})
+    bot = _bot(monkeypatch, tmp_path, planz, llm)
+    real, calls = planz._execute, []
+
+    def fail_once(sql, *a, **k):
+        own_query = str(sql).startswith("SELECT `title` FROM")
+        if own_query:
+            calls.append(sql)
+            if len(calls) == 1:
+                raise raised
+        return real(sql, *a, **k)
+    monkeypatch.setattr(planz, "_execute", fail_once)
+    with caplog.at_level(logging.ERROR):
+        out = bot.answer_with_details("c1", "Show all tasks", 7, 1, "")
+    assert out["rows"] and len(calls) >= 2
+    retry = [p for kind, p in llm.calls if kind == "QueryResponse"][-1]
+    assert "planz_nope" in retry and "secret_view" not in retry and "[SQL:" not in retry
+    assert "secret_view" in caplog.text  # the full error is still in the log for us
 
 
 # ---------- tools first ----------
@@ -971,7 +1024,7 @@ def test_not_stored_and_read_only_replies_are_written_by_code(monkeypatch, tmp_p
 def test_small_talk_reply_is_still_the_models_text(monkeypatch, tmp_path, planz):
     llm = FakeLLM({"ChatAction": [_action(action="reply", question="thanks", reply="You're welcome!")]})
     out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "thanks a lot", 7, 5, "")
-    assert "You&#x27;re welcome!" in out["answer"] and "reply_kind" not in out["trace"]
+    assert out["answer"] == "<p>You're welcome!</p>" and "reply_kind" not in out["trace"]
 
 
 def test_overview_is_computed_by_code_and_written_from_its_points(monkeypatch, tmp_path, planz):
@@ -1062,3 +1115,266 @@ def test_model_written_list_cut_by_the_row_cap_states_the_real_total(monkeypatch
     state = {}
     bot._count_behind_limit(state, checked, query)
     assert "may not be complete" in state["tool_note"] and "tool_total" not in state
+
+
+# ---------- guard: the scope is enforced by the rewrite, not by how the query was written ----------
+
+def _scoped_rows(planz, sql):
+    r = check(sql)
+    assert r["ok"], r["problems"]
+    return [tuple(dict(x).values()) for x in planz._execute(r["run_sql"])]
+
+
+# Each of these passed the project-filter check before the rewrite and read project 8 (or every user).
+LEAKY = [
+    "SELECT title FROM planz_tasks WHERE NOT project_id = 7",
+    "SELECT title FROM planz_tasks WHERE (project_id = 7) = 0",
+    "SELECT title, project_id = 7 AS mine FROM planz_tasks",
+    "SELECT title FROM planz_tasks WHERE CASE WHEN project_id = 7 THEN 0 ELSE 1 END = 1",
+    "SELECT title FROM planz_tasks WHERE project_id = 7 UNION SELECT title FROM planz_tasks",
+    "SELECT t2.title FROM planz_tasks t JOIN planz_tasks t2 ON t2.id <> t.id WHERE t.project_id = 7",
+    "SELECT t.title FROM planz_tasks t WHERE EXISTS (SELECT 1 FROM planz_projects p WHERE p.id = 7)",
+    "SELECT title FROM planz_tasks WHERE project_id = 7 /*! OR 1 = 1 */",
+    "SELECT title FROM planz_tasks WHERE project_id = 7 /*!50000 UNION SELECT title FROM planz_tasks */",
+    "SELECT p2.title FROM planz_projects p JOIN planz_projects p2 ON p2.id <> p.id WHERE p.id = 7",
+]
+
+
+@pytest.mark.parametrize("sql", LEAKY)
+def test_no_way_of_writing_the_query_reads_another_project(planz, sql):
+    text = str(_scoped_rows(planz, sql))
+    assert "Other project task" not in text and "Secret task" not in text and "year-end" not in text
+
+
+def test_people_roles_and_settings_are_limited_to_this_project(planz):
+    """Tables without a project_id: only people on this project's tasks, their roles, display settings."""
+    names = {r[0] for r in _scoped_rows(planz, "SELECT u.first_name FROM planz_users u, planz_projects p WHERE p.id = 7")}
+    assert names == {"Lan Anh", "Minh", "James", "Khang"}   # Hoa is on project 8 only
+    holders = {r[0] for r in _scoped_rows(
+        planz, "SELECT rp.user_id FROM planz_roles_in_project rp, planz_projects p WHERE p.id = 7")}
+    assert holders == {1, 5}                                 # user 4 holds a role, but is not on this project
+    planz._execute("INSERT INTO planz_settings VALUES ('smtp_password', 'hunter2')")
+    settings = _scoped_rows(planz, "SELECT s.setting_name, s.setting_value FROM planz_settings s, planz_projects p "
+                                   "WHERE p.id = 7")
+    assert settings == [("currency_symbol", "$")]
+
+
+def test_roles_table_with_a_project_column_is_limited_by_it():
+    rules = guard.scope_rules({"planz_roles_in_project": {"user_id", "role_id", "project_id"},
+                               "planz_clients": {"id", "company_name"}, "planz_notes": {"id", "project_id"}})
+    assert rules["planz_roles_in_project"] == "roles_by_project" and rules["planz_notes"] == "project"
+    assert "planz_clients" not in rules
+    r = guard.check_sql("SELECT r.title FROM planz_roles r, planz_roles_in_project rp WHERE rp.project_id = 7",
+                        project_id=7, allowed_tables=TABLES, rules=rules)
+    ran = r["run_sql"].replace("`", "")     # names are written in backticks
+    assert r["ok"] and ran.count("project_id = 7") >= 3 and "FIND_IN_SET" not in ran
+
+
+def test_table_with_no_scope_rule_is_refused_not_read_whole():
+    r = guard.check_sql("SELECT c.company_name FROM planz_clients c, planz_projects p WHERE p.id = 7", project_id=7,
+                        allowed_tables=TABLES + ["planz_clients"])
+    assert not r["ok"] and codes(r) == ["unknown_table"] and "cannot be limited" in r["problems"][0]["detail"]
+    assert r["run_sql"] is None
+
+
+@pytest.mark.parametrize("sql", [
+    "SELECT VERSION() FROM planz_projects WHERE id = 7",
+    "SELECT USER(), DATABASE() FROM planz_projects WHERE id = 7",
+    "SELECT CURRENT_USER FROM planz_projects WHERE id = 7",
+    "SELECT @@version FROM planz_projects WHERE id = 7",
+    "SELECT @x := 5 FROM planz_projects WHERE id = 7",
+    "SELECT UPDATEXML(1, CONCAT(0x7e, title), 1) FROM planz_projects WHERE id = 7",
+    "SELECT SOME_NEW_FUNCTION(title) FROM planz_projects WHERE id = 7",
+])
+def test_server_details_variables_and_unlisted_functions_are_refused(sql):
+    assert codes(check(sql)) == ["forbidden_function"]
+
+
+def test_plain_functions_the_chat_uses_still_run(planz):
+    sql = ("SELECT COUNT(*) AS n, COALESCE(SUM(points), 0), GROUP_CONCAT(title), MAX(DATEDIFF(NOW(), deadline)) "
+           "FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND FIND_IN_SET('5', collaborators) >= 0")
+    assert check(sql)["ok"]
+
+
+def test_writes_are_refused_whatever_the_wrapping():
+    for sql in ("DELETE FROM planz_tasks WHERE project_id = 7", "UPDATE planz_tasks SET title = 'x' WHERE project_id = 7",
+                "DROP TABLE planz_tasks", "TRUNCATE TABLE planz_tasks", "INSERT INTO planz_tasks (id) VALUES (1)",
+                "WITH x AS (SELECT 1) DELETE FROM planz_tasks WHERE project_id = 7",
+                "SELECT title FROM planz_tasks WHERE project_id = 7; DELETE FROM planz_tasks",
+                "SELECT title FROM planz_tasks WHERE project_id = 7 FOR UPDATE",
+                "CALL some_procedure()", "SET GLOBAL read_only = 0", "GRANT ALL ON *.* TO 'x'"):
+        r = check(sql)
+        assert not r["ok"] and r["run_sql"] is None, sql
+
+
+def test_a_limit_the_model_wrote_is_capped(planz):
+    r = check("SELECT title FROM planz_tasks WHERE project_id = 7 LIMIT 100000000")
+    assert r["ok"] and not r["added_limit"] and r["run_sql"].rstrip().endswith(f"LIMIT {guard.HARD_MAX_ROWS}")
+    small = check("SELECT title FROM planz_tasks WHERE project_id = 7 LIMIT 3")
+    assert small["run_sql"].rstrip().endswith("LIMIT 3") and len(planz._execute(small["run_sql"])) == 3
+
+
+def test_the_scoped_query_returns_what_the_plain_one_did(planz):
+    """For a query that was already right the views change nothing."""
+    for sql in (LAN.format("Lan Anh"),
+                "SELECT b.title, SUM(e.amount) FROM planz_budgets b JOIN planz_expenses e ON e.budget_id = b.id "
+                "WHERE b.project_id = 7 GROUP BY b.title ORDER BY b.title",
+                "WITH late AS (SELECT * FROM planz_tasks WHERE project_id = 7 AND deadline < NOW()) "
+                "SELECT COUNT(*) FROM late"):
+        r = check(sql)
+        assert r["ok"], r["problems"]
+        plain = [tuple(dict(x).values()) for x in planz._execute(r["sql"])]
+        assert plain == [tuple(dict(x).values()) for x in planz._execute(r["run_sql"])] and plain
+
+
+# ---------- found by an independent review of the rewrite (2026-12-08): each of these was accepted
+
+# A name defined by WITH was skipped by the table checks everywhere in the query, also where MySQL reads the
+# real table of that name: outside a nested WITH, or inside the definition itself.
+CTE_TRICKS = [
+    "SELECT title, project_id FROM planz_tasks WHERE EXISTS (WITH planz_tasks AS (SELECT 7 AS project_id) "
+    "SELECT 1 FROM planz_tasks WHERE project_id = 7)",
+    "SELECT e.title FROM planz_expenses e JOIN (WITH planz_expenses AS (SELECT 7 AS project_id) "
+    "SELECT project_id FROM planz_expenses) d ON d.project_id = 7 WHERE e.project_id = 7",
+    "SELECT name FROM sqlite_master WHERE EXISTS (WITH sqlite_master AS (SELECT 7 AS project_id) "
+    "SELECT 1 FROM sqlite_master WHERE project_id = 7)",
+    "WITH planz_tasks AS (SELECT * FROM planz_tasks) SELECT title FROM planz_tasks WHERE (project_id = 7) = 0",
+    "WITH secret_table AS (SELECT * FROM secret_table) SELECT * FROM secret_table WHERE project_id = 7",
+    "WITH a AS (SELECT * FROM b WHERE project_id = 7), b AS (SELECT 7 AS project_id) SELECT * FROM a",
+    # a CTE in place of the table the views of people and roles read
+    "WITH planz_tasks AS (SELECT 7 AS project_id, 0 AS assigned_to, '1,2,3,4,5' AS collaborators) "
+    "SELECT u.id, u.first_name FROM planz_users u, planz_tasks t WHERE t.project_id = 7",
+    "WITH planz_roles_in_project AS (SELECT 1 AS role_id, 4 AS user_id) SELECT r.title FROM planz_roles r, "
+    "planz_projects p WHERE p.id = 7",
+    "WITH scope_t AS (SELECT 7 AS project_id) SELECT * FROM scope_t WHERE project_id = 7",
+    "WITH RECURSIVE r AS (SELECT 1 AS n, 7 AS project_id UNION ALL SELECT n + 1, 7 FROM r WHERE n < 1000) "
+    "SELECT COUNT(*) FROM r a, r b, r c WHERE a.project_id = 7",
+]
+
+
+@pytest.mark.parametrize("sql", CTE_TRICKS)
+def test_a_with_name_cannot_stand_in_for_a_table(sql):
+    r = check(sql)
+    assert not r["ok"] and r["run_sql"] is None
+    assert {p["check"] for p in r["problems"]} & {"unknown_table", "forbidden_operation"}
+
+
+def test_ordinary_with_queries_still_run(planz):
+    rows = _scoped_rows(planz, "WITH late AS (SELECT title FROM planz_tasks WHERE project_id = 7 AND status_id = 1), "
+                               "n AS (SELECT COUNT(*) AS c FROM late) SELECT late.title, n.c FROM late, n")
+    assert rows and "Secret task" not in str(rows) and {r[1] for r in rows} == {len(rows)}
+    union = _scoped_rows(planz, "WITH a AS (SELECT title FROM planz_tasks WHERE project_id = 7) "
+                                "SELECT title FROM a UNION SELECT title FROM a")
+    assert len(union) == 7
+
+
+def test_fetch_first_cannot_replace_the_row_limit():
+    r = check("SELECT a.title FROM planz_tasks a, planz_tasks b WHERE a.project_id = 7 FETCH FIRST 100000000 ROWS ONLY")
+    assert not r["ok"] and "LIMIT" in r["problems"][0]["detail"]
+    for sql in ("SELECT title FROM planz_tasks WHERE project_id = 7 LIMIT 5, 100000000",
+                "SELECT title FROM planz_tasks WHERE project_id = 7 UNION SELECT title FROM planz_tasks LIMIT 9999"):
+        kept = check(sql)
+        assert kept["ok"] and f"LIMIT {guard.HARD_MAX_ROWS}" in kept["run_sql"] and "9999" not in kept["run_sql"] \
+            and "100000000" not in kept["run_sql"], kept["run_sql"]
+
+
+def test_only_listed_columns_of_people_can_be_read(tmp_path):
+    """planz_users also holds password hashes and contact data; the view shows a short list of columns."""
+    import sqlite3
+    from fake_planz import make_fake_db
+    path = tmp_path / "users.sqlite"
+    db = make_fake_db(path)
+    con = sqlite3.connect(str(path))
+    con.executescript("ALTER TABLE planz_users ADD COLUMN password TEXT; ALTER TABLE planz_users ADD COLUMN email TEXT;"
+                      "ALTER TABLE planz_users ADD COLUMN job_title TEXT;"
+                      "UPDATE planz_users SET password = 'hash-' || id, email = 'u' || id || '@x.vn', job_title = 'MC';"
+                      "ALTER TABLE planz_budgets ADD COLUMN api_token TEXT; UPDATE planz_budgets SET api_token = 'tok';")
+    con.commit()
+    con.close()
+    columns = guard.table_columns(db, TABLES)
+    assert guard.visible_columns("planz_users", columns) == ["id", "first_name", "last_name", "job_title"]
+    assert "api_token" not in guard.visible_columns("planz_budgets", columns)
+    assert guard.visible_columns("planz_tasks", columns) is None            # nothing to hide: all columns
+    assert guard.visible_columns("planz_users", None) == ["id", "first_name", "last_name"]   # columns unknown
+
+    def run(sql):
+        r = guard.check_sql(sql, project_id=7, allowed_tables=TABLES, rules=guard.scope_rules(columns), columns=columns)
+        assert r["ok"], r["problems"]
+        return [dict(x) for x in db._execute(r["run_sql"])]
+
+    everything = run("SELECT u.* FROM planz_users u, planz_projects p WHERE p.id = 7")
+    assert set(everything[0]) == {"id", "first_name", "last_name", "job_title"} and "hash-" not in str(everything)
+    assert "tok" not in str(run("SELECT * FROM planz_budgets WHERE project_id = 7"))
+    for hidden in ("u.password", "u.email"):
+        with pytest.raises(Exception, match="no such column"):
+            run(f"SELECT {hidden} FROM planz_users u, planz_projects p WHERE p.id = 7")
+
+
+@pytest.mark.parametrize("call", ["REPEAT('a', 60000000)", "SPACE(60000000)", "RPAD(title, 60000000, 'a')",
+                                  "LPAD(title, 60000000, 'a')", "UUID()", "mysql.concat(title)",
+                                  "title REGEXP '(a+)+$'", "HOST(1)", "SEQ4()"])
+def test_functions_outside_the_list_are_refused_whatever_the_parser_calls_them(call):
+    r = check(f"SELECT {call} AS x FROM planz_tasks WHERE project_id = 7")
+    assert not r["ok"] and {p["check"] for p in r["problems"]} == {"forbidden_function"}
+
+
+def test_a_bare_word_the_server_would_evaluate_is_written_as_a_column_name():
+    r = check("SELECT CURRENT_ROLE FROM planz_tasks WHERE project_id = 7")
+    assert not r["ok"] or "`CURRENT_ROLE`" in r["run_sql"]
+
+
+def test_a_query_over_too_many_tables_is_refused():
+    tables = ", ".join(f"planz_tasks t{i}" for i in range(guard.MAX_TABLE_READS + 1))
+    r = check(f"SELECT COUNT(*) FROM {tables} WHERE t0.project_id = 7")
+    assert not r["ok"] and "fewer joins" in r["problems"][0]["detail"]
+
+
+def test_sample_rows_shown_to_the_model_are_this_projects(tmp_path):
+    """The schema text for a failed query had the first three rows of each table, whoever they belong to."""
+    import logging
+    import sqlite3
+    from fake_planz import make_fake_db
+    path = tmp_path / "info.sqlite"
+    db = make_fake_db(path)
+    con = sqlite3.connect(str(path))
+    # project 8's rows come first in the tables, and people have a column nobody should see
+    con.executescript("INSERT INTO planz_tasks (id, project_id, title, assigned_to, status_id) VALUES "
+                      "(-3, 8, 'Hidden A', 4, 1), (-2, 8, 'Hidden B', 4, 1), (-1, 8, 'Hidden C', 4, 1);"
+                      "ALTER TABLE planz_users ADD COLUMN password TEXT; UPDATE planz_users SET password = 'hash-' || id;")
+    con.commit()
+    con.close()
+    from fake_planz import MySQLOnSQLite
+    db = MySQLOnSQLite(db._engine)             # read the tables again: the new column is part of the schema
+    plain = db.get_table_info(["planz_tasks", "planz_users"])
+    assert "Hidden A" in plain and "hash-1" in plain                     # what the model was shown before
+    mod = import_graph_module("modules.services.graphs.event_database.event_sql")
+    bot = object.__new__(mod.EventChatbot)       # only the schema text is under test: no model, no graph
+    bot.database, bot.logger = db, logging.getLogger("test")
+    bot.columns = guard.table_columns(db, TABLES)
+    bot.scope = guard.scope_rules(bot.columns)
+    info = bot._tables_info(["planz_users", "planz_tasks"], 7)
+    assert "CREATE TABLE planz_tasks" in info and "3 rows from planz_tasks table" in info and "Book venue" in info
+    assert "Hidden" not in info and "hash-" not in info and "password" not in info
+    assert "Hoa" not in info                                            # on project 8 only
+
+
+@pytest.mark.parametrize("sql", [
+    "(SELECT a.title FROM planz_tasks a, planz_tasks b WHERE a.project_id = 7 LIMIT 100000000) UNION ALL "
+    "(SELECT title FROM planz_tasks WHERE project_id = 7) LIMIT 50",
+    "SELECT x.title FROM (SELECT title FROM planz_tasks WHERE project_id = 7 LIMIT 100000000) x",
+    "(SELECT title FROM planz_tasks WHERE project_id = 7 LIMIT 100000000)",
+])
+def test_a_limit_inside_the_query_is_capped_too(planz, sql):
+    r = check(sql)
+    assert r["ok"] and "100000000" not in r["run_sql"] and f"LIMIT {guard.HARD_MAX_ROWS}" in r["run_sql"]
+    assert len(planz._execute(r["run_sql"])) <= guard.HARD_MAX_ROWS
+
+
+def test_a_small_limit_inside_the_query_is_kept(planz):
+    r = check("SELECT x.title FROM (SELECT title FROM planz_tasks WHERE project_id = 7 ORDER BY id LIMIT 2) x")
+    assert r["ok"] and len(planz._execute(r["run_sql"])) == 2
+
+
+def test_default_of_a_column_is_refused():
+    r = check("SELECT DEFAULT(title) FROM planz_tasks WHERE project_id = 7")
+    assert not r["ok"] and codes(r) == ["forbidden_function"]

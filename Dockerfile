@@ -21,7 +21,7 @@ RUN apt-get update -y && \
 WORKDIR /app
 
 # The lock file holds the exact versions the tests pass with (CI installs the same file). --no-deps: it
-# already lists every package, and pip's resolver refuses one pair in it that works (see .github/workflows).
+# already lists every package, so pip has nothing to resolve and installs the same set every time.
 COPY requirements-lock.txt .
 RUN pip install --upgrade pip && \
     pip install --no-cache-dir --no-deps -r requirements-lock.txt

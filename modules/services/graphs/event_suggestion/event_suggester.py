@@ -1,8 +1,8 @@
 import json
 import logging
 
-from langchain.chains import LLMChain
-from langchain.prompts import ChatPromptTemplate, SystemMessagePromptTemplate, HumanMessagePromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate, HumanMessagePromptTemplate, SystemMessagePromptTemplate
 from langchain_community.vectorstores import FAISS
 from langgraph.graph import StateGraph, END
 from langgraph.graph.state import CompiledStateGraph
@@ -120,8 +120,9 @@ class EventSuggester:
         return state
 
     def _suggestion_text(self, details: str, language: str) -> str:
-        event_suggestor = LLMChain(llm=self.llm, prompt=self.EVENT_SUGGESTION_PROMPT_TEMPLATE, verbose=True)
-        return event_suggestor.invoke({"input": details, "language": language})["text"]
+        # prompt -> model -> text (LLMChain did the same and is gone from langchain 1.x)
+        event_suggestor = self.EVENT_SUGGESTION_PROMPT_TEMPLATE | self.llm | StrOutputParser()
+        return event_suggestor.invoke({"input": details, "language": language})
 
     def generate_event_suggestions(self, state: PlannerState) -> PlannerState:
         details = json.dumps(state.event_details, ensure_ascii=False)

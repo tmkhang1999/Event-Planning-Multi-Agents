@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from utils.vn_parsing import normalize_text
 
+from .sql_guard import role_scope
 from .value_hints import closest
 
 logger = logging.getLogger(__name__)
@@ -267,9 +268,13 @@ def _titles(db, table: str, project_id: int) -> dict:
     return {r["title"]: r["id"] for r in rows if r["title"]}
 
 
-def _roles(db) -> dict:
-    # planz_roles has no project_id; roles are shared across projects
-    rows = db._execute("SELECT id, title FROM planz_roles")
+def _roles(db, project_id: int) -> dict:
+    """Roles held by people on this project's tasks (and of this project, when the table says so). The whole
+    planz_roles table would put every project's role names in the prompt."""
+    rows = db._execute("SELECT DISTINCT r.id, r.title FROM planz_roles r JOIN planz_roles_in_project rp "
+                       "ON rp.role_id = r.id WHERE rp.user_id IN (SELECT assigned_to FROM planz_tasks "
+                       f"WHERE project_id = :project_id AND deleted = 0){role_scope(db, 'rp', 'project_id')}",
+                       parameters={"project_id": project_id})
     return {r["title"]: r["id"] for r in rows if r["title"]}
 
 
@@ -374,12 +379,13 @@ def run_tool(choice: ToolChoice, db, *, project_id: int, user_id, workspace_link
         sql = "SELECT title, description, start_date, deadline FROM planz_projects WHERE id = :project_id"
     elif tool == "members":
         base = ("SELECT u.first_name, u.last_name, COALESCE(r.title, 'No Role Assigned') AS role{part} FROM planz_users u"
-                " LEFT JOIN planz_roles_in_project rp ON rp.user_id = u.id LEFT JOIN planz_roles r ON r.id = rp.role_id"
+                f" LEFT JOIN planz_roles_in_project rp ON rp.user_id = u.id{role_scope(db, 'rp', 'project_id')}"
+                " LEFT JOIN planz_roles r ON r.id = rp.role_id"
                 " WHERE {who}{where} ORDER BY u.first_name")
         who = "u.id IN (SELECT assigned_to FROM planz_tasks WHERE project_id = :project_id AND deleted = 0)"
         part, where = "", ""
         if choice.role.strip():
-            params["role_id"] = lookup("role", choice.role, _roles(db))
+            params["role_id"] = lookup("role", choice.role, _roles(db, project_id))
             where += " AND rp.role_id = :role_id"
         if choice.task.strip():
             params["task_id"] = lookup("task", choice.task, _tasks(db, project_id))

@@ -67,20 +67,22 @@ def handle_response(response: str, conversation_id: str, intake: dict | None = N
 # Routes are plain def, not async def: FastAPI runs them in its thread pool, so a slow model call does not
 # stop other requests (or /healthcheck) while it waits.
 @trial_router.post("/try")
-def generate_trial_response(data: TrialRequest) -> JSONResponse:
+def generate_trial_response(data: TrialRequest, claims=Depends(auth.token_claims)) -> JSONResponse:
     """Generate a trial response for the given message."""
     limits.check_length(data.message, "message")
     if data.conversation_id is None:
         logger.info("Generating new conversation ID")
         data.conversation_id = trial_chain.generate_id()
 
-    # Pass the id so details from earlier turns are merged instead of forgotten.
-    result = trial_chain.suggest_event_with_intake(data.message, data.conversation_id)
+    # Pass the id so details from earlier turns are merged instead of forgotten. It is stored under the
+    # token's user (auth.owner_key), so someone else's conversation id reads nothing; the client still gets
+    # back the id it sent.
+    result = trial_chain.suggest_event_with_intake(data.message, auth.owner_key(claims, data.conversation_id))
     return handle_response(result["response"], data.conversation_id, result["intake"])
 
 
 @trial_router.post("/schedule")
-def generate_schedule(data: TrialRequest) -> JSONResponse:
+def generate_schedule(data: TrialRequest, claims=Depends(auth.token_claims)) -> JSONResponse:
     """Generate a schedule based on event data."""
     if data.conversation_id is None:
         logger.info("Generating new conversation ID")
@@ -95,9 +97,12 @@ def generate_schedule(data: TrialRequest) -> JSONResponse:
         )
 
     try:
-        response = trial_chain.generate_schedule(data.conversation_id, event_dict)
-    except PlanNotFoundError as e:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+        response = trial_chain.generate_schedule(auth.owner_key(claims, data.conversation_id), event_dict)
+    except PlanNotFoundError:
+        # Worded here, with the id the client sent: the error itself names the key the plan is stored under.
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                            detail=f"No saved plan for conversation '{data.conversation_id}'. "
+                                   "Generate a schedule before editing it.")
     return JSONResponse(
         status_code=status.HTTP_200_OK,
         content={

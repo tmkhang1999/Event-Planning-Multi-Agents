@@ -1,4 +1,3 @@
-from langchain.chains.llm import LLMChain
 from langchain_community.vectorstores import FAISS
 
 from modules.services.common import create_few_shot_prompt_template, create_example_selector

@@ -231,3 +231,21 @@ def test_per_person_and_first_last_questions_leave_the_fixed_query(tool, questio
 ])
 def test_ordinary_questions_keep_the_fixed_query(tool, question):
     assert tools.out_of_scope(tools.ToolChoice(tool=tool), question) is None
+
+
+def test_members_tool_shows_only_roles_of_this_project(tmp_path):
+    import sqlite3
+    path = tmp_path / "m.sqlite"
+    other = make_fake_db(path)
+    con = sqlite3.connect(str(path))
+    con.executescript("""DROP TABLE planz_roles_in_project;
+        CREATE TABLE planz_roles_in_project (user_id INTEGER, role_id INTEGER, project_id INTEGER);
+        INSERT INTO planz_roles VALUES (3, 'Party host');
+        INSERT INTO planz_roles_in_project VALUES (1, 1, 7), (1, 3, 8), (2, 2, 8), (5, 2, 7);""")
+    con.commit()
+    con.close()
+    rows = run(other, tool="members")["rows"]
+    roles = {r["first_name"]: r["role"] for r in rows}
+    assert roles["Lan Anh"] == "Bride" and roles["Minh"] == "No Role Assigned" and len(roles) == len(rows)
+    # a role nobody on this project holds is not a role the tool knows
+    assert set(tools._roles(other, PROJECT)) == {"Bride", "Planner"}

@@ -282,3 +282,41 @@ def test_two_results_are_set_against_each_other_by_code(db, values):
     assert days["days_from_first_to_second"] == (dt.date.fromisoformat(days["second"]["date"])
                                                  - dt.date.fromisoformat(days["first"]["date"])).days
     assert qb.combine(late, one) is None and fig(subject="tasks", measure="count", group_by="person") is None
+
+
+# ---------- roles belong to a project
+
+def _db_with_roles(path, schema_sql: str):
+    """The fake database with the roles-in-project table replaced (the cached columns are per engine)."""
+    import sqlite3
+    db = make_fake_db(path)
+    con = sqlite3.connect(str(path))
+    con.executescript("DROP TABLE planz_roles_in_project;" + schema_sql)
+    con.commit()
+    con.close()
+    return db
+
+
+def test_roles_offered_are_only_those_held_by_people_of_this_project(tmp_path):
+    # Hoa (user 4) works only on the other project; her role is not a word this project's chat should know
+    db = _db_with_roles(tmp_path / "a.sqlite", """
+        CREATE TABLE planz_roles_in_project (user_id INTEGER, role_id INTEGER);
+        INSERT INTO planz_roles VALUES (3, 'Party host');
+        INSERT INTO planz_roles_in_project VALUES (1, 1), (5, 2), (4, 3);""")
+    found = qb.project_values(db, PROJECT)
+    assert set(found["roles"]) == {"Bride", "Planner"} and found["role_scope"] == ""
+
+
+def test_a_role_held_in_another_project_does_not_show_in_this_one(tmp_path):
+    # Schema where the table says which project a role is for: Lan Anh is Bride here and Party host there
+    db = _db_with_roles(tmp_path / "b.sqlite", """
+        CREATE TABLE planz_roles_in_project (user_id INTEGER, role_id INTEGER, project_id INTEGER);
+        INSERT INTO planz_roles VALUES (3, 'Party host');
+        INSERT INTO planz_roles_in_project VALUES (1, 1, 7), (1, 3, 8), (5, 2, 7), (2, 2, 8);""")
+    found = qb.project_values(db, PROJECT)
+    assert set(found["roles"]) == {"Bride", "Planner"} and "project_id" in found["role_scope"]
+    people = {r["first_name"]: r["role"] for r in run(db, found, subject="people")["rows"]}
+    assert people["Lan Anh"] == "Bride" and people["Minh"] == "No role" and people["Khang"] == "Planner"
+    assert len(people) == len(run(db, found, subject="people")["rows"])        # one row a person, no second role
+    # Minh is a Planner in the other project only, so his tasks are not "the planners' tasks" here
+    assert titles(run(db, found, subject="tasks", role="planners")) == ["Hire photographer", "Order flowers"]

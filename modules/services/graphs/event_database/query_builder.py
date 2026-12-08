@@ -20,6 +20,8 @@ from pydantic import BaseModel, Field, model_validator
 
 from utils.vn_parsing import normalize_text
 
+from .sql_guard import role_scope
+
 logger = logging.getLogger(__name__)
 
 MAX_ROWS = 50
@@ -228,11 +230,18 @@ def project_values(db, project_id: int) -> dict:
     names = {r["id"]: " ".join(p for p in (r["first_name"], r["last_name"]) if p) for r in people}
     milestones = _rows(db, "SELECT id, title, due_date FROM planz_milestones WHERE project_id = :p AND deleted = 0",
                        p=project_id)
+    # Roles of this project's people only, and of this project when the table says which project a role
+    # is for: read whole, the table brought every project's assignments into memory and into the prompt.
+    by_project = role_scope(db, "rp", "p")
+    ids = ", ".join(str(int(i)) for i in sorted(names))   # ids read from the database above
     roles = _rows(db, "SELECT rp.user_id, r.id, r.title FROM planz_roles_in_project rp "
-                      "JOIN planz_roles r ON r.id = rp.role_id")
+                      f"JOIN planz_roles r ON r.id = rp.role_id WHERE rp.user_id IN ({ids}){by_project}",
+                  **({"p": project_id} if by_project else {})) if ids else []
     return {
         "people": names,
         "roles": {r["title"]: r["id"] for r in roles if r["user_id"] in names and r["title"]},
+        # for the queries build() writes: " AND rp.project_id = :project_id", or "" when there is no such column
+        "role_scope": role_scope(db, "rp", "project_id"),
         "milestones": {r["title"]: r["id"] for r in milestones},
         # Shown beside each milestone so "ngay cuoi" / "hom an hoi" read as a date instead of a question back.
         "milestone_dates": {r["title"]: str(r["due_date"])[:10] for r in milestones if r.get("due_date")},
@@ -482,7 +491,8 @@ def build(spec: QuerySpec, values: dict, *, project_id: int, user_id, workspace_
         if spec.role.strip():
             # A team's tasks: the assignee has that role. Only people on this event's tasks hold a role here.
             p["rid"] = resolve("role", spec.role, values["roles"])
-            conds.append("t.assigned_to IN (SELECT rp.user_id FROM planz_roles_in_project rp WHERE rp.role_id = :rid)")
+            conds.append("t.assigned_to IN (SELECT rp.user_id FROM planz_roles_in_project rp WHERE rp.role_id = :rid"
+                         f"{values.get('role_scope', '')})")
         if spec.status not in ("any", "deleted"):
             conds.append(STATUS_SQL[spec.status])
         if spec.milestone.strip():
@@ -671,7 +681,8 @@ def build(spec: QuerySpec, values: dict, *, project_id: int, user_id, workspace_
             part = (", CASE WHEN u.id = (SELECT assigned_to FROM planz_tasks WHERE id = :tid AND project_id = :project_id)"
                     " THEN 'assignee' ELSE 'collaborator' END AS part")
         sql = (f"SELECT u.first_name, u.last_name, COALESCE(r.title, 'No role') AS role{part} FROM planz_users u"
-               " LEFT JOIN planz_roles_in_project rp ON rp.user_id = u.id LEFT JOIN planz_roles r ON r.id = rp.role_id"
+               f" LEFT JOIN planz_roles_in_project rp ON rp.user_id = u.id{values.get('role_scope', '')}"
+               " LEFT JOIN planz_roles r ON r.id = rp.role_id"
                f" WHERE {' AND '.join(conds)} ORDER BY u.first_name")
         if spec.measure == "count":
             sql = f"SELECT COUNT(*) AS people FROM ({sql}) x"

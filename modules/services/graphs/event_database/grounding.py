@@ -27,6 +27,8 @@ from dataclasses import dataclass, field
 from utils.vn_dates import parse_event_dates
 from utils.vn_parsing import normalize_text, parse_vnd_range
 
+from .sql_guard import role_scope
+
 logger = logging.getLogger(__name__)
 
 STATUS = {1: "to do", 2: "in progress", 3: "done"}
@@ -199,8 +201,12 @@ def build_index(db, project_id: int) -> ProjectIndex:
         for u in _q(db, "SELECT id, first_name, last_name FROM planz_users WHERE id = :u", u=uid):
             people[u["id"]] = Person(u["id"], (u["first_name"] or "").strip(), (u["last_name"] or "").strip())
     try:
-        for r in _q(db, "SELECT rp.user_id, r.title FROM planz_roles_in_project rp "
-                        "JOIN planz_roles r ON r.id = rp.role_id"):
+        # Only this project's people, and this project's assignments when the table has a project_id
+        by_project = role_scope(db, "rp", "p")
+        on_tasks = ", ".join(str(int(i)) for i in sorted(people))
+        for r in (_q(db, "SELECT rp.user_id, r.title FROM planz_roles_in_project rp JOIN planz_roles r "
+                         f"ON r.id = rp.role_id WHERE rp.user_id IN ({on_tasks}){by_project}",
+                     **({"p": project_id} if by_project else {})) if on_tasks else []):
             if r["user_id"] in people and r["title"]:
                 people[r["user_id"]].role = r["title"]
     except Exception as e:  # roles only help to tell two people apart; the rest still works

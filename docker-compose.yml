@@ -26,19 +26,33 @@ services:
       PLANZ_LLM_FALLBACK_MINUTES: ${PLANZ_LLM_FALLBACK_MINUTES:-}
       # Log files go to the mounted ./app-logs; "stdout" prints them for `docker logs` instead.
       PLANZ_LOG_DIR: ${PLANZ_LOG_DIR:-/app/logs}
-      # Access control and limits (README, "Access control and limits"); empty values keep the defaults.
-      PLANZ_AUTH_MODE: ${PLANZ_AUTH_MODE:-off}
+      # Who may call (README, "Calling the API" and "Access control and limits"). The mode has no default here:
+      # a server must not come up open because a line was forgotten.
+      PLANZ_AUTH_MODE: ${PLANZ_AUTH_MODE:?set PLANZ_AUTH_MODE in .env - enforce (callers need a key from PLANZ_API_KEYS), warn (first deploy, logs what enforce would refuse) or off (anyone who can reach the port reads any project)}
+      PLANZ_API_KEYS: ${PLANZ_API_KEYS:-}
       PLANZ_AUTH_SECRET: ${PLANZ_AUTH_SECRET:-}
+      PLANZ_AUTH_SECRET_PREVIOUS: ${PLANZ_AUTH_SECRET_PREVIOUS:-}
+      PLANZ_AUTH_AUDIENCE: ${PLANZ_AUTH_AUDIENCE:-}
+      PLANZ_AUTH_ISSUER: ${PLANZ_AUTH_ISSUER:-}
+      PLANZ_AUTH_MAX_TTL_S: ${PLANZ_AUTH_MAX_TTL_S:-}
       PLANZ_CORS_ORIGINS: ${PLANZ_CORS_ORIGINS:-}
+      # Operator routes (/traces, /reminders/run): off unless set to 1; with auth on they also need an admin token.
+      PLANZ_TRACE_ADMIN: ${PLANZ_TRACE_ADMIN:-}
+      PLANZ_JOBS_API: ${PLANZ_JOBS_API:-}
+      # The PlanZ database is only read: read-only session and a time limit per query.
+      PLANZ_DB_READ_ONLY: ${PLANZ_DB_READ_ONLY:-}
+      PLANZ_SQL_TIMEOUT_S: ${PLANZ_SQL_TIMEOUT_S:-}
       PLANZ_MAX_MESSAGE_CHARS: ${PLANZ_MAX_MESSAGE_CHARS:-}
       PLANZ_MAX_PAYLOAD_CHARS: ${PLANZ_MAX_PAYLOAD_CHARS:-}
       PLANZ_MAX_DESCRIPTION_TASKS: ${PLANZ_MAX_DESCRIPTION_TASKS:-}
       PLANZ_REQUEST_TIMEOUT_S: ${PLANZ_REQUEST_TIMEOUT_S:-}
       PLANZ_RATE_LIMIT_PER_MIN: ${PLANZ_RATE_LIMIT_PER_MIN:-}
+      PLANZ_SERVICE_RATE_LIMIT_PER_MIN: ${PLANZ_SERVICE_RATE_LIMIT_PER_MIN:-}
       # Cost, traces and the database pool.
       PLANZ_LLM_PRICES: ${PLANZ_LLM_PRICES:-}
       PLANZ_EMBED_TIMEOUT: ${PLANZ_EMBED_TIMEOUT:-}
       PLANZ_TRACE_RETENTION_DAYS: ${PLANZ_TRACE_RETENTION_DAYS:-}
+      PLANZ_CHAT_HISTORY_DAYS: ${PLANZ_CHAT_HISTORY_DAYS:-}
       PLANZ_DB_POOL_RECYCLE_S: ${PLANZ_DB_POOL_RECYCLE_S:-}
     ports:
       - "9000:8000"

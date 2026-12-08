@@ -1,11 +1,10 @@
 import logging
 from datetime import date, datetime
 
-from langchain.chains import LLMChain
-from langchain.prompts import ChatPromptTemplate, SystemMessagePromptTemplate, HumanMessagePromptTemplate
 from langchain_community.vectorstores import FAISS
-from langchain_core.output_parsers import PydanticOutputParser
-from langchain_core.prompts import PromptTemplate
+from langchain_core.output_parsers import PydanticOutputParser, StrOutputParser
+from langchain_core.prompts import (ChatPromptTemplate, HumanMessagePromptTemplate, PromptTemplate,
+                                    SystemMessagePromptTemplate)
 from langgraph.graph import StateGraph, END, START
 from langgraph.graph.state import CompiledStateGraph
 
@@ -121,13 +120,13 @@ class EventPlanner:
             partial_variables={"format_instructions": output_parser.get_format_instructions()}
         )
 
-        # Set up the LLM chain
-        chain = LLMChain(llm=self.llm, prompt=prompt)
+        # prompt -> model -> text (LLMChain did the same and is gone from langchain 1.x)
+        chain = prompt | self.llm | StrOutputParser()
 
         with traced("schedule", "edit", {"additional_info": state["additional_info"]},
                     subject_id=state.get("conversation_id"), model=model_name(self.llm), prompt=UPDATE_PROMPT) as span:
             # Invoke the LLM and get output
-            result = chain.run(prompt_input)
+            result = chain.invoke(prompt_input)
             span.output = result
             # Parse the output
             try:

@@ -44,7 +44,7 @@ The first backend PlanZ ran in production, built with LangChain/LangGraph and Fa
   - a SQL gold set was added.
 - **Traces:** every model step is recorded with its checks and the user's outcome.
 
-### Chat action flow on gpt-6-luna (branch `decision-router`, PR #3, open)
+### Chat action flow on gpt-6-luna (branch `decision-router`, PR #3, merged 2026-12-05)
 
 - **Action flow:** `/chat` runs one ChatAction step per turn over structured state. It tries the query builder first, then falls back to text-to-SQL. The SQL prompt now carries the DB calendar and rules for budgets and expenses. Code takes the SQL out of prose or code fences, and retries a named task by its title alone.
 - **Realistic eval** in `tests/realistic/`: 250 messages over 5 chats with references, graded by row matching plus hand grading.
@@ -494,6 +494,122 @@ Results, two runs each, two graders per answer and a third on a tie (grade store
 - Only unit-tested, not measured end to end: the fallback note when the count behind the SQL limit fails; `percent_spent` beyond the one held-out comparison; the title-text observation on events other than the three sets.
 - Cost: 0.88 USD (action stage on three sets 0.34, of it 0.05 because the dev run hit its 0.12 cap and was finished from the cache; four end-to-end runs 0.52; reruns of three sessions 0.02). Tests: 1238 passed, 89 skipped.
 
+### Security of the chat and dependency upgrade (2026-12-08)
+
+No behaviour of the chat was meant to change; the work closes ways to read another project, to change data, or to learn about the server, and clears the 110 dependency alerts GitHub listed.
+
+**Threat model.** The model writes the SQL. A user (a message that says "ignore the project filter") or stored data (a task description) can steer it, so the checks must hold against a hostile query, not only a careless one. `/chat` takes `project_id` and `user_id` from the request body: only the signed token proves who is asking.
+
+**Audit of the guard before the change** (hostile queries run on the fake database; project 8 is the other tenant):
+
+| Attempt | Before | Now |
+|---|---|---|
+| DELETE, UPDATE, DROP, two statements, INTO OUTFILE, DELETE inside a CTE, FOR UPDATE | refused | refused |
+| executable comment `/*! OR 1 = 1 */` | ran, read project 8 | comment is not in the text that runs |
+| `NOT project_id = 7`, `(project_id = 7) = 0`, XOR, CASE, the filter only in the select list | ran, read project 8 | runs, returns project 7 rows only |
+| UNION whose second branch has no filter, self-join, EXISTS on the projects table | ran, read project 8 | runs, project 7 rows only |
+| every user (`planz_users`), every setting (`planz_settings`) | ran, whole table | the 4 people on project 7 tasks; display settings only |
+| `VERSION()`, `USER()`, `DATABASE()`, `@@version` | ran | refused |
+| 4-way cross join, `LIMIT 100000000` | ran | limit cut to 200; time limit on the connection |
+
+**What was built, by layer.**
+
+- **Database account and session** (`utils/db_engine.py`): every connection is opened with `SET SESSION TRANSACTION READ ONLY` and a 15 s limit per SELECT (`MAX_EXECUTION_TIME`, `max_statement_time` on MariaDB); settings `PLANZ_DB_READ_ONLY`, `PLANZ_SQL_TIMEOUT_S`. A setting the server refuses is logged as an error and shown under `db_session` in `/healthcheck`; the connection is still used. The account itself should hold SELECT only (set by the database owner, not by this code).
+- **SQL guard, refuse then rewrite** (`sql_guard.py`): after the checks, every table the query reads is replaced by a view of that table limited to the project (`SCOPE`). The query's own WHERE can no longer widen what it sees. A table with no rule and no `project_id` column is closed (`planz_clients`, `planz_project_status` with the default config; no saved query used them). Functions the parser does not know must be on an allowlist; server variables are refused; the text that runs is generated from the parsed query without comments.
+- **Queries written by code**: role lookups in the query builder, the fixed queries and grounding read only this project's people, and only this project's assignments when `planz_roles_in_project` has a `project_id` column.
+- **Feedback** (`feedback_router.py`): a rating that names a trace of another project or user is saved without that trace (404 when nothing else identifies the answer), since trace ids count up and can be guessed.
+- **Chat history** (`auth.conversation_key`, `chat_router.py`): turns and traces are keyed by project, user and conversation id. Sending someone else's `conversation_id` gives an empty history. The request line in the log no longer contains the message text. Conversations stored before the change start over once.
+
+**Independent review of the rewrite.** A separate agent was asked to break the new guard and did, on the first pass. All of the following were accepted by the rewrite as first written and are refused now, each with a test (`tests/test_sql_agent.py`, "found by an independent review"):
+
+| Found | What it gave | Fix |
+|---|---|---|
+| a WITH name equal to a table name, defined inside a subquery (`... WHERE EXISTS (WITH planz_tasks AS (...) ...)`) | the outer `planz_tasks` was taken for the CTE and read whole: project 8 rows, any table of the schema | WITH only at the start of the query; a WITH name may not be a table name, start with `planz_` or `scope_`, repeat, or be read before it is defined; no RECURSIVE |
+| a WITH named `planz_tasks` at the top | the view of people read the model's own "tasks", so every user was a member | same rule |
+| `FETCH FIRST 100000000 ROWS ONLY` | row cap not applied (343 rows against 200) | FETCH refused; the limit is checked again on the text that runs |
+| `SELECT u.password ...` | views were `SELECT *`: password hashes of the project's members | the view of people shows a short column list (`SAFE_USER_COLUMNS`); other tables hide columns named like a secret |
+| `REPEAT('a', 60000000)`, `SPACE`, `LPAD`, `RPAD`, `UUID()`, `mysql.concat()` | one value of 64 MB inside the row limit; functions the parser has a type for skipped the allowlist | functions with a parser type are allowed by list too (`_FUNCTION_SAMPLES`, 87 types) |
+| recursive number generator crossed five times | minutes of work | RECURSIVE refused, at most 12 tables per query, and the 15 s limit of the connection |
+
+A second pass by the same agent on the fixed code found the seven closed and two smaller points, both fixed with tests: a `LIMIT 100000000` inside the query (a UNION branch, a derived table) was not capped, and `DEFAULT(column)` was written back as text MySQL cannot run. It found no way to another project's rows, to a hidden column or to server details. This is a review by a model on SQLite, not a penetration test on MySQL.
+
+The review also led to one finding that predates this work: when a query failed, the schema text sent to the model for the retry held the first three rows of each table (`SQLDatabase.get_table_info`), whoever they belonged to, with every column of `planz_users`. The chat now builds that text itself (`_tables_info`): visible columns only, sample rows of this project only, and the production handle is opened with `sample_rows_in_table_info=0`.
+
+**Evidence.**
+
+- Replay of every distinct model-written query saved in the result files, old path against new: dev 188 queries (184 same rows, 2 fail on both paths, 2 now refused: one had no project filter, one calls SQLite's `STRFTIME`), dev2 87 of 87 same rows, held-out 74 of 74 same rows.
+- `tests/test_sql_agent.py` keeps the hostile queries as parametrized tests (no way of writing the query returns a project 8 row). Offline suite: 1238 -> 1305 passed, 89 skipped. The replay numbers above are the same before and after the fixes of the review.
+
+**Dependencies.** GitHub listed 110 alerts (4 critical, 40 high, 47 medium, 19 low) on 23 packages of `requirements-lock.txt`; aiohttp alone had 51. The new lock clears all of them: 105 by a newer version, 5 because the package is no longer installed (`marshmallow`, `msgpack`, the unused `langchain` meta package). Main moves: langchain-core 0.3.0 -> 1.9.2, langchain-community 0.0.38 -> 0.4.2, langchain-openai 0.2.0 -> 1.8.8, langgraph 0.2.22 -> 1.2.25, langgraph-checkpoint-sqlite 1.0.4 -> 3.1.3, openai 1.47.0 -> 3.66.0, fastapi 0.104.1 -> 0.165.2, starlette 0.27.0 -> 1.10.0, aiohttp 3.10.5 -> 3.14.5, urllib3 2.2.2 -> 2.8.0. `langchainhub`, `langchain_experimental`, `aioschedule` and `mysqlclient` were listed but imported nowhere and are gone; 18 packages fewer are installed, 20 new ones come with the new releases.
+
+- Code changes it needed: `langchain.prompts` -> `langchain_core.prompts`; `LLMChain` replaced by `prompt | model | StrOutputParser()` in the planner and the suggester; `reasoning_effort` is passed as the model's own field when the installed langchain-openai has one (1.x drops the temperature of a gpt-5 model otherwise); one test no longer fixes how many embedding requests a batch takes.
+- Checked: the suite passes on the old and on the new versions (1305 each); `pip check` is clean, so the version pair pip refused before is gone; the request sent to the model for a structured call and a plain call on gpt-6-luna and gpt-5.4-mini is the same on both sets of versions except `n: 1` (no longer sent) and `stream: false` (now sent), both defaults; a planner checkpoint written with the old versions is read and continued by the new ones (plain dict and list state); 10 dev2 messages run for real on the new versions: no error, rows equal to a saved run for 9, the tenth is an ambiguous message whose two saved runs already differ. Cost 0.010 USD.
+
+**Only unit-tested or not done.**
+
+- The read-only session and the time limit were never run on a MySQL server (a stand-in connection in the tests; SQLite refuses both statements, which covers the fallback).
+- The new lock was installed on macOS only; CI installs it on Linux on the next push. The Docker image is still not built.
+- No full end-to-end gate was run on the new versions (10 messages only).
+- Found on the way and closed the same day (next section): stored HTML reaching the browser, planner state keyed by `conversation_id` alone, operator routes open to any token. Still true: a caller's `user_id` cannot be checked against the project's members (owners may hold no task), so only the token decides.
+- The database named in `.env` was tried once (connection test only, no row read): the host answers on ports 22, 80 and 443 and refuses 3306, so MySQL is not reachable from outside (firewall, bound to localhost, or a tunnel is needed). The MySQL run moves to a local MySQL in Docker, later.
+
+### Sign-in design and the remaining findings (2026-12-08)
+
+No API money was spent. Offline suite: 1305 -> 1362 passed, 89 skipped.
+
+**Design.** The PlanZ backend is the identity provider: it knows who is signed in, checks that the user may open the project and signs a short token for that user and project. This service is a resource server: it verifies and scopes, keeps no users and sees no password. What was missing in the first version of `auth.py` and is built now:
+
+| Gap | Risk | Now |
+|---|---|---|
+| no `aud` | a token the backend signs for another service with the same secret opens this one | `aud` required (`PLANZ_AUTH_AUDIENCE`, default `planz-ai`); `iss` checked when `PLANZ_AUTH_ISSUER` is set |
+| any `exp` accepted | a token valid for a year is a password | `iat` required, `exp - iat` at most `PLANZ_AUTH_MAX_TTL_S` (3600 s), `nbf` honoured, an issue time in the future refused |
+| one secret, no way to change it without a gap | a leak means downtime or a long exposure | `PLANZ_AUTH_SECRET_PREVIOUS` is accepted next to the current one; new tokens use the current one only |
+| a 16-character secret only warned | a weak HMAC key can be guessed offline from one token | under 32 characters: 503 in `enforce`, a logged warning in `warn` |
+| `/traces/*` and `/reminders/run` behind an env switch only (the reminder job ran for any valid token) | every project's traces and events for one user's token | scope `admin` required when auth is on; the switch is checked first, so a server with it off answers 404 to everyone; `/healthcheck` warns when a switch is on and auth is off |
+| planner state (`/try`, `/schedule`) keyed by `conversation_id` alone | whoever holds an id reads and edits that plan | stored under `u<user>:<id>` (or `w<workspace>:<id>`), `auth.owner_key`; the client still gets its own id back; the 409 for a missing plan no longer shows the stored key |
+| nothing to read during rollout | `enforce` switched on blind | accepted and refused requests counted by kind since start, in `/healthcheck` (`auth.since_start`); one log line per accepted token with route, user, project, workspace, scope and `jti`, never the token |
+| no way to check a token the backend made | integration by trial and error | `python -m modules.services.auth --verify <token>`, `--scope admin` |
+
+Left out on purpose and written in the README: asymmetric keys with JWKS (needed once there is a second signer), a store of used or revoked `jti` (so lives must stay short), a membership check in the database, network limits. Not verified: no real caller has run against `warn` yet, so the claim names and the audience are agreed on paper only.
+
+**Stored HTML in answers** (`event_database/html_safe.py`). The answer is HTML written by a model from task titles, notes and the user's message; a title such as `<img src=x onerror=...>` would have run in the browser of whoever asked about it. At the one exit of the chat (`answer_with_details`) the answer is parsed and written again from an allowlist of tags, with only `href` on links (http, https, mailto, tel or relative) and text escaped again; images are dropped because a browser fetches them without a click. This is post-processing by code, so no prompt and no model input changed.
+
+| Check | Result |
+|---|---|
+| 32 attack shapes (script, event handlers, `javascript:` with tabs, entities and mixed case, `data:`, svg, iframe, form, meta refresh, base, style, broken tags, image beacons) | none leaves anything live; cleaning the output again changes nothing |
+| replay of every distinct answer in `tests/realistic/results` (4,228) | 4,058 byte for byte the same; 170 differ only in how a quote is written (`&quot;` -> `"`, `&#x27;` -> `'` in text); 0 change their visible text; links kept: 7,000 task links, 7 `#`; dropped: 6 empty `href=""` |
+
+Limit: it was tested with a parser, not in browsers; the front end should still render the answer as untrusted.
+
+**Database error text.** A failed query used to send SQLAlchemy's whole error to the model: the statement that ran (ours, with the project views), a help link, and MySQL's `'database.table'`. The model now gets the driver's message only, cut to 300 characters, without the database name (`db_error_for_model`); the full error is logged.
+
+
+### One header for the backend: server keys, a token endpoint, deployment (2026-12-08)
+
+No API money was spent. Offline suite: 1362 -> 1383 passed, 89 skipped.
+
+**Decision.** The owner of this service decides its security; the backend team only needs to know how to call it. Asking them to sign JWTs was the wrong default: it puts security code on their side for the common case. The service now has two ways in, and the first needs one header.
+
+| | Way 1: server to server | Way 2: browser to this service |
+|---|---|---|
+| Caller sends | `X-API-Key: <key>` | `Authorization: Bearer <token>` |
+| Who checks the user | the backend, before it calls; the ids it names are taken as checked | this service: the ids in the request must equal the token's |
+| What the backend builds | one header | one call to `POST /auth/token` per page, refresh on 401 |
+| Settings | `PLANZ_API_KEYS=backend:<key>` | the same, plus `PLANZ_AUTH_SECRET` and `PLANZ_CORS_ORIGINS` |
+
+**What was built.**
+
+- **Server keys** (`auth.py`): `PLANZ_API_KEYS` as `name:key` entries, 32+ characters, compared in constant time; the name is in the log line of each accepted request and in `/healthcheck`, the key nowhere. A bad entry is named by position or name, never by value. A key is not an operator: `/traces` and `/reminders/run` still need a token with scope `admin`.
+- **`POST /auth/token`** (`auth_router.py`): a server trades its key for a token for one user, 60 to 3600 seconds (default 900). A user's token cannot be traded for another, the route never gives `admin`, and `warn` mode does not wave it through.
+- **Rate limit for a server caller** (`limits.py`): all users of the backend come from one address, so a server call is counted per end user when the body or the optional `X-PlanZ-User` header names one, else under the key's own budget (`PLANZ_SERVICE_RATE_LIMIT_PER_MIN`, 600).
+- **Deployment** (`docker-compose.yml`): `PLANZ_AUTH_MODE` has no default, so compose stops until `.env` names one; every auth setting, the read-only session, the SQL time limit and the operator switches are now passed to the container (the settings added earlier today were not). `python -m modules.services.auth --new-key` prints a key. `/docs` shows both ways to sign in.
+- **History** (`memory.py`): chat turns older than `PLANZ_CHAT_HISTORY_DAYS` (90) are deleted once a day; before, conversations were kept for ever.
+- **Found on a run of the real app in enforce mode** and fixed with tests: `/healthcheck`, which needs no key, showed the database's address in the reason a router did not load; a failed `/chat` or `/report` returned the error's text to the caller. Both now give the kind of error only; the log has the text.
+
+**Checked on the real app** (in-process client, enforce, fresh key; the chat and planner routers did not load, the database is not reachable from here): no key 401, wrong key 401, key 200 on `/templates` and 201 on `POST /events`, `/auth/token` 200, the token opens its own workspace (200) and not another (403) and cannot ask for a token (403), CORS preflight from the allowed origin accepts `x-api-key` and `authorization`, `/docs` 200.
+
+**Not verified.** Nothing was deployed: the image is not built and this session has no access to the server. `/chat` with a key was tested with the chain replaced, not against MySQL. The guide in the README ("Calling the API") has not been followed by the backend team yet.
+
 ### Backend hardening (branch `claude/backend-hardening-fbf9e0`)
 
 Everything outside the chat graph; no model was called to build or test it. Offline suite: 958 -> 1061 passed.
@@ -593,6 +709,7 @@ By path (dev2, steps 1 to 3): reply 2.6 s, question back 2.9 s, lookup 5.3 s, ov
 | B (action stage, two runs) | 0.34 |
 | Held-out with A2 + B (two runs) | 0.27 |
 | Held-out failures read and fixed (action stage on three sets, four runs, three sessions rerun) | 0.88 |
+| Dependency upgrade: 10 dev2 messages on the new library versions | 0.01 |
 
 Typical run costs on gpt-6-luna: 250 dev messages 0.18; 120 held-out 0.11 to 0.125; 119 dev2 0.12 to 0.126; action step alone on dev2 0.03 (reasoning off) to 0.077 (reasoning low).
 
@@ -676,10 +793,11 @@ Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
      - **E. Later:** unclear messages on the query path (dev2 5 of 12): run the earlier scope and the whole event and answer both when they differ. "Not stored" against a question back for money coming in.
    - **Known costs:** median reply 5.3 to 5.6 s (builder path 8 to 9 s, lookup 5.4 s, reply 2.6 s).
 2. **Backend, in parallel with the chat work** (no API cost):
-   - roles are read from every project (`query_builder.project_values`, `grounding.build_index`): filter by project;
-   - chat history is keyed by `conversation_id` alone: store and filter by project and user;
+   - done 2026-12-08 (see "Security of the chat and dependency upgrade"): roles by project, chat history by project and user, SQL limited to the project by rewriting, read-only session;
+   - run the app once against a MySQL server and read `db_session` in `/healthcheck` (the read-only session and the time limit are unit-tested only); the `.env` database is not reachable from outside, so use a local MySQL in Docker;
+   - done 2026-12-08 (see "Sign-in design and the remaining findings"): HTML of answers cleaned at the exit, planner state under the token's user, operator routes need scope `admin`, token claims `aud` / `iat` / lifetime, secret rotation;
    - about 15 database round trips per chat message with no cache;
-   - auth is built but off: decide which system calls the API and signs the tokens, run `PLANZ_AUTH_MODE=warn` against it, then `enforce`; conversations (`/try`, `/schedule`, chat history) are not yet tied to the token's user;
+   - auth: put `PLANZ_API_KEYS` and `PLANZ_AUTH_MODE` in the server's `.env` (compose now stops without the mode), send the backend team "Calling the API" from the README and their key, read `auth.since_start` in `/healthcheck`, then `enforce`;
    - build the image once from the lock file and set real prices in `PLANZ_LLM_PRICES`;
    - the model calls of `/description`, `/dependency` and `/budget_category` run outside any trace span, so their tokens are not counted.
 3. **Budget:** gpt-5.4-nano still leaves real costs at 0 (Tet party: its pricing round priced none of the 14 tasks at 0) and overestimates minimum budgets. Luna, the default, does neither; keep nano off the planner unless this is fixed.
@@ -689,6 +807,6 @@ Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
    - measure Luna prompt caching;
    - extend the chat database cases.
 6. **Housekeeping:**
-   - fix the venv mismatch (langchain-community 0.0.38 with langchain-core 0.3.0; CI works around it with `--no-deps`);
-   - replace the deprecated `LLMChain` / `Chain.run` in `event_planner.py`;
+   - done 2026-12-08: the version mismatch and `LLMChain` are gone with the dependency upgrade, and the local dev venv holds exactly the new lock;
+   - `langchain-community` is no longer maintained upstream (it warns on import): move `SQLDatabase` and `FAISS` off it;
    - possibly add GitLab CI.
