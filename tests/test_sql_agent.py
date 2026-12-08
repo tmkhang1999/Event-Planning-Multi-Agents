@@ -1052,6 +1052,31 @@ def test_an_open_scope_follow_up_says_its_reading_and_offers_the_other(monkeypat
     assert "other_scope" not in out["trace"] and not out.get("options")
 
 
+def test_nothing_found_with_a_filter_carried_from_the_turn_before_is_not_said_as_a_fact(monkeypatch, tmp_path, planz):
+    """"which are overdue?" after a turn about high-priority tasks: none of those is overdue, but two tasks are.
+    The answer gives the two, says the reading it took and that the high-priority ones have none."""
+    high = _spec(subject="tasks", priority="high")
+    late_high = _spec(subject="tasks", priority="high", status="overdue")
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Which tasks are high priority?", spec=high)]
+                   + [_action(action="query", question="Which high-priority tasks are overdue?", spec=late_high)] * 3})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    bot.answer_with_details("c1", "which tasks are high priority?", 7, 5, "")
+    out = bot.answer_with_details("c1", "which are overdue?", 7, 5, "")
+    assert out["trace"]["carried_dropped"] == {"priority": "high"}
+    assert out["trace"]["spec"] == {"subject": "tasks", "status": "overdue"}
+    assert sorted(r["title"] for r in out["rows"]) == ["Book venue", "Hire photographer"]
+    assert out["answer"].startswith("<p><em>I read this as: which are overdue (not only high priority).</em></p>")
+    assert out["answer"].endswith("<p>Counting only high priority, there are none.</p>")
+
+
+def test_a_period_after_today_is_dropped_from_overdue_tasks(monkeypatch, tmp_path, planz):
+    spec = _spec(subject="tasks", status="overdue", date_from="2099-01-01", date_to="2099-01-31")
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Overdue tasks next week", spec=spec)]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "anything late?", 7, 5, "")
+    assert out["trace"]["period_dropped"] == ["2099-01-01", "2099-01-31"]
+    assert sorted(r["title"] for r in out["rows"]) == ["Book venue", "Hire photographer"]
+
+
 def test_sql_that_keeps_only_the_asker_is_asked_again(monkeypatch, tmp_path, planz):
     mine = "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND assigned_to = 5"
     # "giup a" only asks a favour: the small question says the message is not about the asker's rows
