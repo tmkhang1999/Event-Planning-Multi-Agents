@@ -1,6 +1,7 @@
 """Deploy settings that are easy to break without noticing: the image build, the health check, where the
 SQL agent's log goes and how the MySQL pool is set up."""
 import ast
+import json
 import logging
 import os
 import subprocess
@@ -187,8 +188,87 @@ def test_sqlalchemy_accepts_the_pool_settings():
 def test_settings_builds_the_engine_with_those_settings():
     """settings.py connects to MySQL on import, so it is read, not imported."""
     tree = ast.parse((ROOT / "utils" / "settings.py").read_text(encoding="utf-8"))
-    calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
-             and isinstance(node.func, ast.Attribute) and node.func.attr == "from_uri"]
-    assert len(calls) == 1
-    engine_args = next(k.value for k in calls[0].keywords if k.arg == "engine_args")
-    assert isinstance(engine_args, ast.Call) and engine_args.func.id == "mysql_engine_args"
+    names = {node.func.id for node in ast.walk(tree) if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)}
+    # the engine comes from make_engine, which attaches the session settings before anything connects;
+    # from_uri would connect first
+    assert "make_engine" in names
+    assert not [n for n in ast.walk(tree) if isinstance(n, ast.Attribute) and n.attr == "from_uri"]
+
+
+# ---------- read-only session and time limit ----------
+
+class _Cursor:
+    def __init__(self, refuse=()):
+        self.ran, self.refuse, self.closed = [], refuse, False
+
+    def execute(self, statement):
+        if any(word in statement for word in self.refuse):
+            raise RuntimeError("(1193, 'Unknown system variable') on db-host.internal")
+        self.ran.append(statement)
+
+    def close(self):
+        self.closed = True
+
+
+class _Connection:
+    def __init__(self, refuse=()):
+        self.made = _Cursor(refuse)
+
+    def cursor(self):
+        return self.made
+
+
+def test_every_connection_is_set_read_only_with_a_time_limit(monkeypatch):
+    monkeypatch.delenv("PLANZ_DB_READ_ONLY", raising=False)
+    monkeypatch.delenv("PLANZ_SQL_TIMEOUT_S", raising=False)
+    con = _Connection()
+    assert db_engine.apply_session_settings(con) == {"read_only": "applied", "statement_timeout": "applied"}
+    assert con.made.ran == ["SET SESSION TRANSACTION READ ONLY", "SET SESSION MAX_EXECUTION_TIME = 15000"]
+    assert con.made.closed
+    assert db_engine.describe() == {"read_only": "on", "statement_timeout_s": 15,
+                                    "last_connection": {"read_only": "applied", "statement_timeout": "applied"}}
+
+
+def test_mariadb_gets_its_own_time_limit_statement(monkeypatch):
+    monkeypatch.setenv("PLANZ_SQL_TIMEOUT_S", "8")
+    con = _Connection(refuse=("MAX_EXECUTION_TIME",))
+    assert db_engine.apply_session_settings(con)["statement_timeout"] == "applied"
+    assert con.made.ran[-1] == "SET SESSION max_statement_time = 8"
+
+
+def test_a_refused_session_setting_is_reported_and_the_connection_is_kept(monkeypatch, caplog):
+    monkeypatch.delenv("PLANZ_DB_READ_ONLY", raising=False)
+    monkeypatch.delenv("PLANZ_SQL_TIMEOUT_S", raising=False)
+    con = _Connection(refuse=("READ ONLY",))
+    with caplog.at_level(logging.ERROR):
+        outcome = db_engine.apply_session_settings(con)
+    assert outcome == {"read_only": "failed: RuntimeError", "statement_timeout": "applied"}
+    assert "NOT applied" in caplog.text and "Unknown system variable" in caplog.text
+    # /healthcheck is public: the error type, never the driver's message
+    assert "db-host" not in json.dumps(db_engine.describe())
+
+
+def test_session_settings_can_be_switched_off_and_bad_values_fall_back(monkeypatch, caplog):
+    monkeypatch.setenv("PLANZ_DB_READ_ONLY", "off")
+    monkeypatch.setenv("PLANZ_SQL_TIMEOUT_S", "0")
+    assert db_engine.session_statements() == []
+    with caplog.at_level(logging.ERROR):
+        monkeypatch.setenv("PLANZ_DB_READ_ONLY", "maybe")
+        monkeypatch.setenv("PLANZ_SQL_TIMEOUT_S", "fast")
+        assert [name for name, _ in db_engine.session_statements()] == ["read_only", "statement_timeout"]
+    assert "'maybe'" in caplog.text and "'fast'" in caplog.text
+
+
+def test_the_engine_applies_the_settings_to_a_real_connection(monkeypatch, caplog):
+    """SQLite knows neither statement, so this covers the wiring and the fallback: the listener runs on
+    connect, both settings are reported as failed, and the connection still answers."""
+    from sqlalchemy import create_engine, text
+    monkeypatch.delenv("PLANZ_DB_READ_ONLY", raising=False)
+    monkeypatch.delenv("PLANZ_SQL_TIMEOUT_S", raising=False)
+    engine = db_engine.protect(create_engine("sqlite://"))
+    with caplog.at_level(logging.ERROR):
+        with engine.connect() as con:
+            assert con.execute(text("SELECT 1")).scalar() == 1
+    last = db_engine.describe()["last_connection"]
+    assert set(last) == {"read_only", "statement_timeout"} and all(v.startswith("failed") for v in last.values())
+    engine.dispose()

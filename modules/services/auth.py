@@ -194,6 +194,27 @@ def check_scope(claims: Claims | None, **expected) -> None:
             _refuse(status.HTTP_403_FORBIDDEN, f"The token is not for this {name}.", claims.where)
 
 
+def conversation_key(project_id, user_id, conversation_id) -> str:
+    """The key a chat conversation is stored and traced under: the client's conversation id inside the
+    project and the user of the request, e.g. "p7:u3:5f0c...".
+
+    The conversation id comes from the client, so on its own it is a key anyone can send: with it alone, a
+    request for project 8 could continue (and read back) a conversation held about project 7. With the
+    project and the user in the key, the same id sent for another project or user is simply a new, empty
+    conversation. The ids are the ones check_scope() compared with the token, so with PLANZ_AUTH_MODE=enforce
+    nobody can pick them. The prefix is digits and fixed marks, so no conversation id can imitate another
+    owner's key. Conversations stored before this key existed are not found again: they start over once."""
+    def part(value) -> str:
+        text = str(value).strip() if value is not None and not isinstance(value, bool) else ""
+        return text if text.isascii() and text.isdigit() else "-"
+    return f"p{part(project_id)}:u{part(user_id)}:{conversation_id}"
+
+
+def owns_conversation_key(key, project_id, user_id) -> bool:
+    """True when a stored conversation key (a chat trace's subject_id) was written for this project and user."""
+    return isinstance(key, str) and key.startswith(conversation_key(project_id, user_id, ""))
+
+
 def cors_origins() -> list:
     """Origins for the CORS middleware. Unset keeps today's behaviour: any origin."""
     raw = (os.getenv("PLANZ_CORS_ORIGINS") or "").strip()

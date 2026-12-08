@@ -304,3 +304,18 @@ def test_search_survives_a_failing_meaning_lookup(index):
 def test_search_finds_other_kinds_than_tasks(index):
     found = gr.search_items("coc xe 45 cho bao nhieu", index, None)
     assert ("expense", "C\u1ecdc xe 45 ch\u1ed7") in {(r.kind, r.title) for r in found}
+
+
+def test_roles_of_another_project_are_not_put_on_people(tmp_path):
+    from fake_planz import PROJECT, make_fake_db
+    path = tmp_path / "g.sqlite"
+    db = make_fake_db(path)
+    con = sqlite3.connect(str(path))
+    con.executescript("""DROP TABLE planz_roles_in_project;
+        CREATE TABLE planz_roles_in_project (user_id INTEGER, role_id INTEGER, project_id INTEGER);
+        INSERT INTO planz_roles VALUES (3, 'Party host');
+        INSERT INTO planz_roles_in_project VALUES (2, 3, 8), (1, 1, 7);""")
+    con.commit()
+    con.close()
+    roles = {p.name: p.role for p in gr.build_index(db, PROJECT).people}
+    assert roles["Lan Anh Nguyen"] == "Bride" and not roles["Minh Tran"]

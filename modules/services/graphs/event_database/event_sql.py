@@ -12,7 +12,7 @@ import os
 import re
 
 import sqlglot
-from langchain.prompts import PromptTemplate, ChatPromptTemplate, SystemMessagePromptTemplate, HumanMessagePromptTemplate
+from langchain_core.prompts import PromptTemplate, ChatPromptTemplate, SystemMessagePromptTemplate, HumanMessagePromptTemplate
 from langchain_community.vectorstores import FAISS
 from langgraph.graph import StateGraph, END
 from langgraph.graph.state import CompiledStateGraph
@@ -25,7 +25,8 @@ from .examples import sql_examples
 from .memory import ConversationMemory
 from .models import ClassificationOutput, QueryResponse, Query, QuestionType, SQLState, SchemaRelevance
 from .prompt import *
-from .sql_guard import GUARD_CHECKS, MAX_ROWS, check_sql, cut_rows, parse_project_id
+from .sql_guard import (GUARD_CHECKS, MAX_ROWS, check_sql, cut_rows, parse_project_id, scope_rules,
+                        table_columns, view_sql, visible_columns)
 from .value_hints import TEXT_COLUMNS, named_values, suggest
 from modules.services.llm import chat_model, embeddings, schema_reasoning_model
 from utils.vn_parsing import detect_language
@@ -82,11 +83,19 @@ class EventChatbot:
     def __init__(self, MODEL_NAME, database, tables=None, memory: ConversationMemory | None = None):
         """tables: tables the model may query; defaults to the tables the SQLDatabase was opened with."""
         self.database = database
-        self.tables = list(tables or database.get_usable_table_names())
+        offered = list(tables or database.get_usable_table_names())
+        # How model-written SQL reads each table (sql_guard.SCOPE), fitted to the real columns. A table with
+        # no rule cannot be limited to one project: it is not offered to the model and the guard refuses it.
+        self.columns = table_columns(database, offered)
+        self.scope = scope_rules(self.columns)
+        self.tables = [t for t in offered if t in self.scope]
         self.memory = memory or ConversationMemory()
         self.sql_workflow = self._create_workflow()
         self.sql_only_workflow = self._create_sql_workflow()
         self.logger = self._setup_logging()
+        closed = sorted(set(offered) - set(self.tables))
+        if closed:
+            self.logger.warning(f"Tables closed to model-written SQL (no rule limits them to one project): {closed}")
 
         self.MAX_ATTEMPTS_DEFAULT = 3
         self.MAX_REVISIONS = 2  # action-step revisions after an observation (checks.py)
@@ -388,7 +397,8 @@ class EventChatbot:
         query = state["current_query"]
         self.logger.info(f"4. Executing query, attempt {attempts + 1} of {max_attempts}")
 
-        guard = check_sql(query.statement, project_id=state["project_id"], allowed_tables=self.tables)
+        guard = check_sql(query.statement, project_id=state["project_id"], allowed_tables=self.tables,
+                          rules=self.scope, columns=self.columns)
         error = None
         with traced("chat", "execute_query", {"sql": query.statement, "attempt": attempts + 1},
                     subject_id=state.get("conversation_id")) as span:
@@ -397,7 +407,8 @@ class EventChatbot:
                 span.check(name, name not in failed, failed.get(name))
             if guard["ok"]:
                 try:
-                    query.result = self.database._execute(guard["sql"])
+                    # run_sql reads every table through its view of this project; sql is the model's own text
+                    query.result = self.database._execute(guard["run_sql"])
                     query.statement = guard["sql"]
                     span.check("runs", True)
                     span.output = {"rows": len(query.result), "added_limit": guard["added_limit"]}
@@ -437,8 +448,7 @@ class EventChatbot:
         if not guard.get("added_limit") or len(rows) < MAX_ROWS:
             return
         try:
-            whole = guard["sql"].rsplit("\nLIMIT ", 1)[0]
-            counted = self.database._execute(f"SELECT COUNT(*) AS n FROM (\n{whole}\n) AS all_rows")
+            counted = self.database._execute(f"SELECT COUNT(*) AS n FROM (\n{guard['scoped_sql']}\n) AS all_rows")
             total = int(list(dict(counted[0]).values())[0])
         except Exception as e:  # the list is still right as far as it goes; the answer says it may be cut
             self.logger.warning(f"Could not count the rows behind the limit: {type(e).__name__}: {e}")
@@ -476,6 +486,34 @@ class EventChatbot:
             return []
         return [t for t in self.tables if t in names]
 
+    def _tables_info(self, tables: list, project_id) -> str:
+        """CREATE TABLE text and three sample rows per table, as the model may see them: only the columns a
+        query can read, and sample rows of this project. SQLDatabase.get_table_info takes the first three
+        rows of each table whoever they belong to, which put other projects' rows into the prompt."""
+        parts = []
+        for table in sorted(tables):
+            create = self.database.get_table_info([table]).split("\n\n/*")[0].rstrip()
+            shown = visible_columns(table, self.columns)
+            if shown is not None:
+                # drop the lines of the columns a query cannot read ("\tpassword VARCHAR(255), ")
+                lines = [line for line in create.split("\n")
+                         if not (m := re.match(r"\s+[`\"]?(\w+)[`\"]?\s", line)) or line.lstrip().startswith(
+                             ("PRIMARY", "CONSTRAINT", "FOREIGN", "UNIQUE", "KEY", "CHECK"))
+                         or m.group(1).lower() in shown]
+                create = "\n".join(lines)
+            try:
+                rows = [dict(r) for r in self.database._execute(
+                    view_sql(table, project_id=project_id, rules=self.scope, columns=self.columns) + " LIMIT 3")]
+                header = "\t".join(rows[0]) if rows else ""
+                body = "\n".join("\t".join(str(v)[:100] for v in row.values()) for row in rows)
+                sample = f"\n\n/*\n{len(rows)} rows from {table} table:\n{header}\n{body}\n*/"
+            except Exception as e:  # the schema alone is still useful to fix a query
+                self.logger.warning(f"Sample rows of {table} not read, schema shown without them: "
+                                    f"{type(e).__name__}: {e}")
+                sample = ""
+            parts.append(create + sample)
+        return "\n\n".join(parts)
+
     def select_relevant_schemas(self, state: SQLState) -> SQLState:
         """Schema of the tables the fix needs: the model's pick, else the failed query's, else all."""
         query = state["current_query"]
@@ -495,7 +533,7 @@ class EventChatbot:
             relevant = self._tables_in(query.statement) or list(self.tables)
             self.logger.info(f"No usable table pick; using {relevant}")
         try:
-            state["tables_info"] = self.database.get_table_info(relevant)
+            state["tables_info"] = self._tables_info(relevant, state["project_id"])
         except Exception as e:
             self.logger.error(f"Could not read the schema of {relevant}: {e}")
             state["tables_info"] = None

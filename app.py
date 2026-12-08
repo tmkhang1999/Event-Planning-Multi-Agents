@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from modules.services import auth, common, limits, llm
+from utils import db_engine
 from utils.config import ConfigManager
 
 logger = logging.getLogger(__name__)
@@ -84,6 +85,7 @@ async def healthcheck():
     return JSONResponse(status_code=200, content={"status": "OK" if healthy else "DEGRADED",
                                                   "routers": router_status, "llm": model,
                                                   "auth": auth.describe(),
+                                                  "db_session": db_engine.describe(),
                                                   # Few-shot example indexes are built on first use.
                                                   "examples": common.selector_status()})
 

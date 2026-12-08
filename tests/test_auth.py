@@ -308,3 +308,42 @@ def test_command_line_helper_prints_a_token_that_verifies(monkeypatch, capsys):
     monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: False)  # a developer's .env must not leak in
     assert auth._main(["--project-id", "7"]) == 1
     assert "PLANZ_AUTH_SECRET" in capsys.readouterr().out
+
+
+# ---------- a conversation belongs to one project and one user ----------
+
+def test_conversation_key_holds_the_project_and_the_user():
+    assert auth.conversation_key("7", 3, "abc") == "p7:u3:abc" == auth.conversation_key(7, "3", "abc")
+    assert auth.conversation_key("7", 3, "abc") != auth.conversation_key("8", 3, "abc")
+    assert auth.conversation_key("7", 3, "abc") != auth.conversation_key("7", 4, "abc")
+    # no id a client sends can turn its own key into another owner's
+    assert auth.conversation_key("7", 3, "3:abc") != auth.conversation_key("7", 33, "abc")
+    assert auth.conversation_key("7", 3, "p8:u3:abc").startswith("p7:u3:")
+    # ids that are not numbers (the chat refuses such a project anyway) never land in a real owner's key
+    assert auth.conversation_key("7 OR 1", None, "abc") == "p-:u-:abc"
+    assert auth.conversation_key(True, 3, "abc") == "p-:u3:abc"
+
+
+def test_chat_history_is_kept_per_project_and_user(api, monkeypatch):
+    """The same conversation id sent for another project or user reaches the chain as another conversation."""
+    seen = []
+    monkeypatch.setattr(api_fakes.FakeChain, "generate_response",
+                        lambda self, conversation_id, *a: seen.append(conversation_id) or "ok")
+    mine = {**CHAT, "conversation_id": "shared-id"}
+    for body in (mine, {**mine, "project_id": "8"}, {**mine, "user_id": 4}, mine):
+        answer = api.post("/chat", json=body)
+        # the client still gets its own id back
+        assert answer.status_code == 200 and answer.json()["conversation_id"] == "shared-id"
+    assert seen == ["p7:u3:shared-id", "p8:u3:shared-id", "p7:u4:shared-id", "p7:u3:shared-id"]
+
+
+def test_turns_stored_under_one_owner_are_not_read_by_another(tmp_path):
+    from conftest import import_graph_module
+    memory = import_graph_module("modules.services.graphs.event_database.memory").ConversationMemory(
+        str(tmp_path / "m.sqlite"))
+    memory.add_interaction(auth.conversation_key(7, 3, "c1"), "budget of the wedding?", "<p>120,000,000</p>",
+                           state={"spec": {"subject": "budgets"}})
+    assert memory.last_state(auth.conversation_key(7, 3, "c1"))["spec"] == {"subject": "budgets"}
+    for other in (auth.conversation_key(8, 3, "c1"), auth.conversation_key(7, 4, "c1"), "c1"):
+        assert memory.get_conversation_history(other) == [] and memory.last_state(other) == {}
+        assert memory.get_formatted_history(other) == ""
