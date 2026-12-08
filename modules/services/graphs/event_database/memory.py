@@ -3,18 +3,26 @@
 Stored in the state DB (PLANZ_STATE_DB) next to plans and traces. Only the last keep_per_conversation turns
 are kept per conversation. Answers are HTML; the history given to the model is plain text, cut short, so
 follow-up questions stay cheap.
+
+Turns older than PLANZ_CHAT_HISTORY_DAYS days are deleted (default 90, 0 keeps them for ever): the history
+holds what users asked and what the event's data said, and nothing reads a conversation that old.
 """
 import html
 import json
 import logging
+import os
 import re
 import threading
-from datetime import datetime, timezone
+import time
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
 from modules.services.state_store import _connect, state_db_path
 
 logger = logging.getLogger(__name__)
+
+DEFAULT_HISTORY_DAYS = 90
+PRUNE_EVERY_S = 24 * 3600
 
 _TAGS = re.compile(r"<[^>]+>")
 _COLUMNS = ("id", "conversation_id", "created_at", "user_message", "bot_response", "query", "question_type", "state")
@@ -25,10 +33,21 @@ def _plain(text: str, max_chars: int) -> str:
     return text if len(text) <= max_chars else text[:max_chars].rstrip() + " [...]"
 
 
+def history_days() -> int:
+    raw = (os.getenv("PLANZ_CHAT_HISTORY_DAYS") or "").strip()
+    if not raw:
+        return DEFAULT_HISTORY_DAYS
+    if not raw.isdigit():
+        logger.error("PLANZ_CHAT_HISTORY_DAYS=%r is not a whole number of days; using %s", raw, DEFAULT_HISTORY_DAYS)
+        return DEFAULT_HISTORY_DAYS
+    return int(raw)
+
+
 class ConversationMemory:
     def __init__(self, path: str | None = None, keep_per_conversation: int = 50):
         self.path = path or state_db_path()
         self.keep = keep_per_conversation
+        self._last_prune = 0.0
         self._lock = threading.Lock()
         self._conn = _connect(self.path)
         with self._conn:
@@ -56,6 +75,30 @@ class ConversationMemory:
                 "DELETE FROM chat_turns WHERE conversation_id = ? AND id NOT IN "
                 "(SELECT id FROM chat_turns WHERE conversation_id = ? ORDER BY id DESC LIMIT ?)",
                 (conversation_id, conversation_id, self.keep))
+        self._prune_if_due()
+
+    def prune(self, days: int | None = None, now: datetime | None = None) -> int:
+        """Delete turns older than `days` (default PLANZ_CHAT_HISTORY_DAYS); 0 keeps everything.
+        Returns how many rows went. created_at is UTC ISO text, so text order is time order."""
+        days = history_days() if days is None else days
+        if days <= 0:
+            return 0
+        cutoff = ((now or datetime.now(timezone.utc)) - timedelta(days=days)).isoformat(timespec="seconds")
+        with self._lock, self._conn:
+            gone = self._conn.execute("DELETE FROM chat_turns WHERE created_at < ?", (cutoff,)).rowcount
+        if gone:
+            logger.info("Deleted %s chat turns older than %s days", gone, days)
+        return gone
+
+    def _prune_if_due(self) -> None:
+        """Once a day, after saving a turn; a failure here must not lose the answer that was just written."""
+        if time.time() - self._last_prune < PRUNE_EVERY_S:
+            return
+        self._last_prune = time.time()
+        try:
+            self.prune()
+        except Exception as e:
+            logger.error("Old chat turns not deleted: %s: %s", type(e).__name__, e)
 
     def get_conversation_history(self, conversation_id: str, limit: int = 5) -> List[Dict]:
         """The last `limit` turns, oldest first."""

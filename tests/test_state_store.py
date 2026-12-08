@@ -65,3 +65,39 @@ def test_old_chat_history_gets_the_state_column(tmp_path):
     assert mem.last_state("c1") == {} and mem.get_conversation_history("c1")[0]["user_message"] == "hi"
     mem.add_interaction("c1", "tasks?", "<p>2</p>", state={"spec": {"subject": "tasks"}, "lang": "en"})
     assert mem.last_state("c1")["spec"] == {"subject": "tasks"}
+
+
+def test_old_chat_turns_are_deleted_and_recent_ones_kept(tmp_path, monkeypatch, caplog):
+    """The history holds what users asked; nothing reads a conversation older than PLANZ_CHAT_HISTORY_DAYS."""
+    import logging
+    import sqlite3
+    from datetime import datetime, timedelta, timezone
+
+    import pytest
+    from conftest import import_graph_module
+    memory_mod = import_graph_module("modules.services.graphs.event_database.memory")
+    path = tmp_path / "m.sqlite"
+    mem = memory_mod.ConversationMemory(str(path))
+    now = datetime.now(timezone.utc)
+    con = sqlite3.connect(path)
+    for days, conversation in ((200, "old"), (91, "old"), (89, "recent")):
+        con.execute("INSERT INTO chat_turns (conversation_id, created_at, user_message, bot_response) VALUES (?, ?, ?, ?)",
+                    (conversation, (now - timedelta(days=days)).isoformat(timespec="seconds"), "hi", "hello"))
+    con.commit()
+    con.close()
+
+    monkeypatch.setenv("PLANZ_CHAT_HISTORY_DAYS", "0")  # 0 keeps everything
+    assert mem.prune() == 0 and len(mem.get_conversation_history("old")) == 2
+    monkeypatch.setenv("PLANZ_CHAT_HISTORY_DAYS", "ninety")  # a typo falls back to the default and says so
+    with caplog.at_level(logging.ERROR):
+        assert memory_mod.history_days() == memory_mod.DEFAULT_HISTORY_DAYS == 90
+    assert "ninety" in caplog.text
+
+    # saving a turn is what triggers the daily clean-up; the turn itself is kept
+    monkeypatch.delenv("PLANZ_CHAT_HISTORY_DAYS")
+    mem.add_interaction("new", "tasks?", "<p>2</p>")
+    assert mem.get_conversation_history("old") == []
+    assert len(mem.get_conversation_history("recent")) == 1 and len(mem.get_conversation_history("new")) == 1
+    # and not again on the next turn the same day
+    monkeypatch.setattr(mem, "prune", lambda *a, **k: pytest.fail("pruned twice in a day"))
+    mem.add_interaction("new", "and late ones?", "<p>1</p>")
