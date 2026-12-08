@@ -631,7 +631,7 @@ Not verified: the image was not built (no Docker daemon on the dev machine), and
 - **A name several rows share** (person, category, milestone, role): the query builder's `Unresolved` now carries the candidates as data (`open_name()`), so the rule that asked "which one" becomes a question with one option per candidate and the number of rows behind each. Code writes the question; the answer-writing call is gone for this case. Mode `required`.
 - **A name nothing has, with a few spelled close to it** (`near_labels()`, ratio 0.75 on the whole label and on each word): the answer stands and the close ones are offered under it. Mode `suggested`.
 - **Other items a lookup's words fit**: the sentence "if you meant ..." becomes buttons that carry the item's id; a click reads that one item, with no search and no decision step.
-- **A question the model asked back** while the message holds a first name several people share: the people are offered beside it, and a click sends the full name on as the reply.
+- **A question the model asked back** while the message holds a first name several people share: the people are offered beside it, and a click sends the full name on as the reply. When grounding did not read the name (it skips a common word that opens the sentence, as in "Minh sao roi?"), the people the question itself names in full are offered instead (`for_named()`); each is matched against the event's people, so a name the model made up is never a button.
 
 **Rules.** At most 6 items (more is a list, and the old question in words stands). Options are saved with the turn's state, so they are open for the next turn of that conversation only; any other message closes them and a late click gets 409. A typed number or the exact label counts as a click. A pick that cannot be applied any more (the row changed) is answered as its label typed, never as an error. `accept_options` in the request tells the server the client draws buttons; without it the same question arrives as a numbered list in `message`, so the current frontend is unaffected. `PLANZ_CHAT_OPTIONS=0` turns the whole thing off.
 
@@ -639,7 +639,30 @@ Not verified: the image was not built (no Docker daemon on the dev machine), and
 
 **Test page.** `demo/chat/` (plain HTML, CSS, JavaScript; mock mode needs no server) and `tests/realistic/chat_server.py`, which runs the real `/chat` on a SQLite sample event with a spend cap.
 
-**Checked:** 1383 -> 1409 offline tests (26 new: the four sources, picks by key, by number and by label, closed and foreign ids, a pick that no longer applies, the endpoint's 409 and 422). **Not verified:** no paid run was made, so the effect on accuracy is not measured; the eval cannot click, so it only sees the new question text. A real page has not called it yet.
+**Checked offline:** 1383 -> 1415 tests (32 new: the four sources, picks by key, by number and by label, closed and foreign ids, a pick that no longer applies, the endpoint's 409 and 422, and the four fixes below).
+
+**First try with a real model (2026-12-08).** `tests/realistic/chat_server.py` on the dev2 event with gpt-6-luna, 16 short conversations sent by a script: six questions with a first name two people share (click, typed number, typed label, a client without `accept_options`, another question in between, a vague message), a shared role, three misspelt names, two lookups and four controls. Run before the fixes, then again after them.
+
+| | Before | After |
+| --- | --- | --- |
+| Shared-name questions that came with options | 3 of 6 | 6 of 6 |
+| Picks answered with the right figure (checked against the database) | 3 of 3 | 5 of 5 |
+| Answer names the person picked | no ("Minh con 26 viec") | yes |
+| Reply language after an English question and a picked name | Vietnamese | English |
+| Options show what tells the names apart | 2 of 3 | 6 of 6 (the role) |
+| A late pick of closed options | not reached | 409 |
+| Controls with no option (full name, unique name, no name, greeting) | 4 of 4 | 4 of 4 |
+
+What the real model showed that the scripted one could not:
+
+- **Half of the questions back had no options.** Grounding skips a name that is also a common word when it opens the sentence, so the model asked on its own and `for_people()` had nothing to offer. Fix: the people named in full in the model's question are matched against the event (`for_named()`).
+- **The answer to a pick did not say who was picked.** The writer got the question as first asked. Fix: the open name in the question is replaced by the picked label (`asked_about()`), also when the model's rewording held another candidate's full name.
+- **A picked name switched the language.** A Vietnamese name alone reads as Vietnamese. Fix: a pick keeps the language of the turn that offered it.
+- **Options of the builder path had no second line.** Fix: the person's role is shown when no row count is known.
+
+Still open: the builder offers everyone whose name holds the word (four people for "Minh", two of them by a middle name) while a question back names the two whose first name it is. The wider list is kept, because first and last name are not entered the same way by every user. The "close spelling" and "other items" sources did not fire in this try: the model corrected the three misspelt names itself and the two lookups had one item each, so those two sources are covered by unit tests only.
+
+Cost: 44 requests, 0.044 USD for the two runs together (cap 0.10). **Not verified:** the effect on the share of right answers (no run of an eval set on this branch); the eval cannot click, so it only sees the new question text. A real page has not called it yet.
 
 ## Numbers for reports
 

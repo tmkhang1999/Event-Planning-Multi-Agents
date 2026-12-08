@@ -654,8 +654,11 @@ class EventChatbot:
             if why:
                 self.logger.warning(f"Choice {picked.get('key')} of {conversation_id} could not be applied "
                                     f"({why}); its label is answered as a typed reply")
+            # A name alone says nothing about the language ("Minh Vo Nhat" after an English question), so
+            # the reply keeps the language of the turn that offered the options.
             return self._answer_details(conversation_id, apply.get("text") or picked["label"], project_id,
-                                        user_id, workspace_link, draws_options)
+                                        user_id, workspace_link, draws_options,
+                                        lang=self.memory.last_state(conversation_id).get("lang"))
 
         if apply.get("kind") not in ("spec", "item"):
             return as_typed(None if apply.get("kind") == "say" else f"unknown kind {apply.get('kind')!r}")
@@ -716,7 +719,7 @@ class EventChatbot:
         return out
 
     def _answer_details(self, conversation_id: str, question: str, project_id, user_id: int,
-                        workspace_link: str, draws_options: bool = False) -> dict:
+                        workspace_link: str, draws_options: bool = False, lang: str | None = None) -> dict:
         out = {"answer": "", "query": None, "rows": [], "question_type": None, "tool": None}
         try:
             project = parse_project_id(project_id)
@@ -724,9 +727,10 @@ class EventChatbot:
             self.logger.error(f"Refused chat {conversation_id}: {e}")
             return {**out, "answer": self.INVALID_PROJECT_ERROR}
         if chat_flow() == "action":
-            return self._answer_action(conversation_id, question, project, user_id, workspace_link, draws_options)
+            return self._answer_action(conversation_id, question, project, user_id, workspace_link, draws_options,
+                                       lang)
         return self._answer_legacy(conversation_id, question, project, user_id, workspace_link,
-                                   detect_language(question))
+                                   lang or detect_language(question))
 
     def _answer_legacy(self, conversation_id: str, question: str, project: int, user_id, workspace_link: str,
                        lang) -> dict:
@@ -909,7 +913,7 @@ class EventChatbot:
         return self.generate_answer(state)
 
     def _answer_action(self, conversation_id: str, question: str, project: int, user_id, workspace_link: str,
-                       draws_options: bool = False) -> dict:
+                       draws_options: bool = False, lang: str | None = None) -> dict:
         """One decision step, at most one revision after looking at the result, then the answer.
 
         out["trace"] says what each stage did, so an eval can score the decision, the spec and the answer
@@ -919,7 +923,8 @@ class EventChatbot:
                  "relaxed": False, "path": None, "grounding": "", "decision_note": None, "assumed": None}
         out = {"answer": "", "query": None, "rows": [], "question_type": None, "tool": None, "trace": trace}
         last = self.memory.last_state(conversation_id)
-        lang = detect_language(question) or last.get("lang")
+        # lang is given for a picked option: its text is a name, which has no language of its own
+        lang = lang or detect_language(question) or last.get("lang")
         uid = int(user_id) if str(user_id or "").strip().isdigit() else None
         state = self._new_state(conversation_id, question, project, user_id, workspace_link, lang)
         # asked_self: this turn is about the asker's own rows (the small "whose rows" question said so, or the
@@ -1115,7 +1120,8 @@ class EventChatbot:
             asked = None
             if (choices.enabled() and action.action == "query" and action.spec is not None and result is not None
                     and not result["rows"] and (result.get("open") or {}).get("how") == "several"):
-                asked = choices.for_open_name(action.spec, result["open"], action.question or question, lang)
+                asked = choices.for_open_name(action.spec, result["open"], action.question or question, lang,
+                                              choices.people_details(grounded))
             if action.action == "reply" and action.reply_kind in ("not_stored", "decline_write"):
                 # The model only decides the kind; the sentence is fixed text (capabilities.py), the same on
                 # every run and with nothing in it the data does not show.
@@ -1132,7 +1138,11 @@ class EventChatbot:
                 if action.action == "clarify" and choices.enabled():
                     # The model asked back in its own words; a name several people share is offered as
                     # buttons beside it, so the reply is a full name and not another open word.
-                    out["options"] = choices.for_people(grounded, lang)
+                    # Grounding misses a name at the start of a sentence, so the people the question
+                    # itself names in full are offered too; both lists come from the event's data.
+                    out["options"] = (choices.for_people(grounded, lang)
+                                      or choices.for_named(text, getattr(getattr(grounded, "index", None),
+                                                                         "people", None), lang))
             elif summary is not None:
                 out.update(answer=self._with_reading(assumed, summary["answer"]), rows=summary["rows"],
                            question_type=QuestionType.GENERAL_REQUEST.value, tool="overview")
@@ -1226,7 +1236,8 @@ class EventChatbot:
                         and (result.get("open") or {}).get("how") == "near"):
                     # A name nothing has, with a few spelled close to it: the answer stands, and the close
                     # ones are offered under it.
-                    out["options"] = choices.for_open_name(spec, result["open"], action.question or question, lang)
+                    out["options"] = choices.for_open_name(spec, result["open"], action.question or question, lang,
+                                                           choices.people_details(grounded))
         except Exception as e:
             self.logger.exception(f"Chat {conversation_id} failed: {e}")
             return {**out, "answer": self.FAILED_ERROR, "options": None}

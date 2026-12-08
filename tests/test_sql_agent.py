@@ -872,6 +872,71 @@ def test_a_question_back_from_the_model_gets_the_people_who_share_the_name(monke
     assert bot.memory.get_conversation_history("c1")[-1]["user_message"] == "Minh Nguyen"
 
 
+def test_a_question_back_that_names_people_in_full_offers_them(monkeypatch, tmp_path, planz):
+    """A name that opens the sentence is not read as a name by grounding, so the model asks on its own. The
+    people its question names in full are offered, and only those the event has."""
+    planz._execute("UPDATE planz_users SET first_name = 'Minh' WHERE id = 3")   # Minh Tran and Minh Nguyen
+    ask = _action(action="clarify", question="Minh", reply="Do you mean Minh Tran or Minh Nguyen?")
+    llm = FakeLLM({"ChatAction": [ask, _action(action="clarify", question="Minh",
+                                               reply="Do you mean Minh Tran or Minh Hoang?")]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "Minh co bao nhieu viec?", 7, 5, "")
+    assert out["trace"]["path"] == "clarify" and "Minh" not in out["trace"]["grounding"]
+    assert out["options"]["mode"] == "suggested"
+    assert [i["label"] for i in out["options"]["items"]] == ["Minh Tran", "Minh Nguyen"]   # in the order asked
+    # One real person and one the model made up: nothing to pick between, so no buttons.
+    assert bot.answer_with_details("c2", "Minh co bao nhieu viec?", 7, 5, "")["options"] is None
+
+
+def test_a_pick_keeps_the_language_of_the_question(monkeypatch, tmp_path, planz):
+    planz._execute("UPDATE planz_users SET first_name = 'Minh' WHERE id = 3")
+    planz._execute("UPDATE planz_users SET last_name = 'Nguy\u1ec5n' WHERE id = 3")
+    sql_agent = import_graph_module("modules.services.graphs.event_database.event_sql")
+    assert sql_agent.detect_language("Minh Nguy\u1ec5n") == "vi"   # the label alone reads as Vietnamese
+    llm = FakeLLM({"ChatAction": [_action(action="clarify", question="Minh", reply="Which Minh do you mean?"),
+                                  _action(action="query", question="Tasks of Minh Nguy\u1ec5n",
+                                          spec=_spec(subject="tasks", person="Minh Nguy\u1ec5n"))]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "How many tasks does Minh have?", 7, 5, "")
+    key = next(i["key"] for i in out["options"]["items"] if i["label"] == "Minh Nguy\u1ec5n")
+    bot.answer_with_details("c1", "", 7, 5, "", choice={"id": out["options"]["id"], "key": key})
+    assert bot.memory.last_state("c1")["lang"] == "en"
+
+
+def test_the_answer_to_a_pick_is_written_for_the_person_picked(monkeypatch, tmp_path, planz):
+    """The model reworded "Nguyen" as the other candidate's full name; the picked name replaces it."""
+    llm, bot, asked = _asked_which_nguyen(monkeypatch, tmp_path, planz)
+    llm.calls.clear()
+    bot.answer_with_details("c1", "", 7, 5, "", choice={"id": asked["options"]["id"], "key": "1"})
+    assert bot.memory.last_state("c1")["question"] == "Tasks of James Nguyen"
+    assert "Tasks of James Nguyen" in llm.calls[0][1] and "Tasks of Lan Anh Nguyen" not in llm.calls[0][1]
+
+
+def test_options_say_who_was_picked_and_what_tells_two_names_apart():
+    from types import SimpleNamespace as NS
+    c = _choices()
+    assert c.asked_about("How many tasks does minh have?", "Minh", "Minh Tran") == "How many tasks does Minh Tran have?"
+    assert c.asked_about("Tasks of the lead", "Minh", "Minh Tran") == "Tasks of the lead (Minh Tran)"
+    assert c.asked_about("Tasks of Minh Tran", "Minh", "Minh Tran") == "Tasks of Minh Tran"
+    assert c.asked_about("Minhs tasks", "Minh", "Minh Tran") == "Minhs tasks (Minh Tran)"     # whole words only
+    # The model's rewording named the other candidate in full: that name goes, not the one word inside it.
+    assert c.asked_about("Tasks of Lan Anh Nguyen", "Nguyen", "James Nguyen",
+                         ["James Nguyen", "Lan Anh Nguyen"]) == "Tasks of James Nguyen"
+    people = [NS(name="Minh Tr\u1ea7n", role="Content lead"), NS(name="Minh V\u00f5", role=""), NS(name="An", role="")]
+    found = c.for_named("B\u1ea1n h\u1ecfi Minh V\u00f5 hay minh tran? An c\u0169ng \u0111\u01b0\u1ee3c.", people, "vi")
+    assert [(i["label"], i["detail"]) for i in found["items"]] == [("Minh V\u00f5", ""), ("Minh Tr\u1ea7n", "Content lead")]
+    assert found["items"][0]["apply"] == {"kind": "say", "text": "Minh V\u00f5"}
+    assert c.for_named("Minh Tr\u1ea7n?", people, "vi") is None and c.for_named("", people, "vi") is None
+    assert c.for_named("Minh Tran or Minh Vo?", None, "en") is None
+    spec = import_graph_module("modules.services.graphs.event_database.query_builder").QuerySpec(
+        subject="tasks", person="Minh")
+    opened = {"field": "person", "said": "Minh", "how": "several", "candidates": ["Minh Tr\u1ea7n", "Minh V\u00f5"]}
+    made = c.for_open_name(spec, opened, "Tasks of Minh", "en", {"Minh Tr\u1ea7n": "Content lead"})
+    assert [i["detail"] for i in made["items"]] == ["Content lead", ""]
+    assert made["items"][0]["apply"]["question"] == "Tasks of Minh Tr\u1ea7n"
+    assert c.people_details(None) == {} and c.people_details(NS(index=NS(people=people))) == {"Minh Tr\u1ea7n": "Content lead"}
+
+
 def test_options_are_plain_data_built_by_rules():
     c = _choices()
     one = lambda label, detail="": c.item(label, {"kind": "say", "text": label}, detail, "person")  # noqa: E731

@@ -145,6 +145,10 @@ def question_near(lang, field: str, said: str) -> str:
     return f"Nothing among the {en} is called \"{said}\". Did you mean:"
 
 
+def question_pick(lang) -> str:
+    return "Ch\u1ecdn nhanh:" if lang == "vi" else "Quick pick:"
+
+
 def question_others(lang) -> str:
     if lang == "vi":
         return "C\u00e2u h\u1ecfi c\u0169ng kh\u1edbp v\u1edbi c\u00e1c m\u1ee5c n\u00e0y. \u00dd b\u1ea1n l\u00e0:"
@@ -169,16 +173,42 @@ def pinned(spec, open_name: dict, label: str):
     return spec.model_copy(update={field: now.replace(said, label) if said and said in now else label})
 
 
-def for_open_name(spec, open_name: dict | None, question: str, lang) -> dict | None:
+def asked_about(question: str, said: str, label: str, candidates=()) -> str:
+    """The question with the open name replaced by the picked one, so the answer names who or what was
+    picked ("Minh has 26 tasks" after picking one of four people says nothing). The question may be the
+    model's rewording, which sometimes holds another candidate's full name where the user said one word;
+    that name is replaced first. When nothing to replace is found, the pick is added at the end."""
+    question, label = str(question or "").strip(), str(label or "").strip()
+    if not label or label.lower() in question.lower():
+        return question
+    for old in sorted({str(c).strip() for c in candidates or ()}, key=len, reverse=True) + [str(said or "").strip()]:
+        if not old:
+            continue
+        swapped, count = re.subn(rf"(?<!\w){re.escape(old)}(?!\w)", lambda _: label, question, count=1,
+                                 flags=re.IGNORECASE)
+        if count:
+            return swapped
+    return f"{question} ({label})" if question else label
+
+
+def people_details(grounded) -> dict:
+    """Full name -> role for the people of the event, the one fact that tells two namesakes apart."""
+    people = getattr(getattr(grounded, "index", None), "people", None) or []
+    return {p.name: p.role for p in people if getattr(p, "role", "")}
+
+
+def for_open_name(spec, open_name: dict | None, question: str, lang, details: dict | None = None) -> dict | None:
     """Options for a name the builder left open: several rows share it ("several", a question back), or no
-    row has it and a few are spelled close to it ("near", a suggestion under the answer)."""
+    row has it and a few are spelled close to it ("near", a suggestion under the answer). details is
+    label -> a short fact shown under it when the row count is not known."""
     if not open_name or open_name.get("field") not in FIELD_TYPE or not open_name.get("candidates"):
         return None
     field, said, how = open_name["field"], open_name.get("said") or "", open_name.get("how")
-    sizes = open_name.get("sizes") or {}
-    items = [item(label, {"kind": "spec", "question": question,
+    sizes, details = open_name.get("sizes") or {}, details or {}
+    items = [item(label, {"kind": "spec", "question": asked_about(question, said, label, open_name["candidates"]),
                           "spec": pinned(spec, open_name, label).model_dump(exclude_defaults=True)},
-                  rows_detail(lang, spec.subject, sizes.get(label)), FIELD_TYPE[field])
+                  rows_detail(lang, spec.subject, sizes.get(label)) or str(details.get(label) or ""),
+                  FIELD_TYPE[field])
              for label in open_name["candidates"]]
     if how == "several":
         return make("required", question_several(lang, field, said), items)
@@ -223,3 +253,24 @@ def for_people(grounded, lang) -> dict | None:
             return make("suggested", question_several(lang, "person", hit.said),
                         [item(p.name, {"kind": "say", "text": p.name}, p.role, "person") for p in people])
     return None
+
+
+def for_named(text: str, people, lang) -> dict | None:
+    """Suggestions under a question the model asked back in its own words, when that question names two or
+    more people of this event in full ("Minh Tran Duc or Minh Vo Nhat?"). Grounding reads a name by its
+    place in the sentence and misses some, so the question itself is read too. Every option is a person
+    found in the data; a name the model made up matches nobody and is never offered."""
+    said = normalize_text(text or "")
+    found = []
+    for p in people or []:
+        name = normalize_text(getattr(p, "name", "") or "")
+        if len(name.split()) < 2:   # one word alone is too often an ordinary word
+            continue
+        hit = re.search(rf"(?<!\w){re.escape(name)}(?!\w)", said)
+        if hit:
+            found.append((hit.start(), p))
+    if len(found) < 2:
+        return None
+    return make("suggested", question_pick(lang),
+                [item(p.name, {"kind": "say", "text": p.name}, getattr(p, "role", "") or "", "person")
+                 for _, p in sorted(found, key=lambda x: x[0])])
