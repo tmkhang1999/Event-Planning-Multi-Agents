@@ -550,7 +550,39 @@ The review also led to one finding that predates this work: when a query failed,
 - The read-only session and the time limit were never run on a MySQL server (a stand-in connection in the tests; SQLite refuses both statements, which covers the fallback).
 - The new lock was installed on macOS only; CI installs it on Linux on the next push. The Docker image is still not built.
 - No full end-to-end gate was run on the new versions (10 messages only).
-- Not fixed, found on the way: chat answers are HTML and a task title is not escaped before it is shown (stored HTML in a title would reach the browser); planner state (`/try`, `/schedule`) is keyed by `conversation_id` alone; a caller's `user_id` cannot be checked against the project's members (owners may hold no task), so only the token decides.
+- Found on the way and closed the same day (next section): stored HTML reaching the browser, planner state keyed by `conversation_id` alone, operator routes open to any token. Still true: a caller's `user_id` cannot be checked against the project's members (owners may hold no task), so only the token decides.
+- The database named in `.env` was tried once (connection test only, no row read): the host answers on ports 22, 80 and 443 and refuses 3306, so MySQL is not reachable from outside (firewall, bound to localhost, or a tunnel is needed). The MySQL run moves to a local MySQL in Docker, later.
+
+### Sign-in design and the remaining findings (2026-12-08)
+
+No API money was spent. Offline suite: 1305 -> 1362 passed, 89 skipped.
+
+**Design.** The PlanZ backend is the identity provider: it knows who is signed in, checks that the user may open the project and signs a short token for that user and project. This service is a resource server: it verifies and scopes, keeps no users and sees no password. What was missing in the first version of `auth.py` and is built now:
+
+| Gap | Risk | Now |
+|---|---|---|
+| no `aud` | a token the backend signs for another service with the same secret opens this one | `aud` required (`PLANZ_AUTH_AUDIENCE`, default `planz-ai`); `iss` checked when `PLANZ_AUTH_ISSUER` is set |
+| any `exp` accepted | a token valid for a year is a password | `iat` required, `exp - iat` at most `PLANZ_AUTH_MAX_TTL_S` (3600 s), `nbf` honoured, an issue time in the future refused |
+| one secret, no way to change it without a gap | a leak means downtime or a long exposure | `PLANZ_AUTH_SECRET_PREVIOUS` is accepted next to the current one; new tokens use the current one only |
+| a 16-character secret only warned | a weak HMAC key can be guessed offline from one token | under 32 characters: 503 in `enforce`, a logged warning in `warn` |
+| `/traces/*` and `/reminders/run` behind an env switch only (the reminder job ran for any valid token) | every project's traces and events for one user's token | scope `admin` required when auth is on; the switch is checked first, so a server with it off answers 404 to everyone; `/healthcheck` warns when a switch is on and auth is off |
+| planner state (`/try`, `/schedule`) keyed by `conversation_id` alone | whoever holds an id reads and edits that plan | stored under `u<user>:<id>` (or `w<workspace>:<id>`), `auth.owner_key`; the client still gets its own id back; the 409 for a missing plan no longer shows the stored key |
+| nothing to read during rollout | `enforce` switched on blind | accepted and refused requests counted by kind since start, in `/healthcheck` (`auth.since_start`); one log line per accepted token with route, user, project, workspace, scope and `jti`, never the token |
+| no way to check a token the backend made | integration by trial and error | `python -m modules.services.auth --verify <token>`, `--scope admin` |
+
+Left out on purpose and written in the README: asymmetric keys with JWKS (needed once there is a second signer), a store of used or revoked `jti` (so lives must stay short), a membership check in the database, network limits. Not verified: no real caller has run against `warn` yet, so the claim names and the audience are agreed on paper only.
+
+**Stored HTML in answers** (`event_database/html_safe.py`). The answer is HTML written by a model from task titles, notes and the user's message; a title such as `<img src=x onerror=...>` would have run in the browser of whoever asked about it. At the one exit of the chat (`answer_with_details`) the answer is parsed and written again from an allowlist of tags, with only `href` on links (http, https, mailto, tel or relative) and text escaped again; images are dropped because a browser fetches them without a click. This is post-processing by code, so no prompt and no model input changed.
+
+| Check | Result |
+|---|---|
+| 32 attack shapes (script, event handlers, `javascript:` with tabs, entities and mixed case, `data:`, svg, iframe, form, meta refresh, base, style, broken tags, image beacons) | none leaves anything live; cleaning the output again changes nothing |
+| replay of every distinct answer in `tests/realistic/results` (4,228) | 4,058 byte for byte the same; 170 differ only in how a quote is written (`&quot;` -> `"`, `&#x27;` -> `'` in text); 0 change their visible text; links kept: 7,000 task links, 7 `#`; dropped: 6 empty `href=""` |
+
+Limit: it was tested with a parser, not in browsers; the front end should still render the answer as untrusted.
+
+**Database error text.** A failed query used to send SQLAlchemy's whole error to the model: the statement that ran (ours, with the project views), a help link, and MySQL's `'database.table'`. The model now gets the driver's message only, cut to 300 characters, without the database name (`db_error_for_model`); the full error is logged.
+
 
 ### Backend hardening (branch `claude/backend-hardening-fbf9e0`)
 
@@ -736,10 +768,10 @@ Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
    - **Known costs:** median reply 5.3 to 5.6 s (builder path 8 to 9 s, lookup 5.4 s, reply 2.6 s).
 2. **Backend, in parallel with the chat work** (no API cost):
    - done 2026-12-08 (see "Security of the chat and dependency upgrade"): roles by project, chat history by project and user, SQL limited to the project by rewriting, read-only session;
-   - run the app once against a MySQL server and read `db_session` in `/healthcheck` (the read-only session and the time limit are unit-tested only);
-   - escape task titles and other stored text in the HTML answers; key planner state by the token's user;
+   - run the app once against a MySQL server and read `db_session` in `/healthcheck` (the read-only session and the time limit are unit-tested only); the `.env` database is not reachable from outside, so use a local MySQL in Docker;
+   - done 2026-12-08 (see "Sign-in design and the remaining findings"): HTML of answers cleaned at the exit, planner state under the token's user, operator routes need scope `admin`, token claims `aud` / `iat` / lifetime, secret rotation;
    - about 15 database round trips per chat message with no cache;
-   - auth is built but off: decide which system calls the API and signs the tokens, run `PLANZ_AUTH_MODE=warn` against it, then `enforce`; conversations (`/try`, `/schedule`, chat history) are not yet tied to the token's user;
+   - auth is built but off: agree the token contract in the README with the backend team (claims, `aud`, 5 to 15 minute life, refresh on 401), run `PLANZ_AUTH_MODE=warn` against the real caller, read `auth.since_start` in `/healthcheck`, then `enforce`;
    - build the image once from the lock file and set real prices in `PLANZ_LLM_PRICES`;
    - the model calls of `/description`, `/dependency` and `/budget_category` run outside any trace span, so their tokens are not counted.
 3. **Budget:** gpt-5.4-nano still leaves real costs at 0 (Tet party: its pricing round priced none of the 14 tasks at 0) and overestimates minimum budgets. Luna, the default, does neither; keep nano off the planner unless this is fixed.

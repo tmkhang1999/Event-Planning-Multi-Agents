@@ -130,7 +130,7 @@ The image installs `requirements-lock.txt`, the versions CI tests. `docker-compo
 
 Start-up calls no model. The few-shot example indexes (FAISS) are built on first use, not at import: before, importing the agents made about seven embedding calls, and a missing key or a dead network took a router down or hung the start. If an index cannot be built, or a question cannot be embedded, the prompt goes out without examples, the reason is logged and shown under `examples` in `/healthcheck`, and the build is tried again five minutes later. Embedding calls give up after `PLANZ_EMBED_TIMEOUT` seconds (default `30`) with `PLANZ_LLM_MAX_RETRIES` retries.
 
-Plans and `/try` details are saved per `conversation_id` in SQLite, so they survive a restart. The file is `app-data/state.sqlite` unless `PLANZ_STATE_DB` points elsewhere; with Docker, mount `app-data` as a volume (as in `docker-compose.yml`). If SQLite cannot open, the service logs an error and falls back to memory.
+Plans and `/try` details are saved per `conversation_id` in SQLite, so they survive a restart. With a token the key is `u<user>:<conversation_id>` (or `w<workspace>:...` for a token without a user; `auth.owner_key`), so a conversation id sent with someone else's token opens an empty conversation, not theirs. The file is `app-data/state.sqlite` unless `PLANZ_STATE_DB` points elsewhere; with Docker, mount `app-data` as a volume (as in `docker-compose.yml`). If SQLite cannot open, the service logs an error and falls back to memory.
 
 ### Access control and limits
 
@@ -138,8 +138,12 @@ All of this is set by environment variables and read by `modules/services/auth.p
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `PLANZ_AUTH_MODE` | `off` | `off`: no check. `warn`: every missing, invalid or mismatched token is logged and the request goes through (use it to see what `enforce` would refuse). `enforce`: 401 for a missing, expired or badly signed token, 403 for a token of another project, user or workspace. Any other value counts as `enforce`. |
-| `PLANZ_AUTH_SECRET` | unset | Shared secret that signs the tokens (32+ random characters). With `enforce` and no secret, protected routes answer 503. |
+| `PLANZ_AUTH_MODE` | `off` | `off`: no check. `warn`: every missing, invalid or mismatched token is logged and counted and the request goes through (use it to see what `enforce` would refuse: `auth.since_start` in `/healthcheck`). `enforce`: 401 for a missing, expired or badly signed token, 403 for a token of another project, user or workspace, or one without the scope a route needs. Any other value counts as `enforce`. |
+| `PLANZ_AUTH_SECRET` | unset | Shared secret that signs the tokens: 32+ random characters (`openssl rand -base64 48`). With `enforce` and no secret, or a shorter one, protected routes answer 503. |
+| `PLANZ_AUTH_SECRET_PREVIOUS` | unset | The secret used before the last rotation; tokens signed with it are still accepted. Remove it once the longest token life has passed. |
+| `PLANZ_AUTH_AUDIENCE` | `planz-ai` | The `aud` a token must carry, so a token the backend signed for another service is not accepted here. |
+| `PLANZ_AUTH_ISSUER` | unset | When set, the `iss` a token must carry. |
+| `PLANZ_AUTH_MAX_TTL_S` | `3600` | Longest life of a token (`exp - iat`) in seconds; a longer one is refused. |
 | `PLANZ_CORS_ORIGINS` | unset (any origin) | Comma-separated origins a browser may call from, e.g. `https://app.planz.vn,http://localhost:3000`. |
 | `PLANZ_MAX_MESSAGE_CHARS` | `4000` | Longest chat message, `/try` brief, command or question. Read at start-up. |
 | `PLANZ_MAX_PAYLOAD_CHARS` | `20000` | Longest JSON document sent as text (`/schedule`, `/description`, `/dependency`, `/budget_category`). Read at start-up. |
@@ -149,13 +153,38 @@ All of this is set by environment variables and read by `modules/services/auth.p
 | `PLANZ_DB_READ_ONLY` | `on` | Every connection to the PlanZ database is set to read-only transactions (`SET SESSION TRANSACTION READ ONLY`), so MySQL itself refuses a write. `off` skips it. |
 | `PLANZ_SQL_TIMEOUT_S` | `15` | Seconds one SELECT may run on the PlanZ database (`MAX_EXECUTION_TIME`, or `max_statement_time` on MariaDB). `0` = no limit. |
 
-**Tokens.** The token is a standard JWT signed with HS256, sent as `Authorization: Bearer <token>`. Its payload is `{"project_id": 7, "user_id": 3, "workspace_id": "default", "exp": <unix seconds>}`; any JWT library can sign it with the shared secret. `/chat`, `/report` and `/chat/feedback` require the body's `project_id` and `user_id` to equal the token's. The template planner (`/events`, `/workspaces/{id}/events`, share-link management) requires the event's workspace to equal the token's `workspace_id`. The planner routes (`/try`, `/schedule`, `/description`, `/dependency`, `/budget_category`) and the routes that read no stored data (`/templates`, `/dates/*`, `/budget/check`) need any valid token. A claim the token does not carry grants nothing. Still open: `/healthcheck` and the guest pages `/s/{token}`, where the link is the credential. `/traces` and `/reminders/run` stay behind their own switches (`PLANZ_TRACE_ADMIN`, `PLANZ_JOBS_API`): a project's token does not open them, and with `PLANZ_JOBS_API=1` any valid token can run the reminder job.
+**How sign-in works.** This service keeps no users and sees no password. The PlanZ backend is the only place that knows who is signed in and what they may open; after its own permission check it signs a short token for one user in one project (or workspace) and gives it to the browser, which sends it here as `Authorization: Bearer <token>`. This service checks the signature, who the token was made for and how long it lives, compares the ids in the request with the ids in the token, and files what it stores (chat history, planner state, traces) under the token's ids, never under an id the client chose.
 
-A token for local testing (reads `PLANZ_AUTH_SECRET` from the environment or `.env`):
+The token is a standard JWT signed with HS256; any JWT library can make it with the shared secret.
+
+| Claim | Required | Meaning |
+| --- | --- | --- |
+| `aud` | yes | `planz-ai` (`PLANZ_AUTH_AUDIENCE`); a text or a list that contains it. |
+| `iat`, `exp` | yes | Issued at and expiry, unix seconds. `exp - iat` may not exceed `PLANZ_AUTH_MAX_TTL_S`; 30 seconds of clock difference are allowed. |
+| `project_id`, `user_id` | for `/chat`, `/report`, `/chat/feedback` | Must equal the ids in the request body. |
+| `workspace_id` | for the template planner | Must equal the workspace of the event (`/events`, `/workspaces/{id}/events`, share-link management). |
+| `scope` | for operator routes | Words separated by spaces. `admin` opens `/traces/*` and `/reminders/run` (which also need their own switch). |
+| `iss` | when `PLANZ_AUTH_ISSUER` is set | Must equal it. |
+| `nbf`, `jti` | no | `nbf` is honoured; `jti` (an id of the token) is written to the log line of every accepted request. |
+
+A claim the token does not carry grants nothing. The planner routes (`/try`, `/schedule`, `/description`, `/dependency`, `/budget_category`) and the routes that read no stored data (`/templates`, `/dates/*`, `/budget/check`) need any valid token; `/try` and `/schedule` keep their state under the token's user (see below). Open without a token: `/healthcheck` and the guest pages `/s/{token}`, where the link is the credential. `/traces/*` and `/reminders/run` show or touch every project's data: they stay behind their own switches (`PLANZ_TRACE_ADMIN`, `PLANZ_JOBS_API`), and with auth on they also need scope `admin`, so a user's token does not open them. With auth `off` the switch is their only guard, and `/healthcheck` says so.
+
+What the backend has to do: (1) sign a token after its own check that this user may open this project, with a life of 5 to 15 minutes; (2) hand it to the browser with the page and again when the browser gets a 401 (the token is not stored anywhere long-lived); (3) keep the secret in its own secret store, never in front-end code. A scheduler that calls `/reminders/run` signs a fresh `admin` token per run.
 
 ```bash
-python -m modules.services.auth --project-id 7 --user-id 3 --workspace-id default --ttl 3600
+python -m modules.services.auth --project-id 7 --user-id 3 --workspace-id default --ttl 600   # a user's token
+python -m modules.services.auth --scope admin --ttl 300                                       # an operator's token
+python -m modules.services.auth --verify <token>      # check a token the backend signed, and see what it grants
 ```
+
+All three read `PLANZ_AUTH_SECRET` (and the other settings) from the environment or `.env`.
+
+**Turning it on.** (1) Set the secret and `PLANZ_AUTH_MODE=warn`; nothing is refused. (2) Let the real caller run and read `auth.since_start` in `/healthcheck`: `refused` lists what `enforce` would have refused, by kind (`missing_token`, `invalid_token`, `wrong_scope`, `no_secret`); the log has one line per case with the route and the reason. (3) When `refused` stays empty, switch to `enforce`. Planner conversations started without a token start over once, because their state moves under the token's user.
+
+**Changing the secret.** Set `PLANZ_AUTH_SECRET_PREVIOUS` to the current secret and `PLANZ_AUTH_SECRET` to the new one, restart, then switch the backend to the new one. Both are accepted in between. Remove the previous one after `PLANZ_AUTH_MAX_TTL_S` seconds. After a leak, skip the previous one: every token signed with the old secret stops working at once.
+
+**Not built, on purpose.** The secret is shared, so whoever holds it can sign a token for anyone: fine for one backend and one service; with a second signer, move to an asymmetric key (RS256 or EdDSA, with the public key from a JWKS address) so this service can only verify. A single token cannot be withdrawn before it expires (no list of used or revoked `jti`), which is why lives must be short. The service does not ask the database whether the token's user is a member of the project: the backend decided that when it signed. Network limits (who can reach the port at all) belong to the deployment.
+
 
 **Limits.** A request that is too long gets 422 (or 413 for `/try` and for too many `/description` tasks) with the limit in the message; a caller over the rate limit gets 429 with `Retry-After`. The caller is the user of a verified token, else the `user_id` in the body, else the client address. The count lives in the process's memory, which fits the single worker the app runs with; several workers would each count on their own. The deadline bounds how long a caller waits, not how long the server works: a handler runs on a worker thread that cannot be stopped from outside, so after the 504 the work goes on until its own model timeouts (`PLANZ_LLM_TIMEOUT`) end it and its answer is dropped. `/report` accepts only digits as `project_id`, because the weekly report puts the id into its SQL text.
 
@@ -177,6 +206,8 @@ The LLM drafts; plain code checks anything that involves numbers or state.
 - **What the message points to** (`/chat`, `event_database/grounding.py`): before the model decides, code looks up the words of the message in this event's own data and adds what it finds to the prompt: people by first name (two people who share one are both listed), titles of tasks, expenses, milestones and budget categories, dates ("tuan sau", "hom 18", a milestone used as a date) and amounts ("10tr" with the expenses of that amount). A match on one common word is shown as such ("only the word 'x' matches"), a one-letter word never matches, and a word typed with accents must match with the same accents. A name or an amount that several rows share is settled by the earlier turn when exactly one of them was its subject. The model still decides; it no longer has to recall 150 titles from a long list.
 - **Checks after the decision** (`/chat`, `event_database/checks.py`): code compares what the model chose with what the message says, and the model gets one line per finding and decides again (at most two revisions of a spec, one of the action; it may keep its choice). Findings: small talk treated as a data question, a question back that the earlier turn already settles, a money question answered from the task list, a time in the message with no date filter, a clearly named item missing from the result, and a word with a fixed meaning whose field is empty (`FIELD_CUES`: "chua assign" = `missing`, "khong phai toi phu trach" = `not_assignee`, "bo ... ra" = not expressible, use SQL). A test keeps `FIELD_CUES` and `NO_CUE` equal to the spec's fields. Rules that fired on right answers in a dry run on the dev logs were dropped and are noted in the code. Counts and sums of a result are computed in code (`computed_by_code`) and the answer copies them.
 - **Ask or answer** (`/chat`): when a message has more than one reading, code applies one rule, aiming for replies that are reliable, fast and comfortable. (1) The message or the earlier turn settles it (a follow-up that names nothing new, a name or an amount the turn before was about, a shared first name followed by words of one person's role such as "Linh ben nhan su" or "Linh agency"): answer, and the reply opens with the reading taken ("Minh hieu cau nay la: ...") so one message corrects it. (2) A few candidates and a short answer (a first name up to 3 people share with up to 10 rows together, an amount up to 4 expenses have): answer for each in one reply. (3) Otherwise: one short question that names the options, with the number of rows behind each name. A reading is never taken without being shown. Limits: `ASSUME_MAX_PEOPLE`, `ASSUME_MAX_ROWS` in `checks.py`.
+- **Answers are HTML, and only harmless HTML leaves** (`/chat`, `event_database/html_safe.py`): the answer is written by a model from stored text (task titles, notes) and the user's message, and either can carry markup. At the one exit of the chat the answer is parsed and written again from an allowlist: the tags the prompts ask for (`p`, `ul`, `li`, `a`, `strong`, `em`, `br`, tables, headings), on a link only its `href` and only `http`, `https`, `mailto`, `tel` or a relative address, and text escaped again. `script`, `style`, `iframe`, `svg`, forms and their content are dropped; so are images, because a browser fetches one without a click and its address could carry data out; any other tag is dropped and its text kept. What was removed is logged and returned as `markup_removed` in the answer's details. Of 4,228 distinct saved answers, 4,058 come out byte for byte the same and 170 differ only in how a quote is written; none changes its visible text. The front end should still treat the answer as untrusted.
+- **Database errors** (`/chat`): when the database refuses a checked query, the model gets the driver's message to fix it (`db_error_for_model`), without the statement that ran (ours, with the project views) and without the database name; the full error is in the log.
 - **Chat history**: `/chat` keeps the last 50 turns per project, user and `conversation_id` in the state DB (`chat_turns` table), so a restart keeps the conversation. The stored key is `p<project>:u<user>:<conversation_id>` (`auth.conversation_key`), built from the ids the token check accepted: a caller who sends another person's `conversation_id` gets an empty history, not theirs. Chat traces carry the same key as `subject_id`; the response still returns the `conversation_id` the client sent. Conversations stored before this key was introduced start over once. Follow-ups ("only the late ones") are rewritten into full questions using the last 5 turns, as short plain text; the first turn skips that model call.
 - **Requests are bounded**: every text field has a maximum length, `/description` refuses more tasks than `PLANZ_MAX_DESCRIPTION_TASKS` before calling the model and runs at most 8 calls at a time, each caller has a per-minute budget, and a request that is not done after `PLANZ_REQUEST_TIMEOUT_S` is answered 504 (see "Access control and limits").
 - **No model at start-up**: example indexes are built on the first request that needs them; a failure means a prompt without examples and a logged reason, not a router that did not load.
@@ -398,14 +429,14 @@ modules/
   routers/                # chat_router (/chat, /report), feedback_router (/chat/feedback), trial_router, plan_router (templates, events, reminders), share_router, trace_router, models
   services/
     graphs/               # event_suggestion, event_schedule, event_database agents
-                          #   event_database/chat_tools.py: fixed queries tried first; sql_guard.py: checks on model-written SQL;
+                          #   event_database/chat_tools.py: fixed queries tried first; sql_guard.py: checks on model-written SQL; html_safe.py: allowlist for the HTML of an answer;
                           #   value_hints.py: names behind 0-row answers; memory.py: chat history
                           #   grounding.py: what a chat message points to in the event's data; checks.py: checks on the
                           #   model's action and spec, coverage table of the spec's fields
     tools/                # budget_category, dependency, task_description, weekly_reporter
     chain/                # summary chains
     common.py             # shared helpers, few-shot example merging, example indexes built on first use
-    auth.py               # signed tokens (off / warn / enforce), scope checks, CORS origins, token helper
+    auth.py               # signed tokens (off / warn / enforce), claims and scope checks, key rotation, CORS origins, token helper
     limits.py             # request sizes, per-caller rate limit, request deadline
     log_files.py          # PLANZ_LOG_DIR: where the SQL agent's log file goes
     schedule_ops.py       # totals, typed edits, budget check and due dates, in plain code
