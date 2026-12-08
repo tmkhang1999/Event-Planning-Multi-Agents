@@ -622,6 +622,25 @@ Everything outside the chat graph; no model was called to build or test it. Offl
 
 Not verified: the image was not built (no Docker daemon on the dev machine), and `enforce` has not met a real caller.
 
+### Options the user picks instead of a typed reply (2026-12-08, branch `chat-options`)
+
+**Why.** A question back in words needs a second typed message, and that one can be open again ("the other Mai") or name something the event does not have. Where the candidates are already known from the data, the chat now returns them as `options`: the page shows buttons, a click comes back as a key, and the server applies what that option meant when it was offered. The model reads nothing on a click except the rows it writes the answer from.
+
+**Where options come from** (`choices.py`; never from the model):
+
+- **A name several rows share** (person, category, milestone, role): the query builder's `Unresolved` now carries the candidates as data (`open_name()`), so the rule that asked "which one" becomes a question with one option per candidate and the number of rows behind each. Code writes the question; the answer-writing call is gone for this case. Mode `required`.
+- **A name nothing has, with a few spelled close to it** (`near_labels()`, ratio 0.75 on the whole label and on each word): the answer stands and the close ones are offered under it. Mode `suggested`.
+- **Other items a lookup's words fit**: the sentence "if you meant ..." becomes buttons that carry the item's id; a click reads that one item, with no search and no decision step.
+- **A question the model asked back** while the message holds a first name several people share: the people are offered beside it, and a click sends the full name on as the reply.
+
+**Rules.** At most 6 items (more is a list, and the old question in words stands). Options are saved with the turn's state, so they are open for the next turn of that conversation only; any other message closes them and a late click gets 409. A typed number or the exact label counts as a click. A pick that cannot be applied any more (the row changed) is answered as its label typed, never as an error. `accept_options` in the request tells the server the client draws buttons; without it the same question arrives as a numbered list in `message`, so the current frontend is unaffected. `PLANZ_CHAT_OPTIONS=0` turns the whole thing off.
+
+**For the eval.** Two new values of the trace's `path`: `options` (counted with questions back, where the same case was `builder` before) and `choice`. So "wrong stated as fact" no longer counts a question back that the builder path produced; compare runs across this change with that in mind.
+
+**Test page.** `demo/chat/` (plain HTML, CSS, JavaScript; mock mode needs no server) and `tests/realistic/chat_server.py`, which runs the real `/chat` on a SQLite sample event with a spend cap.
+
+**Checked:** 1383 -> 1409 offline tests (26 new: the four sources, picks by key, by number and by label, closed and foreign ids, a pick that no longer applies, the endpoint's 409 and 422). **Not verified:** no paid run was made, so the effect on accuracy is not measured; the eval cannot click, so it only sees the new question text. A real page has not called it yet.
+
 ## Numbers for reports
 
 Everything measured since v1 in one place. The sections above say what each change was; `tests/realistic/run_table.py` prints the per-run table again from the files in `tests/realistic/results/`.

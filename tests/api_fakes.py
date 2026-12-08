@@ -20,6 +20,14 @@ class FakeChain:
         FakeChain.calls.append(("chat", message))
         return f"answer for project {project_id} user {user_id}"
 
+    def generate_turn(self, conversation_id, project_id, user_id, workspace_link, message, choice=None,
+                      accept_options=False):
+        # Through generate_response, so a test that replaces that method still decides the answer.
+        if choice is not None:
+            FakeChain.calls.append(("choice", choice))
+        return {"message": self.generate_response(conversation_id, project_id, user_id, workspace_link, message),
+                "options": None}
+
     def report(self, project_id):
         FakeChain.calls.append(("report", project_id))
         return {"project": project_id}

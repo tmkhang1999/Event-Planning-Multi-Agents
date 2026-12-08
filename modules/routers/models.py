@@ -23,12 +23,21 @@ class ScheduleRequest(BaseModel):
     table_after_the_event_day: str = Field(..., max_length=MAX_PAYLOAD_CHARS)
 
 
+class ChatChoice(BaseModel):
+    """One of the options the previous answer offered: its options.id and the item's key."""
+    id: str = Field(..., min_length=1, max_length=MAX_ID_CHARS)
+    key: str = Field(..., min_length=1, max_length=8)
+
+
 class ChatRequest(BaseModel):
     conversation_id: Union[None, str] = Field(..., max_length=MAX_ID_CHARS)
     project_id: Union[None, str] = Field(..., max_length=MAX_ID_CHARS)
     user_id: Union[None, int]
     workspace_link: Union[None, str] = Field(..., max_length=MAX_URL_CHARS)
     message: Union[None, str] = Field(..., max_length=MAX_MESSAGE_CHARS)
+    # Both optional, so a client that knows nothing about options keeps working unchanged.
+    choice: Union[None, ChatChoice] = None
+    accept_options: bool = False   # the client draws options as buttons; the answer text then has no list
 
 
 class ReportRequest(BaseModel):

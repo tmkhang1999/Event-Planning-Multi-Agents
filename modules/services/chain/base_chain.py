@@ -25,6 +25,14 @@ class StreamingConversationChain:
     def generate_response(self, conversation_id: str, project_id: str, user_id: int, workspace_link: str, message: str):
         return self.agent.execute_workflow(conversation_id, message, project_id, user_id, workspace_link)
 
+    def generate_turn(self, conversation_id: str, project_id: str, user_id: int, workspace_link: str, message: str,
+                      choice: dict | None = None, accept_options: bool = False) -> dict:
+        """The answer and the options the user may pick from next (None when there are none). choice is a
+        pick of the options the turn before offered; choices.Expired when they are no longer open."""
+        out = self.agent.answer_with_details(conversation_id, message, project_id, user_id, workspace_link,
+                                             choice=choice, draws_options=accept_options)
+        return {"message": out["answer"], "options": out.get("options"), "picked": out.get("picked")}
+
     def generate_id(self) -> str:
         new_id = str(uuid.uuid4())
         while new_id in self.thread_ids:

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<!--
+  PlanZ chat options test page. No build step: serve this folder and open it, for example
+    python -m http.server 8765 --bind 127.0.0.1 --directory demo/chat
+  then http://127.0.0.1:8765/ . Mock mode is on by default and needs no server and no network.
+  Files: style.css (design values read from app.planz.ai), mock.js (in-browser backend), app.js (the page).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>PlanZ chat options - test page</title>
+<!-- An empty icon: without it the browser asks the static server for /favicon.ico and logs a 404. -->
+<link rel="icon" href="data:,">
+<!-- The web font is added from app.js, so a slow or missing network never blocks the first paint. -->
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#composer-input" data-i18n="skip">Skip to the message box</a>
+
+<header class="topbar">
+  <div class="topbar__inner">
+    <div class="brand">
+      <span class="brand__mark">PlanZ</span>
+      <span class="brand__tag" data-i18n="tag">Chat options test</span>
+    </div>
+    <div class="topbar__actions">
+      <div class="lang" role="group" aria-label="Page language" data-i18n-attr="aria-label:langLabel">
+        <button type="button" class="lang__btn" data-lang="en" aria-pressed="true" lang="en" aria-label="English">EN</button>
+        <button type="button" class="lang__btn" data-lang="vi" aria-pressed="false" lang="vi" aria-label="Ti&#7871;ng Vi&#7879;t">VI</button>
+      </div>
+      <button type="button" class="btn" id="settings-toggle" aria-expanded="false" aria-controls="settings">
+        <span data-icon="sliders"></span><span data-i18n="settings">Settings</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout" id="layout">
+  <section class="chat" aria-labelledby="chat-title">
+    <div class="chat__head">
+      <span class="avatar" aria-hidden="true" data-icon="bot"></span>
+      <div class="chat__who">
+        <h1 id="chat-title" data-i18n="assistant">AI Assistant</h1>
+        <p class="chat__status"><span class="dot" id="mode-dot" aria-hidden="true"></span><span id="mode-label" data-i18n="statusMock">Mock data in this browser</span></p>
+      </div>
+      <button type="button" class="btn btn--plain" id="new-chat" data-i18n-attr="aria-label:newChat" aria-label="New conversation">
+        <span data-icon="plus"></span><span data-i18n="newChat" aria-hidden="true">New conversation</span>
+      </button>
+    </div>
+
+    <!-- role=log: new turns are read out without moving focus. tabindex lets keyboard users scroll it. -->
+    <div class="thread" id="thread" role="log" aria-live="polite" aria-relevant="additions" tabindex="0"
+         aria-label="Conversation" data-i18n-attr="aria-label:threadLabel"></div>
+
+    <div class="drawer" id="examples-drawer" hidden></div>
+
+    <form class="composer" id="composer" novalidate>
+      <label class="sr-only" for="composer-input" data-i18n="composerLabel">Message about tasks, people, budget or expenses</label>
+      <textarea id="composer-input" rows="1" autocomplete="off" enterkeyhint="send"
+                placeholder="Ask about this event" data-i18n-attr="placeholder:placeholder"></textarea>
+      <button type="submit" class="btn btn--primary" id="send">
+        <span data-icon="send"></span><span data-i18n="send">Send</span>
+      </button>
+    </form>
+
+    <div class="chat__foot">
+      <button type="button" class="link-btn" id="examples-toggle" aria-expanded="false" aria-controls="examples-drawer" data-i18n="examples">Examples</button>
+      <span data-i18n="keysHint">Enter sends, Shift+Enter adds a line</span>
+    </div>
+  </section>
+
+  <aside class="settings" id="settings" hidden aria-labelledby="settings-title">
+    <div class="settings__head">
+      <h2 id="settings-title" tabindex="-1" data-i18n="settings">Settings</h2>
+      <button type="button" class="icon-btn" id="settings-close" aria-label="Close settings" data-i18n-attr="aria-label:closeSettings"><span data-icon="close"></span></button>
+    </div>
+    <p class="settings__note" data-i18n="settingsNote">Nothing on this page is saved. Reloading resets every field.</p>
+
+    <div class="field">
+      <label class="switch" for="set-mock">
+        <input type="checkbox" role="switch" id="set-mock" checked aria-labelledby="set-mock-text" aria-describedby="set-mock-help">
+        <span class="switch__track" aria-hidden="true"></span>
+        <span id="set-mock-text" data-i18n="mockLabel">Mock backend</span>
+      </label>
+      <p class="field__help" id="set-mock-help" data-i18n="mockHelp">On: answers come from mock.js inside this browser, no server needed. Off: requests go to the API below.</p>
+    </div>
+
+    <div class="field">
+      <label for="set-base" data-i18n="baseLabel">API base URL</label>
+      <input type="url" id="set-base" value="http://127.0.0.1:8000" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="set-base-help">
+      <p class="field__help" id="set-base-help" data-i18n="baseHelp">The page posts to this address plus /chat. Not used while Mock is on.</p>
+    </div>
+
+    <div class="field">
+      <label for="set-auth-type" data-i18n="authTypeLabel">Auth header</label>
+      <select id="set-auth-type">
+        <option value="apikey">X-API-Key: &lt;key&gt;</option>
+        <option value="bearer">Authorization: Bearer &lt;token&gt;</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="set-auth" data-i18n="authLabel">Key or token</label>
+      <div class="field__row">
+        <!-- A password field so the value is not shown over a shoulder; the ignore hints keep password managers away. -->
+        <input type="password" id="set-auth" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore aria-describedby="set-auth-help">
+        <button type="button" class="btn btn--plain" id="set-auth-show" aria-pressed="false" data-i18n="show">Show</button>
+      </div>
+      <p class="field__help" id="set-auth-help" data-i18n="authHelp">Kept in memory only: never written to localStorage, cookies or the URL. Reloading the page clears it. It is masked in the raw view.</p>
+    </div>
+
+    <div class="field__pair">
+      <div class="field">
+        <label for="set-project" class="field__code">project_id</label>
+        <input type="text" id="set-project" value="7" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="set-user" class="field__code">user_id</label>
+        <input type="text" id="set-user" value="12" inputmode="numeric" autocomplete="off" spellcheck="false" aria-describedby="set-user-error">
+      </div>
+    </div>
+    <p class="field__error" id="set-user-error" hidden data-i18n="userIdError">user_id must be a whole number.</p>
+
+    <div class="field">
+      <label for="set-workspace" class="field__code">workspace_link</label>
+      <input type="url" id="set-workspace" value="https://app.planz.ai/en/w/demo" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </div>
+
+    <div class="field">
+      <span class="field__label field__code" id="conv-label">conversation_id</span>
+      <output id="conv-id" aria-labelledby="conv-label" data-i18n="convNone">none yet: null is sent on the first turn</output>
+    </div>
+
+    <button type="button" class="btn" id="new-chat-2"><span data-icon="plus"></span><span data-i18n="newChat">New conversation</span></button>
+  </aside>
+</main>
+
+<noscript><p style="padding:16px">This test page needs JavaScript.</p></noscript>
+<script src="mock.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

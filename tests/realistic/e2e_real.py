@@ -45,8 +45,9 @@ KIND_ACCEPT = {"simple": ["answer"], "hard": ["answer"], "follow_up": ["answer"]
                "ambiguous": ["ask", "answer_with_assumption"], "out_of_scope": ["not_stored", "decline_write"],
                "noise": ["chat"]}
 # what the action flow did, as a reply type group; "answer_with_assumption" is a query too
+# options: code asked back with one option per candidate; choice: a picked option was answered.
 PATH_GROUP = {"builder": "answer", "lookup": "answer", "overview": "answer", "sql": "answer", "clarify": "ask",
-              "reply": "reply"}
+              "options": "ask", "choice": "answer", "reply": "reply"}
 GROUP_OF = {"answer": "answer", "answer_with_assumption": "answer", "ask": "ask", "not_stored": "reply",
             "decline_write": "reply", "chat": "reply"}
 

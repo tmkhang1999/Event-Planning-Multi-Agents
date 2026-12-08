@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from modules.routers.models import ChatRequest, ReportRequest
 from modules.services import auth, limits, llm
 from modules.services.chain.base_chain import StreamingConversationChain
+from modules.services.graphs.event_database import choices
 from modules.services.trace_store import default_store
 
 logger = logging.getLogger(__name__)
@@ -55,15 +56,26 @@ def generate_chat_response(data: ChatRequest, request: Request, claims=Depends(a
         # sent for another project or user reads nothing of this conversation (auth.conversation_key).
         thread = auth.conversation_key(data.project_id, data.user_id, data.conversation_id)
         traces_before = _last_trace_id()
-        response_message = base_chain.generate_response(
-            thread, data.project_id, data.user_id, data.workspace_link, data.message
-        ) if data.message else "What can I help you with today?"
+        asked = bool(data.message and data.message.strip()) or data.choice is not None
+        try:
+            turn = base_chain.generate_turn(
+                thread, data.project_id, data.user_id, data.workspace_link, data.message or "",
+                choice=data.choice.model_dump() if data.choice else None, accept_options=data.accept_options,
+            ) if asked else {"message": "What can I help you with today?", "options": None}
+        except choices.Expired as e:
+            # Not an error of the server: the buttons on screen belong to an earlier turn.
+            logger.info("chat choice refused: %s", e)
+            raise HTTPException(status_code=409, detail="This choice is no longer open. Ask the question again.")
 
         content = {
             "conversation_id": data.conversation_id,
-            "message": ' '.join(response_message.split()),
+            "message": ' '.join(turn["message"].split()),
             # Send conversation_id and trace_id back with POST /chat/feedback to rate this answer.
-            "trace_id": _turn_trace_id(thread, traces_before) if data.message else None,
+            "trace_id": _turn_trace_id(thread, traces_before) if asked else None,
+            # Things the user can pick instead of typing (README, "Options in chat answers"); null when none.
+            "options": turn.get("options"),
+            # The option this turn was answered for ({id, key}), clicked or typed; null for any other message.
+            "picked": turn.get("picked"),
         }
         return JSONResponse(status_code=200, content=content)
 

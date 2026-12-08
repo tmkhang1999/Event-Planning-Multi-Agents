@@ -37,6 +37,8 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],  # Allows all methods
     allow_headers=["*"],  # Allows all headers
+    # A page on another origin can only read the headers named here; it needs this one to wait out a 429.
+    expose_headers=["Retry-After"],
 )
 
 

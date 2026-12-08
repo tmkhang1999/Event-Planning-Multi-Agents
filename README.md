@@ -167,6 +167,7 @@ All of this is set by environment variables and read by `modules/services/auth.p
 | `PLANZ_DB_READ_ONLY` | `on` | Every connection to the PlanZ database is set to read-only transactions (`SET SESSION TRANSACTION READ ONLY`), so MySQL itself refuses a write. `off` skips it. |
 | `PLANZ_SQL_TIMEOUT_S` | `15` | Seconds one SELECT may run on the PlanZ database (`MAX_EXECUTION_TIME`, or `max_statement_time` on MariaDB). `0` = no limit. |
 | `PLANZ_CHAT_HISTORY_DAYS` | `90` | Chat turns older than this are deleted, once a day. `0` keeps them for ever. |
+| `PLANZ_CHAT_OPTIONS` | `1` | `0`: the chat never returns `options` and asks back in words only (see "Options in chat answers"). |
 
 **How sign-in works.** This service keeps no users and sees no password; the PlanZ backend is the only place that knows who is signed in and what they may open. There are two ways in ("Calling the API" below shows both with requests). (1) **Server to server:** the backend calls from its own server with `X-API-Key`. Whoever holds the key is the backend, so the project and user it names are taken as checked, and the key never reaches a browser. (2) **Browser to this service:** the backend trades its key for a token for one user in one project (`POST /auth/token`), valid for minutes, and gives it to the browser, which sends `Authorization: Bearer <token>`. The ids in the request must then equal the ids in the token, and what is stored (chat history, planner state, traces) is filed under the token's ids, never under an id the client chose.
 
@@ -322,6 +323,7 @@ if (answer.status === 401) { /* the token expired: get a new one from your serve
 | --- | --- | --- |
 | 401 | No key or token, a wrong key, or an expired or invalid token (`detail` says which) | Way 1: check the header. Way 2: get a new token and retry once. |
 | 403 | The token is for another project, user or workspace, or the route is for operators | Do not retry; the request names something the token does not cover. |
+| 409 | A `choice` whose options are no longer open | Disable those buttons; the user asks again. |
 | 413, 422 | The request is too long or a field is missing or malformed (`detail` names the field and the limit) | Fix the request. |
 | 429 | Too many requests from this caller this minute (`Retry-After` header, seconds) | Wait, then retry. |
 | 500 | The request failed inside the service (`detail` names the kind of error) | Report it with the time of the call; the server log has the rest. |
@@ -330,6 +332,33 @@ if (answer.status === 401) { /* the token expired: get a new one from your serve
 
 The routes: `/chat`, `/report` and `/chat/feedback` for a stored project; `/try`, `/schedule`, `/description`, `/dependency`, `/budget_category` for planning a new event; `/templates`, `/events/...`, `/dates/...` for the template planner. Bodies are shown below and in `/docs`.
 
+
+### Options in chat answers
+
+When a message fits several things in the event (three people share a first name, a name is misspelled, the words fit two tasks), `/chat` returns the candidates as `options`, so the page can show buttons and the user does not have to type a second time. The candidates always come from the event's data, never from the model, and a click is resolved on the server by its key.
+
+```javascript
+// request: two optional fields
+{conversation_id, project_id: "7", user_id: 3, workspace_link, message,
+ accept_options: true,                       // this client draws buttons
+ choice: {id: "ch_3f9a1c", key: "2"}}        // only when the user clicked an option; message may be ""
+
+// response: two more fields, both null on an ordinary turn
+{conversation_id, message: "<p>...</p>", trace_id,
+ picked: null,                               // {id, key} when this turn answered an option, clicked or typed
+ options: {id: "ch_3f9a1c", mode: "required", question: "\"Mai\" fits several people. Which one do you mean?",
+           allow_text: true,
+           items: [{key: "1", label: "Mai Tran", detail: "14 tasks", type: "person"},
+                   {key: "2", label: "Mai Le", detail: "3 tasks", type: "person"}]}}
+```
+
+- **What to draw.** Always show `message`, then one button per item (`label`, with `detail` under it). `mode: "required"`: the chat cannot answer without a pick and `message` is the question. `mode: "suggested"`: `message` is an answer; show `question` as a small line above the buttons ("did you mean"). `label`, `detail` and `question` are plain text, not HTML. `type` is `person`, `task`, `expense`, `category`, `milestone`, `role` or `reading`, for an icon. There are 1 to 6 items.
+- **A click.** Send the next `/chat` request with `choice` (the `id` of the options and the item's `key`) in the same conversation. The answer is a normal chat answer and can carry new options.
+- **Typing instead.** The input stays usable. Keys are "1" to "n" in the order shown; a typed number ("2") or the exact label picks that option (a label two items share picks neither), and the answer's `picked` says which one, so the page can mark it. Anything else is a normal message.
+- **One turn only.** Options belong to the answer that carried them; they do not expire with time. After the next answered message of that conversation, a click on them gets `409` ("This choice is no longer open"): disable old buttons once the user has answered. A request that fails (429, 5xx) or a refused click changes nothing: the options that were open stay open.
+- **A client that does nothing.** Without `accept_options` the same question arrives in `message` as a numbered list, so a page that knows nothing about options keeps working; `options` can be ignored.
+
+`demo/chat/` is a small page that shows all of this (plain HTML, CSS and JavaScript, no build step). Its mock mode needs no server: `python -m http.server --directory demo/chat`. To try it on the real chat code with a sample event, see `tests/realistic/chat_server.py`.
 
 ## Example requests
 
