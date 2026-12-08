@@ -12,6 +12,9 @@ from modules.services import auth
 
 SECRET = "test-secret-0123456789abcdef-0123456789"
 OLD_SECRET = "old-secret-0123456789abcdef-0123456789"
+KEY = "backend-key-0123456789abcdef-0123456789"
+CRON_KEY = "cron-key-0123456789abcdef-0123456789-xyz"
+SERVER = {"X-API-Key": KEY}
 EVENT = {"template_id": "wedding_north", "date": "2027-04-18", "guests": 250, "budget": "300tr"}
 
 
@@ -37,7 +40,7 @@ def _payload(**changes) -> dict:
 def clean_auth_settings(monkeypatch):
     """A developer's own environment must not decide these tests, and counts start at zero."""
     for name in ("PLANZ_AUTH_SECRET_PREVIOUS", "PLANZ_AUTH_AUDIENCE", "PLANZ_AUTH_ISSUER", "PLANZ_AUTH_MAX_TTL_S",
-                 "PLANZ_TRACE_ADMIN", "PLANZ_JOBS_API"):
+                 "PLANZ_TRACE_ADMIN", "PLANZ_JOBS_API", "PLANZ_API_KEYS", "PLANZ_AUTH_SECRET", "PLANZ_AUTH_MODE"):
         monkeypatch.delenv(name, raising=False)
     auth.reset_stats()
 
@@ -368,7 +371,7 @@ def test_a_short_secret_closes_enforce_and_is_only_reported_in_warn(client, monk
     monkeypatch.setenv("PLANZ_AUTH_MODE", "warn")
     with caplog.at_level(logging.WARNING, logger="modules.services.auth"):
         assert client.get("/templates", headers=token).status_code == 200
-    assert "shorter than 32" in caplog.text and short not in caplog.text
+    assert "32+ characters" in caplog.text and short not in caplog.text
 
 
 def test_log_lines_never_hold_the_token(client, enforce, caplog):
@@ -540,6 +543,207 @@ def test_a_missing_plan_is_reported_with_the_clients_own_id(api, enforce, monkey
     assert answer.status_code == 409 and "'c1'" in answer.json()["detail"] and "u3" not in answer.json()["detail"]
 
 
+# ---------- a server's key: the backend calls from its own server ----------
+
+@pytest.fixture
+def server_only(monkeypatch):
+    """The smallest secure setup: one key for the backend, no user tokens at all."""
+    monkeypatch.setenv("PLANZ_AUTH_MODE", "enforce")
+    monkeypatch.setenv("PLANZ_API_KEYS", f"backend:{KEY}")
+
+
+def test_api_keys_are_read_by_name_and_a_bad_entry_is_named_without_its_key(monkeypatch):
+    monkeypatch.setenv("PLANZ_AUTH_MODE", "enforce")
+    monkeypatch.setenv("PLANZ_API_KEYS", f" backend:{KEY} , cron : {CRON_KEY} ,nocolon-0123456789abcdef0123456789abcdef,"
+                                         f"weak:short-key, b@d name:{KEY}x, backend:{KEY}y,")
+    assert auth.service_for(KEY) == "backend" and auth.service_for(f"  {CRON_KEY} ") == "cron"
+    for wrong in ("", "short-key", KEY + "x", KEY[:-1], "ch\u00eca-kh\u00f3a", f"{KEY}y"):
+        assert auth.service_for(wrong) is None, wrong
+    out = auth.describe()
+    assert out["service_keys"] == ["backend", "cron"]
+    for problem in ("entry 3", "'weak' is shorter than 32", "entry 5", "'backend' is listed twice"):
+        assert problem in out["warning"], problem
+    for secret_text in (KEY, CRON_KEY, "short-key", "nocolon"):
+        assert secret_text not in str(out)
+
+
+def test_the_backend_calls_with_its_key_and_names_the_user_itself(api, server_only):
+    """One header is all the backend adds. The ids in the body are its own, already checked on its side."""
+    assert api.post("/chat", json=CHAT, headers=SERVER).json()["message"] == "answer for project 7 user 3"
+    assert api.post("/chat", json={**CHAT, "project_id": "8", "user_id": 9}, headers=SERVER).status_code == 200
+    assert api.post("/report", json={"project_id": "7"}, headers=SERVER).status_code == 200
+    assert api.post("/try", json={"conversation_id": None, "message": "dam cuoi"}, headers=SERVER).status_code == 200
+    missing = api.post("/chat", json=CHAT)
+    assert missing.status_code == 401 and "X-API-Key" in missing.json()["detail"]
+    wrong = api.post("/chat", json=CHAT, headers={"X-API-Key": KEY[:-1] + "x"})
+    assert wrong.status_code == 401 and wrong.json()["detail"] == "Invalid API key."
+    # a key in the wrong header is not a key, and a wrong key is not rescued by a good token
+    assert api.post("/chat", json=CHAT, headers={"Authorization": f"Bearer {KEY}"}).status_code == 503
+    assert auth.describe()["since_start"] == {"accepted": 4, "refused": {"missing_token": 1, "invalid_key": 1,
+                                                                         "no_secret": 1}}
+
+
+def test_with_only_a_key_configured_user_tokens_are_refused_as_a_setup_problem(api, server_only):
+    token = {"Authorization": "Bearer " + auth.mint_token(7, 3, secret=SECRET)}
+    answer = api.post("/chat", json=CHAT, headers=token)
+    assert answer.status_code == 503 and "User tokens are not configured" in answer.json()["detail"]
+
+
+def test_a_key_and_user_tokens_work_side_by_side(api, server_only, monkeypatch):
+    monkeypatch.setenv("PLANZ_AUTH_SECRET", SECRET)
+    assert api.post("/chat", json=CHAT, headers=SERVER).status_code == 200
+    assert api.post("/chat", json=CHAT, headers=_bearer(project_id=7, user_id=3)).status_code == 200
+    assert api.post("/chat", json=CHAT, headers=_bearer(project_id=8, user_id=3)).status_code == 403
+    # a bad key is refused even next to a good token: the caller said it is a server
+    both = {**_bearer(project_id=7, user_id=3), "X-API-Key": "x" * 40}
+    assert api.post("/chat", json=CHAT, headers=both).status_code == 401
+
+
+def test_the_backends_key_does_not_open_operator_routes(operator, server_only, monkeypatch):
+    monkeypatch.setenv("PLANZ_TRACE_ADMIN", "1")
+    monkeypatch.setenv("PLANZ_JOBS_API", "1")
+    assert operator.get("/workspaces/ws-a/events", headers=SERVER).status_code == 200
+    for method, path in (("get", "/traces"), ("post", "/reminders/run")):
+        refused = getattr(operator, method)(path, headers=SERVER)
+        assert refused.status_code == 403 and "admin" in refused.json()["detail"], path
+
+
+def test_a_server_caller_keeps_its_own_conversation_ids(api, server_only, monkeypatch):
+    seen = []
+    monkeypatch.setattr(api_fakes.FakeChain, "suggest_event_with_intake",
+                        lambda self, message, conversation_id: seen.append(conversation_id)
+                        or {"response": "hello", "intake": None})
+    assert api.post("/try", json={"conversation_id": "c9", "message": "x"}, headers=SERVER).status_code == 200
+    assert seen == ["c9"]
+
+
+def test_warn_mode_counts_a_bad_key_and_lets_it_through(api, monkeypatch, caplog):
+    monkeypatch.setenv("PLANZ_AUTH_MODE", "warn")
+    monkeypatch.setenv("PLANZ_API_KEYS", f"backend:{KEY}")
+    bad = "wrong-key-0123456789abcdef-0123456789"
+    with caplog.at_level(logging.INFO, logger="modules.services.auth"):
+        assert api.post("/chat", json=CHAT, headers={"X-API-Key": bad}).status_code == 200
+        assert api.post("/chat", json=CHAT, headers={**SERVER, "X-PlanZ-User": "42"}).status_code == 200
+    assert auth.describe()["since_start"] == {"accepted": 1, "refused": {"invalid_key": 1}}
+    assert "Invalid API key" in caplog.text and "auth ok: POST /chat service=backend for_user=42" in caplog.text
+    assert bad not in caplog.text and KEY not in caplog.text
+
+
+# ---------- POST /auth/token: the backend gets a short token for a browser ----------
+
+@pytest.fixture
+def token_api(tmp_path, monkeypatch):
+    monkeypatch.setenv("PLANZ_STATE_DB", str(tmp_path / "state.sqlite"))
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setenv("PLANZ_AUTH_MODE", "enforce")
+    monkeypatch.setenv("PLANZ_API_KEYS", f"backend:{KEY}")
+    monkeypatch.setenv("PLANZ_AUTH_SECRET", SECRET)
+    names = ("modules.routers.plan_router", "modules.routers.auth_router")
+    for name in names:
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    app = FastAPI()
+    app.include_router(import_skipping_init("modules.routers.plan_router", "modules.routers").plan_router)
+    app.include_router(import_skipping_init("modules.routers.auth_router", "modules.routers").auth_router)
+    yield TestClient(app)
+    for name in names:
+        sys.modules.pop(name, None)
+
+
+def test_the_backend_trades_its_key_for_a_users_token(token_api, caplog):
+    with caplog.at_level(logging.INFO, logger="modules.routers.auth_router"):
+        answer = token_api.post("/auth/token", json={"project_id": 7, "user_id": 3, "workspace_id": "ws-a"},
+                                headers=SERVER)
+    assert answer.status_code == 200
+    body = answer.json()
+    assert body["token_type"] == "Bearer" and body["expires_in"] == auth.DEFAULT_USER_TOKEN_TTL_S == 900
+    claims = auth.verify_token(body["token"])
+    assert (claims.project_id, claims.user_id, claims.workspace_id, claims.scopes) == ("7", "3", "ws-a", ())
+    # what the browser can do with it: its own workspace, nothing else
+    browser = {"Authorization": f"Bearer {body['token']}"}
+    assert token_api.get("/workspaces/ws-a/events", headers=browser).status_code == 200
+    assert token_api.get("/workspaces/ws-b/events", headers=browser).status_code == 403
+    assert "token issued: by service=backend for user=3 project=7 workspace=ws-a ttl=900s" in caplog.text
+    assert body["token"] not in caplog.text
+
+
+def test_only_a_server_gets_a_token_and_never_an_admin_one(token_api, monkeypatch):
+    ask = {"project_id": 7, "user_id": 3}
+    assert token_api.post("/auth/token", json=ask).status_code == 401
+    assert token_api.post("/auth/token", json=ask, headers={"X-API-Key": "x" * 40}).status_code == 401
+    # a user cannot trade a token for a longer or a wider one
+    own = token_api.post("/auth/token", json={**ask, "project_id": 8}, headers=_bearer(project_id=7, user_id=3))
+    assert own.status_code == 403 and "X-API-Key" in own.json()["detail"]
+    # a field the route does not have is ignored: no admin scope by asking for it
+    sneaky = token_api.post("/auth/token", json={**ask, "scope": "admin", "scopes": ["admin"]}, headers=SERVER)
+    assert auth.verify_token(sneaky.json()["token"]).scopes == ()
+    # warn lets requests through, but hands out no credential to a caller it could not check
+    monkeypatch.setenv("PLANZ_AUTH_MODE", "warn")
+    assert token_api.post("/auth/token", json=ask).status_code == 403
+    assert token_api.post("/auth/token", json=ask, headers=SERVER).status_code == 200
+    monkeypatch.setenv("PLANZ_AUTH_MODE", "off")
+    assert token_api.post("/auth/token", json=ask, headers=SERVER).status_code == 409
+
+
+@pytest.mark.parametrize("ask,status_code,why", [
+    ({}, 422, "at least one"),
+    ({"user_id": ""}, 422, "1 to 100"),
+    ({"user_id": 3, "ttl_s": 30}, 422, "60"),
+    ({"user_id": 3, "ttl_s": 3601}, 422, "at most 3600"),
+], ids=["no-one", "empty-id", "too-short", "too-long"])
+def test_a_token_request_that_cannot_be_served_says_why(token_api, ask, status_code, why):
+    answer = token_api.post("/auth/token", json=ask, headers=SERVER)
+    assert answer.status_code == status_code and why in str(answer.json()["detail"])
+
+
+def test_a_token_is_not_issued_without_a_usable_secret(token_api, monkeypatch):
+    monkeypatch.delenv("PLANZ_AUTH_SECRET")
+    answer = token_api.post("/auth/token", json={"user_id": 3}, headers=SERVER)
+    assert answer.status_code == 503 and "PLANZ_AUTH_SECRET" in answer.json()["detail"]
+    monkeypatch.setenv("PLANZ_AUTH_SECRET", "only-20-characters!!")
+    assert token_api.post("/auth/token", json={"user_id": 3}, headers=SERVER).status_code == 503
+    with pytest.raises(auth.TokenError, match="shorter than 32"):
+        auth.mint_token(7, 3)
+
+
+def test_the_app_registers_the_token_route_and_shows_both_ways_to_sign_in_in_the_docs():
+    import app as app_module
+    assert app_module.router_status["auth"] == {"loaded": True}
+    schemes = app_module.app.openapi()["components"]["securitySchemes"]
+    kinds = {(s["type"], s.get("name") or s.get("scheme")) for s in schemes.values()}
+    assert kinds == {("apiKey", "X-API-Key"), ("http", "bearer")}
+    assert "/auth/token" in app_module.app.openapi()["paths"]
+
+
+def test_the_public_healthcheck_does_not_name_the_database_or_show_a_key(monkeypatch):
+    """Found on a real run: a router that could not reach MySQL put the database's address on a public page."""
+    import app as app_module
+    monkeypatch.setenv("PLANZ_HOST", "db.internal.example")
+    monkeypatch.setenv("PLANZ_USER", "planz_reader")
+    monkeypatch.setenv("PLANZ_DATABASE", "planz_prod")
+    monkeypatch.setenv("PLANZ_PASSWORD", "p@ss-w0rd")
+    monkeypatch.setenv("PLANZ_API_KEYS", f"backend:{KEY}")
+    error = RuntimeError("(2003, \"Can't connect to MySQL server on 'db.internal.example' as 'planz_reader'@x, "
+                         f"db planz_prod, password p@ss-w0rd, key sk-abc123DEF456, api {KEY}\")\nsecond line")
+    said = app_module.public_reason(error)
+    assert said.startswith("RuntimeError: (2003,") and "Can't connect to MySQL server on '***'" in said
+    for private in ("db.internal.example", "planz_reader", "planz_prod", "p@ss-w0rd", "abc123DEF456", KEY, "second"):
+        assert private not in said, private
+    assert app_module.public_reason(ValueError()) == "ValueError: "
+
+
+def test_a_failed_chat_tells_the_caller_the_kind_of_error_not_its_text(api, monkeypatch, caplog):
+    def broken(self, *a, **k):
+        raise RuntimeError("Can't connect to MySQL server on 'db.internal.example'")
+    monkeypatch.setattr(api_fakes.FakeChain, "generate_response", broken)
+    monkeypatch.setattr(api_fakes.FakeChain, "report", broken)
+    with caplog.at_level(logging.ERROR):
+        for path, body in (("/chat", CHAT), ("/report", {"project_id": "7"})):
+            answer = api.post(path, json=body)
+            assert answer.status_code == 500 and "RuntimeError" in answer.json()["detail"], path
+            assert "db.internal" not in answer.text and "MySQL" not in answer.text, path
+    assert "db.internal.example" in caplog.text  # still there for whoever runs the server
+
+
 # ---------- CORS and the helper ----------
 
 def test_cors_default_is_any_origin_and_a_list_narrows_it(monkeypatch):
@@ -579,6 +783,10 @@ def test_command_line_helper_prints_a_token_that_verifies(monkeypatch, capsys):
     assert "valid: project_id=7 user_id=3" in said and token not in said
     assert auth._main(["--verify", auth.mint_token(7, secret=OLD_SECRET)]) == 1
     assert "signature" in capsys.readouterr().out
+    # --new-key: a value for PLANZ_API_KEYS or PLANZ_AUTH_SECRET
+    assert auth._main(["--new-key"]) == 0 and auth._main(["--new-key"]) == 0
+    first, second = capsys.readouterr().out.split()
+    assert first != second and len(first) == 64 and auth.MIN_SECRET_CHARS <= len(first)
     monkeypatch.delenv("PLANZ_AUTH_SECRET")
     monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: False)  # a developer's .env must not leak in
     assert auth._main(["--project-id", "7"]) == 1

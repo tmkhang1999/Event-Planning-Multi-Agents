@@ -7,6 +7,8 @@
   PLANZ_REQUEST_TIMEOUT_S        300   seconds before a request is answered 504; 0 = no deadline
   PLANZ_RATE_LIMIT_PER_MIN        60   requests per caller per minute on the endpoints that call a model;
                                        0 = no limit
+  PLANZ_SERVICE_RATE_LIMIT_PER_MIN 600 the same for a server caller (X-API-Key) on a request that names no end
+                                       user: one server speaks for many people; 0 = no limit
 
 The two size limits are read once at start-up (they are part of the request models); the others on each
 request. A value that is not a whole number is ignored with a logged reason and the default is used.
@@ -35,6 +37,7 @@ DEFAULTS = {
     "PLANZ_MAX_DESCRIPTION_TASKS": 60,
     "PLANZ_REQUEST_TIMEOUT_S": 300,
     "PLANZ_RATE_LIMIT_PER_MIN": 60,
+    "PLANZ_SERVICE_RATE_LIMIT_PER_MIN": 600,
 }
 MAX_ID_CHARS = 100       # conversation ids, project ids, actor names
 MAX_TITLE_CHARS = 300    # a task or event title, a budget as the user typed it
@@ -117,16 +120,21 @@ limiter = RateLimiter()
 
 def caller_key(request: Request, claims=None, user_id=None) -> str:
     """Who is counted: the user of a verified token, else the user id in the body (the caller is then
-    trusted to say who it is, as it is for everything else while auth is off), else the client address."""
+    trusted to say who it is, as it is for everything else while auth is off), else the client address.
+    A server caller (X-API-Key) is counted per end user when the request names one, in the body or in the
+    X-PlanZ-User header; otherwise as the server itself, with its own larger budget: all its users come from
+    one address, so counting the address would let one user use up everyone's minute."""
     if claims is not None and claims.user_id is not None:
         return f"user:{claims.user_id}"
     if user_id is not None:
         return f"user:{user_id}"
+    if claims is not None and getattr(claims, "service", None):
+        return f"user:{claims.end_user}" if claims.end_user else f"service:{claims.service}"
     return f"ip:{request.client.host if request.client else 'unknown'}"
 
 
 def check_rate(key: str) -> None:
-    limit = env_int("PLANZ_RATE_LIMIT_PER_MIN")
+    limit = env_int("PLANZ_SERVICE_RATE_LIMIT_PER_MIN" if key.startswith("service:") else "PLANZ_RATE_LIMIT_PER_MIN")
     wait = limiter.retry_after(key, limit)
     if wait:
         seconds = math.ceil(wait)

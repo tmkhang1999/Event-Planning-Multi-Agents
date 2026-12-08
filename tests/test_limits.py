@@ -169,6 +169,32 @@ def test_with_a_token_the_tokens_user_is_counted(api, monkeypatch):
     assert api.post("/try", json=TRY).status_code == 401
 
 
+def test_a_server_caller_is_counted_per_end_user_or_with_its_own_budget(api, monkeypatch):
+    """All users of the backend come from one address: counting the address would let one use up everyone's minute."""
+    key = "backend-key-0123456789abcdef-0123456789"
+    monkeypatch.setenv("PLANZ_AUTH_MODE", "enforce")
+    monkeypatch.setenv("PLANZ_API_KEYS", f"backend:{key}")
+    monkeypatch.setenv("PLANZ_RATE_LIMIT_PER_MIN", "1")
+    monkeypatch.setenv("PLANZ_SERVICE_RATE_LIMIT_PER_MIN", "3")
+    server = {"X-API-Key": key}
+    # no end user named: the server's own, larger budget
+    assert [api.post("/try", json=TRY, headers=server).status_code for _ in range(4)] == [200, 200, 200, 429]
+    # an end user named in the header, or in the body, has their own minute
+    for user in ("41", "42"):
+        named = {**server, "X-PlanZ-User": user}
+        assert [api.post("/try", json=TRY, headers=named).status_code for _ in range(2)] == [200, 429], user
+    assert [api.post("/chat", json={**CHAT, "user_id": 50}, headers=server).status_code for _ in range(2)] == [200, 429]
+    # a name that is not an id is ignored, not trusted as a new caller each time
+    odd = {**server, "X-PlanZ-User": "a b; DROP"}
+    assert api.post("/try", json=TRY, headers=odd).status_code == 429
+
+
+def test_the_end_user_header_means_nothing_without_a_key(api, monkeypatch):
+    monkeypatch.setenv("PLANZ_RATE_LIMIT_PER_MIN", "1")
+    assert api.post("/try", json=TRY, headers={"X-PlanZ-User": "41"}).status_code == 200
+    assert api.post("/try", json=TRY, headers={"X-PlanZ-User": "42"}).status_code == 429  # same address
+
+
 def test_plan_router_limits_only_the_routes_that_may_call_a_model(tmp_path, monkeypatch):
     monkeypatch.setenv("PLANZ_STATE_DB", str(tmp_path / "state.sqlite"))
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)

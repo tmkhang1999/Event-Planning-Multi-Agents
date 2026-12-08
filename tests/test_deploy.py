@@ -4,6 +4,7 @@ import ast
 import json
 import logging
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -33,6 +34,19 @@ def test_the_image_installs_the_same_lock_file_as_ci():
     assert "COPY requirements-lock.txt" in dockerfile
     workflow = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
     assert "pip install --no-deps -r requirements-lock.txt" in workflow
+
+
+def test_compose_makes_the_deployer_choose_the_auth_mode_and_passes_every_auth_setting():
+    """A server must not come up open because a line was forgotten, and a setting the code reads must reach it."""
+    env = _compose()["services"]["ai-app"]["environment"]
+    assert env["PLANZ_AUTH_MODE"].startswith("${PLANZ_AUTH_MODE:?") and "enforce" in env["PLANZ_AUTH_MODE"]
+    auth_source = (ROOT / "modules" / "services" / "auth.py").read_text(encoding="utf-8")
+    read_by_auth = set(re.findall(r'getenv\("(PLANZ_[A-Z_]+)"\)', auth_source))
+    assert {"PLANZ_API_KEYS", "PLANZ_AUTH_SECRET", "PLANZ_AUTH_MODE"} <= read_by_auth
+    assert read_by_auth - set(env) == set()
+    for name in ("PLANZ_DB_READ_ONLY", "PLANZ_SQL_TIMEOUT_S", "PLANZ_SERVICE_RATE_LIMIT_PER_MIN",
+                 "PLANZ_CHAT_HISTORY_DAYS"):
+        assert name in env, name
 
 
 def test_the_app_image_tag_is_named_not_latest():

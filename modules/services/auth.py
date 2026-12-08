@@ -1,14 +1,25 @@
-"""Who may call the API: a signed token per request, checked against the ids in the request.
+"""Who may call the API: a key for the backend, or a short token for one user.
 
 How it fits together
-  The PlanZ backend is the only place that knows who is signed in and what they may open. After its own
-  permission check it signs a short-lived token for one user in one project (or workspace) and hands it to
-  the browser, which sends it here as "Authorization: Bearer <token>". This service keeps no users and sees
-  no password: it checks the signature, who the token was made for and how long it lives, then compares the
-  ids in the request with the ids in the token. What is stored on the way (chat history, planner state,
-  traces) is filed under the ids of the token, never under an id the client chose.
+  The PlanZ backend is the only place that knows who is signed in and what they may open. This service keeps
+  no users and sees no password. There are two ways in, and a deployment may use either or both:
 
-Off by default, because the system that will call this API (and sign the tokens) is not connected yet.
+  1. Server to server (the simple one). The backend calls this API from its own server and sends
+     "X-API-Key: <key>". The key never reaches a browser. Whoever holds it is the backend, so the project and
+     user it names in a request are taken as checked: the backend did that when it let the user open the page.
+  2. Browser to this service. The backend asks POST /auth/token (with its key) for a token for one user in
+     one project, valid for minutes, and gives it to the browser, which sends "Authorization: Bearer <token>".
+     Here the ids in the request must equal the ids in the token, and what is stored (chat history, planner
+     state, traces) is filed under the token's ids, never under an id the client chose.
+     A backend that prefers to sign the token itself can: it is a standard JWT (below).
+
+Off by default in the code, so tests and a local run need nothing; docker-compose.yml makes the deployer choose.
+
+  PLANZ_API_KEYS              keys of the servers that may call, "name:key,name:key" (e.g. "backend:<key>").
+                              32+ random characters each: python -m modules.services.auth --new-key
+                              The name is what the log and /healthcheck show; the key is never shown.
+                              To change a key, add the new one under a second name, switch the caller, then
+                              remove the old entry.
 
   PLANZ_AUTH_MODE             off (default): no check.
                               warn: every problem is logged and counted and the request goes through; run it
@@ -16,8 +27,9 @@ Off by default, because the system that will call this API (and sign the tokens)
                               enforce: 401 for a missing, expired or badly signed token, 403 when the token is
                               for another project, user or workspace, or lacks the scope a route needs.
                               Any other value is treated as enforce, so a typo cannot leave the API open.
-  PLANZ_AUTH_SECRET           shared secret, 32+ random characters (openssl rand -base64 48). With enforce and
-                              no secret, or a shorter one, every protected request gets 503: closed, not open.
+  PLANZ_AUTH_SECRET           secret that signs user tokens, 32+ random characters (--new-key). Needed only for
+                              way 2. With enforce and neither a usable key nor a usable secret, every protected
+                              request gets 503: closed, not open.
   PLANZ_AUTH_SECRET_PREVIOUS  the secret used before the last rotation. Tokens signed with it are still
                               accepted, so the backend and this service need not switch in the same second.
                               Remove it once the longest token life has passed.
@@ -38,7 +50,9 @@ The token is a standard JWT signed with HS256, so the backend can make it with a
 project_id and user_id scope /chat, /report and /chat/feedback; workspace_id scopes the template planner's
 events. A claim the token does not carry grants nothing.
 
-A token for local testing, and a check of one the backend made (reads the secret from the environment or .env):
+A new key or secret, a token for local testing, and a check of a token someone else made (the last three read
+the secret from the environment or .env):
+  python -m modules.services.auth --new-key
   python -m modules.services.auth --project-id 7 --user-id 3 --workspace-id default --ttl 600
   python -m modules.services.auth --scope admin --ttl 300
   python -m modules.services.auth --verify <token>
@@ -51,6 +65,8 @@ import json
 import logging
 import math
 import os
+import re
+import secrets
 import threading
 import time
 import urllib.parse
@@ -69,6 +85,11 @@ DEFAULT_AUDIENCE = "planz-ai"
 MIN_SECRET_CHARS = 32
 SCOPES = ("project_id", "user_id", "workspace_id")
 ADMIN_SCOPE = "admin"
+API_KEY_HEADER = "x-api-key"
+END_USER_HEADER = "x-planz-user"  # optional, from a server caller: who the request is for (rate limit only)
+DEFAULT_USER_TOKEN_TTL_S = 900
+_KEY_NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+_END_USER = re.compile(r"^[A-Za-z0-9_.@-]{1,64}$")
 
 # Counted since the process started, for /healthcheck: in warn mode "refused" is what enforce would refuse.
 _stats_lock = threading.Lock()
@@ -87,6 +108,8 @@ class Claims:
     exp: int
     scopes: tuple = ()
     jti: str | None = None
+    service: str | None = None  # name of the API key: the caller is a trusted server, not one user
+    end_user: str | None = None  # whom a server caller says it acts for; counted by the rate limit, trusted for nothing else
     where: str = field(default="request", compare=False)  # "POST /chat", for log lines only
 
 
@@ -106,6 +129,40 @@ def _secret() -> bytes | None:
 def _previous_secret() -> bytes | None:
     raw = (os.getenv("PLANZ_AUTH_SECRET_PREVIOUS") or "").strip()
     return raw.encode("utf-8") if raw else None
+
+
+def _api_key_entries() -> tuple:
+    """(usable {key bytes: name}, problems worded without any key). Read on every call: tests and a restart
+    with new settings need no cache, and the list is a handful of entries."""
+    usable, problems = {}, []
+    for position, entry in enumerate(e.strip() for e in (os.getenv("PLANZ_API_KEYS") or "").split(",")):
+        if not entry:
+            continue
+        name, colon, key = entry.partition(":")
+        name, key = name.strip(), key.strip()
+        if not colon or not _KEY_NAME.match(name):
+            problems.append(f"entry {position + 1} of PLANZ_API_KEYS is not 'name:key' (name: letters, digits, _ or -)")
+        elif len(key) < MIN_SECRET_CHARS:
+            problems.append(f"API key '{name}' is shorter than {MIN_SECRET_CHARS} characters and is not accepted")
+        elif key.encode("utf-8") in usable or name in usable.values():
+            problems.append(f"API key '{name}' is listed twice")
+        else:
+            usable[key.encode("utf-8")] = name
+    return usable, problems
+
+
+def service_for(key: str) -> str | None:
+    """The name of the server that holds this key, or None. Every configured key is compared, in constant
+    time each, so the answer takes as long for a wrong key as for a right one."""
+    given, found = (key or "").strip().encode("utf-8"), None
+    for known, name in _api_key_entries()[0].items():
+        if hmac.compare_digest(known, given):
+            found = name
+    return found
+
+
+def new_key() -> str:
+    return secrets.token_urlsafe(48)
 
 
 def audience() -> str:
@@ -143,9 +200,12 @@ def reset_stats() -> None:
 def describe() -> dict:
     """For /healthcheck, which is public: never a secret, only whether one is set, and what was counted."""
     secret, current = _secret(), mode()
-    warnings = []
+    keys, warnings = _api_key_entries()
+    warnings = list(warnings)
     if secret is not None and len(secret) < MIN_SECRET_CHARS:
-        warnings.append(f"secret is shorter than {MIN_SECRET_CHARS} characters"
+        warnings.append(f"secret is shorter than {MIN_SECRET_CHARS} characters, so user tokens are not accepted")
+    if current != "off" and not keys and (secret is None or len(secret) < MIN_SECRET_CHARS):
+        warnings.append("no usable API key and no usable secret"
                         + ("; protected routes answer 503" if current == "enforce" else ""))
     if current == "off":
         for switch, route in (("PLANZ_TRACE_ADMIN", "/traces"), ("PLANZ_JOBS_API", "/reminders/run")):
@@ -153,7 +213,8 @@ def describe() -> dict:
                 warnings.append(f"{switch}=1 while auth is off: {route} is open to anyone who can reach the API")
     with _stats_lock:
         counted = {"accepted": _stats["accepted"], "refused": dict(_stats["refused"])}
-    out = {"mode": current, "secret_set": secret is not None, "previous_secret_set": _previous_secret() is not None,
+    out = {"mode": current, "service_keys": sorted(keys.values()),
+           "secret_set": secret is not None, "previous_secret_set": _previous_secret() is not None,
            "audience": audience(), "issuer": issuer(), "max_token_seconds": max_ttl_s(), "since_start": counted}
     if warnings:
         out["warning"] = "; ".join(warnings)
@@ -179,6 +240,8 @@ def mint_token(project_id=None, user_id=None, workspace_id=None, ttl_s: int = DE
     key = secret.encode("utf-8") if secret else _secret()
     if not key:
         raise TokenError("PLANZ_AUTH_SECRET is not set, so no token can be signed")
+    if not secret and len(key) < MIN_SECRET_CHARS:
+        raise TokenError(f"PLANZ_AUTH_SECRET is shorter than {MIN_SECRET_CHARS} characters, so no token is signed with it")
     issued = int(now if now is not None else time.time())
     payload = {"aud": audience(), "iat": issued, "exp": issued + int(ttl_s), "jti": uuid.uuid4().hex}
     if issuer():
@@ -285,32 +348,64 @@ async def token_claims(request: Request) -> Claims | None:
     return claims
 
 
+def _user_tokens_ready() -> bool:
+    secret = _secret()
+    return secret is not None and len(secret) >= MIN_SECRET_CHARS
+
+
+def _end_user(request: Request) -> str | None:
+    value = (request.headers.get(END_USER_HEADER) or "").strip()
+    return value if _END_USER.match(value) else None
+
+
 async def _read_claims(request: Request) -> Claims | None:
     current = mode()
     if current == "off":
         return None
-    secret = _secret()
-    if secret is None or len(secret) < MIN_SECRET_CHARS:
-        problem = "PLANZ_AUTH_SECRET is not set" if secret is None else \
-            f"PLANZ_AUTH_SECRET is shorter than {MIN_SECRET_CHARS} characters"
+    where = _where(request)
+    keys = _api_key_entries()[0]
+    if not keys and not _user_tokens_ready():
+        problem = "neither PLANZ_API_KEYS nor PLANZ_AUTH_SECRET holds a usable value (32+ characters)"
         if current == "enforce":
             _count("no_secret")
             logger.error("PLANZ_AUTH_MODE=enforce but %s; refusing %s", problem, request.url.path)
             raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                                 detail="Sign-in is not configured on this server.")
-        if secret is None:
-            return _refuse(status.HTTP_401_UNAUTHORIZED, f"{problem}, tokens cannot be checked", _where(request),
-                           "no_secret")
-        logger.warning("auth (warn mode): %s; enforce would answer 503", problem)
+        return _refuse(status.HTTP_401_UNAUTHORIZED, f"{problem}, so no caller can be checked", where, "no_secret")
+
+    # A server's key. It is looked at first: a request that carries one is a server call.
+    api_key = request.headers.get(API_KEY_HEADER)
+    if api_key is not None:
+        name = service_for(api_key)
+        if name is None:
+            return _refuse(status.HTTP_401_UNAUTHORIZED, "Invalid API key.", where, "invalid_key")
+        _count()
+        end_user = _end_user(request)
+        logger.info("auth ok: %s service=%s for_user=%s", where, name, end_user or "-")
+        return Claims(project_id=None, user_id=None, workspace_id=None, exp=0, service=name, end_user=end_user,
+                      where=where)
+
+    # A user's token.
     header = request.headers.get("authorization") or ""
     scheme, _, token = header.partition(" ")
     if scheme.lower() != "bearer" or not token.strip():
-        return _refuse(status.HTTP_401_UNAUTHORIZED, "Missing 'Authorization: Bearer <token>' header.",
-                       _where(request), "missing_token")
+        return _refuse(status.HTTP_401_UNAUTHORIZED,
+                       "Missing credentials: send 'X-API-Key: <key>' from a server, or "
+                       "'Authorization: Bearer <token>' from a browser.", where, "missing_token")
+    if not _user_tokens_ready():
+        # A token arrived and this server cannot check any: a setup mistake, not the caller's.
+        problem = "PLANZ_AUTH_SECRET is not set" if _secret() is None else \
+            f"PLANZ_AUTH_SECRET is shorter than {MIN_SECRET_CHARS} characters"
+        if current == "enforce":
+            _count("no_secret")
+            logger.error("A user token was sent to %s but %s; refusing", request.url.path, problem)
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                                detail="User tokens are not configured on this server.")
+        return _refuse(status.HTTP_401_UNAUTHORIZED, f"{problem}, tokens cannot be checked", where, "no_secret")
     try:
-        claims = replace(verify_token(token.strip()), where=_where(request))
+        claims = replace(verify_token(token.strip()), where=where)
     except TokenError as e:
-        return _refuse(status.HTTP_401_UNAUTHORIZED, f"Invalid token: {e}.", _where(request), "invalid_token")
+        return _refuse(status.HTTP_401_UNAUTHORIZED, f"Invalid token: {e}.", where, "invalid_token")
     _count()
     # The audit line: who was let in, to what. Ids only, never the token.
     logger.info("auth ok: %s user=%s project=%s workspace=%s scope=%s jti=%s", claims.where, claims.user_id,
@@ -320,7 +415,8 @@ async def _read_claims(request: Request) -> Claims | None:
 
 async def admin_claims(request: Request) -> Claims | None:
     """Dependency for operator routes (/traces, /reminders/run): the token must carry scope "admin".
-    Those routes show every project's data, so a user's token for one project must not open them.
+    Those routes show every project's data, so a user's token for one project must not open them, and
+    neither does the backend's key: the product never needs them, an operator does.
     With auth off they stay behind their own switches only, as before (see describe() for the warning)."""
     claims = await token_claims(request)
     if claims is not None and ADMIN_SCOPE not in claims.scopes:
@@ -332,11 +428,13 @@ def check_scope(claims: Claims | None, **expected) -> None:
     """The ids the request asks for must be the ids the token was signed for.
     check_scope(claims, project_id=data.project_id, user_id=data.user_id). No claims (auth off, or warn
     mode with a bad token that was already logged): nothing to compare."""
-    if claims is None:
-        return
-    for name, wanted in expected.items():
+    for name in expected:
         if name not in SCOPES:
             raise ValueError(f"unknown scope {name!r}; use one of {SCOPES}")
+    # A server's key: the backend checked its own user before it called, so the ids it names stand.
+    if claims is None or claims.service:
+        return
+    for name, wanted in expected.items():
         granted = getattr(claims, name)
         if granted is None:
             _refuse(status.HTTP_403_FORBIDDEN, f"The token has no {name}, so it cannot be used here.", claims.where,
@@ -351,7 +449,8 @@ def owner_key(claims: Claims | None, conversation_id: str) -> str:
     conversation id sent with someone else's token is a new, empty conversation. Without a token (auth off,
     or a token with neither id) the id is used as sent, as before. The owner part is percent-encoded, so no
     id can be written to look like another owner's key."""
-    if claims is None:
+    if claims is None or claims.service:
+        # A server caller keeps the ids itself; the ones this service hands out are random (uuid4).
         return conversation_id
     for mark, value in (("u", claims.user_id), ("w", claims.workspace_id)):
         if value:
@@ -408,9 +507,13 @@ def _main(argv=None) -> int:
     parser.add_argument("--scope", help='e.g. "admin" for /traces and /reminders/run')
     parser.add_argument("--ttl", type=int, default=DEFAULT_TTL_S, help="seconds until the token expires")
     parser.add_argument("--verify", metavar="TOKEN", help="check this token and print what it grants")
+    parser.add_argument("--new-key", action="store_true",
+                        help="print a new random value for PLANZ_API_KEYS or PLANZ_AUTH_SECRET")
     args = parser.parse_args(argv)
     try:
-        if args.verify:
+        if args.new_key:
+            print(new_key())
+        elif args.verify:
             claims = verify_token(args.verify)
             print(f"valid: project_id={claims.project_id} user_id={claims.user_id} workspace_id={claims.workspace_id} "
                   f"scope={' '.join(claims.scopes) or '-'} expires_in={int(claims.exp - time.time())}s")

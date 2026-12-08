@@ -29,6 +29,14 @@ def _turn_trace_id(conversation_id: str, after_id: int) -> int | None:
         return None
 
 
+def _failed(what: str, error: Exception) -> HTTPException:
+    """The caller learns that it failed and what kind of error it was; the text of the error (it can name the
+    database server or a table) goes to the log only."""
+    logger.error("%s failed: %s: %s", what, type(error).__name__, error, exc_info=error)
+    return HTTPException(status_code=500, detail=f"The {what} request failed ({type(error).__name__}). "
+                                                 "The server log has the details.")
+
+
 @chat_router.post("/chat")
 def generate_chat_response(data: ChatRequest, request: Request, claims=Depends(auth.token_claims)):
     """Handles chat requests, generating responses based on the provided ChatRequest data.
@@ -62,7 +70,7 @@ def generate_chat_response(data: ChatRequest, request: Request, claims=Depends(a
     except Exception as e:
         if llm.model_error(e) or isinstance(e, HTTPException):
             raise  # the app's handler answers model failures with 503/504 and a plain message
-        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {str(e).splitlines()[0][:200] if str(e) else ''}")
+        raise _failed("chat", e)
 
 
 @chat_router.post("/report", dependencies=[Depends(limits.rate_limited)])
@@ -79,4 +87,4 @@ def generate_report_response(data: ReportRequest, claims=Depends(auth.token_clai
     except Exception as e:
         if llm.model_error(e) or isinstance(e, HTTPException):
             raise  # the app's handler answers model failures with 503/504 and a plain message
-        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {str(e).splitlines()[0][:200] if str(e) else ''}")
+        raise _failed("report", e)
