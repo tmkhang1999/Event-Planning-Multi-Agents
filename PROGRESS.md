@@ -756,6 +756,12 @@ Cost: 44 requests, 0.044 USD for the two runs together (cap 0.10).
 
 **Not verified:** what a pick does to the next answer on an eval set (the eval cannot click; the 5 picks of the try above are the only ones run with a real model). A real page has not called the endpoint yet. The slower 90th percentile is one run and has not been looked into.
 
+### One error shape and a look at the slower run (2026-12-08, branch `error-shapes`)
+
+**Error bodies.** The API sent three shapes: `{"error", "message"}` for model errors and 504, `{"detail": text}` for other errors, and FastAPI's list for 422. Every error now carries `{"error": code, "message": text, "detail": as before}` (`modules/services/errors.py`, installed in `app.py`; the 504 of the deadline uses it too). `detail` stays, so a client written against the old bodies keeps working; headers such as `Retry-After` are kept; a 422 names the fields in `message` and no longer echoes the input back. Checked by 5 new tests (1421 -> 1426 passed).
+
+**Why the options run was slower** (median 6.4 s and 90th percentile 17.7 s against 5.6 s and 10.8 s on main). Read from the two result files by path, no paid call: the slowdown is on every path, including the ones the options code does not touch (overview median 5.6 -> 11.4 s, text-to-SQL 11.7 -> 17.2 s, reply 2.4 -> 2.7 s), while the tokens per run are the same (0.368 and 0.364 USD). So the model API was slower during that run (two hours later); it is not the code. The options code adds work only on a question back, and that path stayed short (median 4.0 s).
+
 ## Numbers for reports
 
 Everything measured since v1 in one place. The sections above say what each change was; `tests/realistic/run_table.py` prints the per-run table again from the files in `tests/realistic/results/`.

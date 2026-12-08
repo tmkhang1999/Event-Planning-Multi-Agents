@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader, HTTPBearer
 
-from modules.services import auth, common, limits, llm
+from modules.services import auth, common, errors, limits, llm
 from utils import db_engine
 from utils.config import ConfigManager
 
@@ -48,10 +48,14 @@ async def model_error_handler(request, exc):
     found = llm.model_error(exc)
     if found is None:
         logger.exception("Model call failed with an error that is not an outage", exc_info=exc)
-        return JSONResponse(status_code=500, content={"error": "internal_error", "message": "Something went wrong."})
+        return JSONResponse(status_code=500, content=errors.body(500, "Something went wrong."))
     status_code, code, message = found
     logger.error("Model call failed: %s -> %s", type(exc).__name__, code)
-    return JSONResponse(status_code=status_code, content={"error": code, "message": message})
+    return JSONResponse(status_code=status_code, content=errors.body(status_code, message, code=code))
+
+
+# Every other error gets the same body shape: {"error", "message", "detail"} (modules/services/errors.py).
+errors.install(app)
 
 
 try:
