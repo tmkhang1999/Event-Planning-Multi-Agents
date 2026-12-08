@@ -584,6 +584,32 @@ Limit: it was tested with a parser, not in browsers; the front end should still 
 **Database error text.** A failed query used to send SQLAlchemy's whole error to the model: the statement that ran (ours, with the project views), a help link, and MySQL's `'database.table'`. The model now gets the driver's message only, cut to 300 characters, without the database name (`db_error_for_model`); the full error is logged.
 
 
+### One header for the backend: server keys, a token endpoint, deployment (2026-12-08)
+
+No API money was spent. Offline suite: 1362 -> 1383 passed, 89 skipped.
+
+**Decision.** The owner of this service decides its security; the backend team only needs to know how to call it. Asking them to sign JWTs was the wrong default: it puts security code on their side for the common case. The service now has two ways in, and the first needs one header.
+
+| | Way 1: server to server | Way 2: browser to this service |
+|---|---|---|
+| Caller sends | `X-API-Key: <key>` | `Authorization: Bearer <token>` |
+| Who checks the user | the backend, before it calls; the ids it names are taken as checked | this service: the ids in the request must equal the token's |
+| What the backend builds | one header | one call to `POST /auth/token` per page, refresh on 401 |
+| Settings | `PLANZ_API_KEYS=backend:<key>` | the same, plus `PLANZ_AUTH_SECRET` and `PLANZ_CORS_ORIGINS` |
+
+**What was built.**
+
+- **Server keys** (`auth.py`): `PLANZ_API_KEYS` as `name:key` entries, 32+ characters, compared in constant time; the name is in the log line of each accepted request and in `/healthcheck`, the key nowhere. A bad entry is named by position or name, never by value. A key is not an operator: `/traces` and `/reminders/run` still need a token with scope `admin`.
+- **`POST /auth/token`** (`auth_router.py`): a server trades its key for a token for one user, 60 to 3600 seconds (default 900). A user's token cannot be traded for another, the route never gives `admin`, and `warn` mode does not wave it through.
+- **Rate limit for a server caller** (`limits.py`): all users of the backend come from one address, so a server call is counted per end user when the body or the optional `X-PlanZ-User` header names one, else under the key's own budget (`PLANZ_SERVICE_RATE_LIMIT_PER_MIN`, 600).
+- **Deployment** (`docker-compose.yml`): `PLANZ_AUTH_MODE` has no default, so compose stops until `.env` names one; every auth setting, the read-only session, the SQL time limit and the operator switches are now passed to the container (the settings added earlier today were not). `python -m modules.services.auth --new-key` prints a key. `/docs` shows both ways to sign in.
+- **History** (`memory.py`): chat turns older than `PLANZ_CHAT_HISTORY_DAYS` (90) are deleted once a day; before, conversations were kept for ever.
+- **Found on a run of the real app in enforce mode** and fixed with tests: `/healthcheck`, which needs no key, showed the database's address in the reason a router did not load; a failed `/chat` or `/report` returned the error's text to the caller. Both now give the kind of error only; the log has the text.
+
+**Checked on the real app** (in-process client, enforce, fresh key; the chat and planner routers did not load, the database is not reachable from here): no key 401, wrong key 401, key 200 on `/templates` and 201 on `POST /events`, `/auth/token` 200, the token opens its own workspace (200) and not another (403) and cannot ask for a token (403), CORS preflight from the allowed origin accepts `x-api-key` and `authorization`, `/docs` 200.
+
+**Not verified.** Nothing was deployed: the image is not built and this session has no access to the server. `/chat` with a key was tested with the chain replaced, not against MySQL. The guide in the README ("Calling the API") has not been followed by the backend team yet.
+
 ### Backend hardening (branch `claude/backend-hardening-fbf9e0`)
 
 Everything outside the chat graph; no model was called to build or test it. Offline suite: 958 -> 1061 passed.
@@ -771,7 +797,7 @@ Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
    - run the app once against a MySQL server and read `db_session` in `/healthcheck` (the read-only session and the time limit are unit-tested only); the `.env` database is not reachable from outside, so use a local MySQL in Docker;
    - done 2026-12-08 (see "Sign-in design and the remaining findings"): HTML of answers cleaned at the exit, planner state under the token's user, operator routes need scope `admin`, token claims `aud` / `iat` / lifetime, secret rotation;
    - about 15 database round trips per chat message with no cache;
-   - auth is built but off: agree the token contract in the README with the backend team (claims, `aud`, 5 to 15 minute life, refresh on 401), run `PLANZ_AUTH_MODE=warn` against the real caller, read `auth.since_start` in `/healthcheck`, then `enforce`;
+   - auth: put `PLANZ_API_KEYS` and `PLANZ_AUTH_MODE` in the server's `.env` (compose now stops without the mode), send the backend team "Calling the API" from the README and their key, read `auth.since_start` in `/healthcheck`, then `enforce`;
    - build the image once from the lock file and set real prices in `PLANZ_LLM_PRICES`;
    - the model calls of `/description`, `/dependency` and `/budget_category` run outside any trace span, so their tokens are not counted.
 3. **Budget:** gpt-5.4-nano still leaves real costs at 0 (Tet party: its pricing round priced none of the 14 tasks at 0) and overestimates minimum budgets. Luna, the default, does neither; keep nano off the planner unless this is fixed.
