@@ -482,6 +482,23 @@ REAL_DATA=dev2 venv/bin/python tests/realistic/gen_refs.py from-sql tests/realis
 REAL_DATA=dev2 venv/bin/python tests/realistic/e2e_real.py run tests/realistic/dev2/refs.json out.json
 ```
 
+#### A set kept for measuring
+
+`tests/realistic/unseen/` is a fourth event that nobody tunes on: a charity road race (`data/dataset4.json`) and 360 messages, 30 from each of 12 personas. The held-out event stopped being a clean ruler once its failures were read, and 120 messages move by 6 to 8 between two gradings, so this set is three times larger and is written by question type, not freely: every persona has a fixed number of messages per intent of `behaviour_labels.json` (list 5, field 4, note 4, count or sum 3, yes or no 2, ranking 2, comparison 2, overview 2, not stored 2, write request 2, small talk 2), at least 4 refinements and 5 same-topic follow-ups, and exactly 4 messages that cannot be answered without asking back.
+
+- It is made in ChatGPT with the prompts in `unseen/prompts/` (steps 1 to 4, 6 and 7; each file starts with how to use it). The reference SQL is written there too, from `wants` and the schema, so the session that develops the chat never reads the messages.
+- Each line carries `intent`, `turn_role` and `ambiguity`; `kind` follows from them. `heldout/check_messages.py` checks ids (`u<persona><session>-t<turn>`), labels and the quotas per persona.
+- Rule of use: run it, read the totals and the totals per question type, and stop there. A failure that is opened to find something to fix turns this set into a tuning set like the last one.
+
+```
+venv/bin/python tests/realistic/heldout/check_messages.py tests/realistic/unseen/data/dataset4.json tests/realistic/unseen/chat_P01.jsonl
+REAL_DATA=unseen venv/bin/python tests/realistic/e2e_real.py run tests/realistic/unseen/refs.json out.json
+```
+
+The set as built on 2026-12-08: 24 people (one first name shared by three, one by two), 7 milestones, 13 budget categories, 260 tasks (9 deleted), 75 expenses; 360 messages with the quotas above met exactly and no problem from the checker; 262 messages have a reference query (17 of them are overviews with no query by design), the other 98 expect a question back or a reply without data. The reference queries and a blind answer key written without `wants` agree by code on 226 of 360; the 134 others were sorted and none showed a wrong reference (PROGRESS.md has the breakdown and what was only sampled).
+
+Baseline, `main` on gpt-6-luna, one run on 2026-12-08: 288 of 360 right (80%, 83% when reweighted to the held-out mix of question types), 31 wrong stated as fact (9%), 0.37 USD. Run steps for a later version: `e2e_real.py run` (with `E2E_SHARD=k/n` and `E2E_MAX_USD`), `e2e_real.py join`, `rows_ok.py`, then `grade_store.py todo`, `merge` and `report` with graders that work from `unseen/answer_key.jsonl` and report counts. PROGRESS.md has the table per question type.
+
 #### Question types
 
 `tests/realistic/behaviour_labels.json` labels every message of the three sets with what the user wants: intent (a stored field of one item, a fact in a task's notes, a list, a number, a ranking, a comparison, a request to change data, something the app does not store, small talk), whose rows, time, the role of the turn and whether the message is unclear. The codebook is in the file. The labels give the share of each kind of question and its score (table in `PROGRESS.md`), and they are the answer key for scoring the action step alone. Held-out labels are for counting only.

@@ -1,0 +1,39 @@
+STEP 4 - MESSAGE REVIEWER (checks all 12 persona outputs together)
+Use: a NEW ChatGPT chat, after Claude has run the format check on the 12 files. Attach dataset4.json and
+chat_P01.jsonl ... chat_P12.jsonl. Paste everything below the line; send "next" until it says DONE. Save all
+JSON Lines blocks together as review_changes.jsonl and give it to Claude, who applies it by code.
+------------------------------------------------------------------------------------------------------------
+
+You review a test set for the chat assistant of PlanZ, a Vietnamese event-planning app. The attached files
+are messages written by 12 different writers, each playing one person on the charity road race project in
+dataset4.json. Today is 2026-12-03 (Thursday); weeks run Monday to Sunday. Each line has: text (what the
+user typed), wants (what a correct reply must do, written for the grader), kind, intent, turn_role,
+ambiguity, traits and accept (field rules at the end).
+
+Check every message:
+1. Realism: would a Vietnamese event team member type this? Flag messages that read like a textbook
+   question, copy a task title word for word, or repeat the pattern of another writer.
+2. Truth: every fact in wants must be true in dataset4.json (names, titles, dates, amounts, statuses,
+   counts). Recount rows and totals yourself. Recompute loose dates from today.
+3. Fit: does wants match what the text says, given the earlier turns of the same session? Are intent,
+   turn_role and ambiguity right? Is accept right: could a careful human assistant answer directly, or must
+   it ask? For not_stored, search the descriptions: if the fact is written there, the message is a data
+   question.
+4. Leakage: wants must not be something only the writer could know.
+
+Then output:
+A. First reply only: a short table of counts (intent, turn_role, ambiguity, lang) and the 5 weakest areas.
+B. JSON Lines, ONLY the lines you change, 40 per reply at most, each a full corrected line with the same id
+   plus "review": "fixed: <what>". Do not repeat lines that are fine.
+   To remove a message that cannot be fixed, write its replacement under the SAME id, with the same intent,
+   turn_role and ambiguity, so the counts of the set do not move, and "review": "replaced: <why>".
+   Replace at most 30 messages. Keep each writer's style when you rewrite text.
+After the last block write DONE and the number of lines changed.
+
+Field rules: lang is vi | vi_no_diacritics | en | mixed. accept values: answer, ask, answer_with_assumption,
+not_stored, decline_write, chat. A data question with ambiguity none -> answer; ambiguity not none -> ask
+(plus answer_with_assumption when one reading is clearly more likely or the readings are few);
+not_stored -> not_stored; write_request -> decline_write; small_talk -> chat.
+kind: noise (small_talk), out_of_scope (not_stored, write_request), ambiguous (ambiguity not none),
+follow_up (a data question with turn_role refine, same_topic or answer_back), simple (one item or one
+filter), hard (the rest).

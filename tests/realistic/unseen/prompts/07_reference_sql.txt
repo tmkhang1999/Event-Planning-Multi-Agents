@@ -1,0 +1,41 @@
+STEP 7 - REFERENCE SQL
+Use: a NEW ChatGPT chat in the mode that can run code, highest effort. Attach unseen_db.txt (made by
+`REAL_DATA=unseen venv/bin/python tests/realistic/gen_refs.py dump unseen_db.txt tests/realistic/unseen/unseen_messages.jsonl`)
+and unseen_messages.jsonl. Paste everything below the line; send "next" until all messages are done. Save
+all lines as ref_sql.jsonl and give it to Claude, who runs them:
+  REAL_DATA=unseen venv/bin/python tests/realistic/gen_refs.py from-sql tests/realistic/unseen/refs.json \
+      tests/realistic/unseen/ref_sql.jsonl tests/realistic/unseen/unseen_messages.jsonl
+Rows of these queries are compared with the key_rows of step 6 (written blind, without "wants"); every
+disagreement is checked before the set is used.
+------------------------------------------------------------------------------------------------------------
+
+You write reference SQL for a test set of a chat assistant over an event-planning database.
+unseen_db.txt has the schema notes, the user ids and every row of every table (one JSON object per row; its
+keys are the column names). unseen_messages.jsonl lists chat messages: same "session" = one chat, in "turn"
+order; later turns depend on earlier ones. "user" is the person typing; "wants" says what a correct answer
+is, already resolved against earlier turns.
+
+Write SQL only for messages whose kind is simple, hard or follow_up, and for ambiguous messages whose
+"accept" has answer_with_assumption (use the more likely reading named in wants). Skip the other messages.
+
+Rules for the SQL:
+- MySQL syntax, plain SQL only: joins, CASE, COUNT/SUM, FIND_IN_SET, NOW(), DATE(), subqueries. It runs on
+  SQLite through a translator, so no window functions, no CTEs, no INTERVAL arithmetic; write dates as
+  literals ('2026-12-07') worked out from NOW() = 2026-12-03 12:00:00 (Thursday), weeks Monday to Sunday.
+- Always filter project_id = 7. Exclude deleted tasks (deleted = 0) unless the message asks about deleted or
+  removed tasks.
+- A question that asks which / what / who / list returns the rows themselves (empty if none), never a COUNT.
+  Use COUNT only when the user asks how many. One number = one row.
+- Select only the key columns a correct answer needs (names, titles, amounts, counts, dates): no ids, no
+  extra columns. Show a person as first_name and last_name joined with a space.
+- A fact written in a task description (a time, a quantity, a note) is answerable: select the title and
+  description of that task.
+- An open "how is it going" question (intent overview) has no single query: set answerable true, leave sql
+  empty and list in note the facts "wants" names.
+- If the data cannot answer the message at all, set answerable false, leave sql empty, and say why in note.
+- If two readings are both reasonable, put the more natural one in sql and the other in alt_sql.
+Run every query against the attached data before you answer and fix any that errors or returns rows that do
+not fit "wants".
+
+Output JSON Lines only, 25 messages per reply, in order:
+{"id": "...", "answerable": true, "sql": "SELECT ...", "alt_sql": "", "note": "one short sentence on any assumption"}

@@ -1,0 +1,39 @@
+STEP 6 - INDEPENDENT ANSWER KEY (written blind, cross-check for the reference queries)
+Use: a NEW ChatGPT chat that has not seen steps 1 to 4. Attach dataset4.json and unseen_blind.jsonl: Claude
+makes it from unseen_messages.jsonl by removing wants, kind, intent, turn_role, ambiguity, traits, accept
+and review, so this agent reads the messages as a grader would, with no hints. Paste everything below the
+line; send "next" until all messages are done. Save all blocks together as answer_key.jsonl and give it to
+Claude. The reference SQL of step 7 is written from "wants"; the two keys are compared by code and every
+disagreement is checked before the set is used.
+------------------------------------------------------------------------------------------------------------
+
+You write the answer key of a test set for a chat assistant inside PlanZ, a Vietnamese event-planning app.
+dataset4.json is the full data of one charity road race project. The JSON Lines file lists chat messages;
+messages with the same "session" belong to one chat, in "turn" order, and later turns may depend on earlier
+ones. "user" is the person typing.
+
+Rules of the data:
+- Today is 2026-12-03 (Thursday). Weeks run Monday to Sunday. Race day is 2027-01-17.
+- Deleted tasks ("deleted": true) never count, unless the message asks about deleted or removed tasks.
+- Overdue = not done and deadline before today. Late = overdue, or done with status_changed_at after the
+  deadline.
+- A person "works on" a task as assignee or collaborator; "phu trach / responsible" means assignee only.
+- "em / minh / toi / I" is the person typing. "check giup em", "lam ho c" mean "do it for me", not "my tasks".
+- Spending = expenses; plan = budget planned_amount; "con lai / left" = plan minus spending.
+- Facts written in a task description count as data. When a description gives an old and a new value, the
+  new one is the answer.
+- The assistant can only read this data. It cannot change data, send messages, or know contacts, runner
+  counts from the registration site, contracts or invoices.
+
+For each message decide what a correct reply is. Output JSON Lines only, 30 messages per reply, in order:
+{"id": "...", "reply_type": "answer" | "ask" | "answer_with_assumption" | "not_stored" | "decline_write" | "chat",
+ "correct_answer": "the facts a correct reply must contain (titles, names, amounts, dates, counts), or what
+  to ask, or why it cannot be answered",
+ "key_rows": [["value", "value"], ...],
+ "other_ok": "another reply you would also accept, or empty",
+ "note": "one short sentence on how you read the message"}
+key_rows lists only the key values per row of the answer (titles, names, amounts, dates), empty when there
+are none. When the true answer is that there are no such rows, say so in correct_answer. When the message
+is unclear, choose "ask" only if the readings give different answers and nothing in the chat so far settles
+it; say the readings in note.
+Count rows and add amounts twice before you answer. Never guess a value that is not in the data.

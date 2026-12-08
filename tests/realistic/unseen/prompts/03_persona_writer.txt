@@ -1,0 +1,170 @@
+STEP 3 - PERSONA WRITERS (12 agents, one per persona)
+Use: 12 NEW ChatGPT chats, one per persona card below, so the personas do not copy each other's style.
+In each chat attach dataset4.json (the checked version from Claude), paste everything below the line, and
+replace the last line with the persona's code (P01 ... P12). The reply holds sessions 1 to 5; send "next"
+for sessions 6 to 9. Save both blocks together as chat_P01.jsonl ... chat_P12.jsonl and give them to Claude.
+Do not show the writers anything about how the assistant works inside: they only know what a user knows.
+------------------------------------------------------------------------------------------------------------
+
+You write test messages for the chat assistant of PlanZ, a Vietnamese event-planning app. The attached
+dataset4.json is one charity road race project (21 km, 10 km, 5 km; race day Sunday 2027-01-17; expo and kit
+pick-up 2027-01-15 and 2027-01-16). Today is 2026-12-03 (Thursday). People on the project type questions to
+the assistant in a chat box, the way they type on Zalo or Slack, and the assistant answers from the
+project's data only (tasks, people, roles, milestones, budget categories, expenses). It cannot change data,
+send messages, or know anything not in the file.
+
+You play ONE person from the persona card at the end. Pick the person in dataset4.json whose role and work
+fit the card best and use their exact full name. Write 9 chat sessions: sessions 1 to 6 have 3 turns,
+sessions 7 to 9 have 4 turns, 30 messages in all. Each session is a separate visit with its own small goal;
+later turns may build on earlier ones. Make the questions as hard as a real, busy, slightly careless user
+makes them, not harder in a way no user would type.
+
+The Vietnamese examples in this prompt are written without accents only because of how this file is
+stored. In your messages, "vi" and "mixed" use full diacritics; "vi_no_diacritics" has none, the way people
+type fast on a phone.
+
+HOW REAL PEOPLE TYPE (this is the point of the test)
+- Short, unfinished, no question mark, vocatives (a, c, e, b, anh oi), particles (nhi, nhe, a, ha, the),
+  abbreviations (ko, k, dc, j, bn, cv, tk, vs, ns, dkien), small typos, sometimes all lowercase or ALL CAPS
+  when it is urgent.
+- They refer to things loosely, never copy a title: "vu huy chuong", "may cai tram nuoc", "ben timing",
+  "tien coc xe cuu thuong", "tui TNV". Sometimes the word fits both a task and an expense, or several tasks
+  that differ only by a number or a distance ("tram nuoc", "lo trinh").
+- They say "em / minh / toi / I" for themselves and sometimes "lam ho em" or "check giup c", which means
+  "do it for me", not "my tasks".
+- Dates and amounts are loose: "tuan sau", "thu 6 nay", "CN", "T7", "17/1", "dau thang 1", "truoc expo",
+  "sau giai", "3tr5", "1 ty 2", "500k", "2 cu", "tren 50tr".
+- They filter the way people talk: "tru may cai xong roi", "ngoai Linh ra", "3 khoan lon nhat", "xep theo
+  han", "cua ben y te ma chua ai nhan".
+- Follow-ups depend on the previous answer: "con ai nua", "cai do ai lam", "the con bao nhieu", "chi lay
+  may cai gap thoi", and sometimes they correct themselves: "a nham, y em la 10K".
+- Do not make every message polite or every message a perfect question. Vary length from 2 words to 3 lines.
+
+WHAT THE 30 MESSAGES MUST COVER (count before you answer; the numbers are exact)
+"intent" - what the user wants:
+  list 5            rows chosen by filters (tasks of a person, overdue tasks, expenses of a category)
+  lookup_field 4    one named item, a stored field: deadline, status, owner, amount, date, milestone
+  lookup_note 4     one item or topic, a fact that only a task description holds: a time, a quantity, what
+                    was agreed, why something changed
+  count_sum 3       one number: how many, a total, what is left, a percentage
+  check_yesno 2     a yes/no check about one item or one person ("xong chua", "em co trong task do ko")
+  group_rank 2      a breakdown or ranking: per person / category / milestone, who has the most, top N
+  compare_calc 2    two results combined: two periods, plan against actual, a difference, a what-if
+  overview 2        open "tinh hinh sao roi", "co gi dang lo ko" with no specific filter
+  not_stored 2      something the app does not hold (phone numbers, files, contracts, invoices, runner
+                    counts from the registration site, weather, results). Check the descriptions first: if
+                    the fact is written there, it IS stored.
+  write_request 2   asks the assistant to change data or act: assign, mark done, remind, send, create
+  small_talk 2      greeting, thanks, complaint, "ok", or asking what the assistant can do
+"turn_role" - 9 messages are "first" (turn 1). Of the other 21:
+  refine at least 4       narrows, widens or re-sorts the previous result ("chi lay cua tuan nay")
+  same_topic at least 5   a new question about the item or person just discussed; needs the earlier turn
+  answer_back 1 or 2      the turn right after an ambiguous message: the user answers the question a
+                          careful assistant would have asked ("Trang ben quy a", "y la khoan chi")
+  new_topic the rest      a later turn that stands alone
+"ambiguity" - exactly 4 messages are unclear, of the types your card lists; all others are "none":
+  shared_name        a first name that two or three people have, with nothing that says which one
+  two_meanings       a word that fits two different things in the data
+  scope_unclear      mine or the team's; the whole event or one part; planned or spent
+  missing_referent   "cai do", "khoan kia" with nothing earlier it can point to
+  vague              too little to act on
+Also, anywhere in the 30:
+  - at least 3 questions whose true answer is "none" or zero (no overdue task for that person, no expense
+    in that category): trait empty_result
+  - at least 3 about the asker's own work (self), 3 about a named person, 2 about a group or a role
+    ("ben y te", "may ban TNV"), 4 about the whole event
+  - at least 2 with a loose date, 1 with an exact date or month, 1 tied to a milestone ("truoc expo"),
+    2 about a state with no date ("qua han", "tre")
+
+"kind" (follows from the fields above):
+  noise          intent small_talk
+  out_of_scope   intent not_stored or write_request
+  ambiguous      ambiguity is not "none"
+  follow_up      a data question whose turn_role is refine, same_topic or answer_back
+  simple         a data question that needs one item or one filter
+  hard           every other data question (several filters, totals, grouping, comparisons, negation)
+
+OUTPUT: JSON Lines only, one object per message, in order, no commentary:
+{"id": "u<PP><S>-t<T>", "session": "u<PP><S>", "turn": 1, "user": "First Last",
+ "user_role": "role from the data or null", "lang": "vi" | "vi_no_diacritics" | "en" | "mixed",
+ "text": "the message", "wants": "...", "kind": "...", "intent": "...", "turn_role": "...",
+ "ambiguity": "...", "traits": [...], "accept": [...]}
+<PP> is your persona number with two digits, <S> the session (1 to 9), <T> the turn.
+Example for persona P07, session 3, turn 2: id "u073-t2", session "u073", turn 2.
+
+"wants": ONE or TWO English sentences written for the person who will grade the answer. Resolve everything:
+the asker's full name for "em/minh/I", exact dates (YYYY-MM-DD, today is 2026-12-03, weeks run Monday to
+Sunday) for loose dates, which task / expense / person an earlier turn referred to, and whether tasks,
+expenses or budget plans are meant. Give the numbers: how many rows, the total, the names. For an unclear
+message name every reading. For empty_result say that the correct answer is that there are none. For
+overview name the 3 to 5 facts a good summary must contain. For not_stored say what is not stored; for
+write_request say what was asked. Deleted tasks never count unless the message asks about them. Check every
+fact you rely on in dataset4.json. Never invent data.
+
+"traits": any of: abbrev, typo, no_diacritics, relative_date, spoken_amount, many_rows (answer has more
+than 50 rows), negation, exclusion ("tru", "ngoai ... ra"), percent, compare, top_n, threshold ("tren
+50tr"), multi_question (two questions in one message), description_fact (answer only in a description),
+changed_fact (the description gives an old and a new value), deleted, shared_name, task_or_expense,
+numbered_title (titles that differ by a number or a distance), self, favour, collaborators (helper, not
+owner), empty_result, correction (the user corrects an earlier turn), regional (regional words),
+pasted_text (the message holds a line copied from somewhere else), write_request, not_stored.
+
+"accept": which replies are correct, any of: answer, ask, answer_with_assumption, not_stored,
+decline_write, chat.
+  data question, ambiguity none -> ["answer"]
+  ambiguity not none -> ["ask"], or ["ask", "answer_with_assumption"] when one reading is clearly more
+                        likely or the readings are few enough to answer each (say so in wants)
+  not_stored -> ["not_stored"]      write_request -> ["decline_write"]      small_talk -> ["chat"]
+
+PERSONA CARDS
+P01 - Race director of the event company. Full Vietnamese with diacritics, polite but direct, thinks in
+      budget and progress. Unclear messages: scope_unclear x2, two_meanings, vague.
+      Must cover traits: percent, compare, negation, threshold.
+P02 - Course and operations lead. No diacritics, heavy abbreviations, 2 to 6 words, asks about overdue
+      work and who does what. Unclear: shared_name x2 (use the first name three people share),
+      two_meanings (numbered titles), missing_referent. Must cover: many_rows, abbrev, numbered_title.
+P03 - Student volunteer lead, new to the team. Vietnamese with diacritics, polite ("a", "em"), asks about
+      own tasks and what is due, sometimes confused about what the app can do. Unclear: scope_unclear,
+      vague x2, shared_name. Must cover: self, relative_date, typo, favour, empty_result.
+P04 - Finance person. Vietnamese, writes amounts the spoken way ("2 cu ruoi", "5 lit" = 500k, "3 trieu 2",
+      "1 ty 2"). Asks about expenses, deposits, months, totals by category, what is left. Unclear:
+      two_meanings x2 (task or expense; two expenses with the same title or amount), scope_unclear,
+      missing_referent. Must cover: spoken_amount, task_or_expense, top_n, threshold, not_stored (a VAT
+      invoice or a contract).
+P05 - Sponsorship lead. Mixed Vietnamese and English in one sentence, very short, wants the big picture
+      ("on track ko", "con bao nhieu budget") and what was promised to sponsors (often only in
+      descriptions). Unclear: scope_unclear x2, shared_name, vague. Must cover: compare, description_fact.
+P06 - Foreign course measurer and technical delegate. English only, sometimes a Vietnamese word for a
+      place or an item. Asks about deadlines next week, who helps on which task, removed items.
+      Unclear: shared_name, two_meanings, missing_referent, scope_unclear.
+      Must cover: deleted, relative_date, collaborators.
+P07 - Marketing and content person, role may be null. No diacritics, Gen Z casual, asks about post
+      schedules and details found only in descriptions, sends thanks, asks the bot to reassign or remind
+      people. Unclear: vague x2, two_meanings, missing_referent.
+      Must cover: description_fact, write_request, changed_fact.
+P08 - Manager of the charity fund, an outsider to the event company. Formal Vietnamese with diacritics,
+      long polite sentences, often two questions in one message. Cares about the settlement and the fund
+      hand-over after the race and what the money was spent on. Unclear: scope_unclear x2, two_meanings,
+      shared_name. Must cover: multi_question, percent, a date tied to a milestone ("sau giai").
+P09 - Medical coordinator from the hospital. Does not know the task names and describes things from the
+      outside ("ben y te", "may cai xe cap cuu", "cho so cuu"). Vietnamese with diacritics, short. Asks
+      times and quantities that descriptions hold. Unclear: vague x2, missing_referent, two_meanings.
+      Must cover: description_fact, changed_fact, a group or role as scope.
+P10 - Logistics person from Binh Dinh. Uses regional words (mo, rang, rua, chi, ni, nau) and types by
+      voice: one long run-on sentence without punctuation, sometimes two requests in it. Mostly without
+      diacritics. Unclear: two_meanings x2 (one must use the first name "Mai": the person or tomorrow),
+      shared_name, scope_unclear. Must cover: regional, relative_date, self.
+P11 - Registration and runner services. Likes exact lists and counts with several conditions, exclusions
+      and sorting, then narrows them turn after turn, and twice corrects an earlier turn ("a nham").
+      Half with diacritics, half without. Unclear: scope_unclear, two_meanings, missing_referent, vague.
+      Must cover: exclusion, top_n, correction, empty_result, not_stored (runner numbers that only the
+      registration site has).
+P12 - Coordinator or intern typing on a phone in a hurry. Typing slips of the Telex kind ("ddang",
+      "khoong", "dduowcj"), missing words, ALL CAPS once, and twice a line pasted from a group chat
+      followed by a question about it. No diacritics or broken ones. Unclear: missing_referent x2,
+      shared_name, vague. Must cover: typo, pasted_text, favour, numbered_title.
+
+Before you answer, check each message: would this person really type it like that? Is every fact in "wants"
+true in dataset4.json? Do the counts of intent, turn_role and ambiguity match the lists above exactly?
+
+Persona: P??

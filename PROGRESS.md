@@ -610,6 +610,80 @@ No API money was spent. Offline suite: 1362 -> 1383 passed, 89 skipped.
 
 **Not verified.** Nothing was deployed: the image is not built and this session has no access to the server. `/chat` with a key was tested with the chain replaced, not against MySQL. The guide in the README ("Calling the API") has not been followed by the backend team yet.
 
+### A set kept for measuring: the unseen event (2026-12-08, branch `unseen-eval`)
+
+**Why.** The held-out event has been read and fixed since 2026-12-07, and its 120 messages move by 6 to 8 between two gradings, so 81 to 82% against a target of 85% cannot be told apart. A clean number needs an event nobody has tuned on, more messages, and a rule that its failures are not opened.
+
+**How it was made.** Six prompts in `tests/realistic/unseen/prompts/` (the held-out steps with a new event, twelve persona cards and fixed quotas per question type), run in ChatGPT by a separate agent through the browser: 18 chats (data, data review, twelve persona writers, message review, blind answer key, reference SQL). No API call was paid for. The session that develops the chat received counts only and has not read a message, a `wants` text or a reference query.
+
+**What is in it.**
+
+- Event: a charity road race 45 days before race day. 24 people (one first name shared by three, one by two), 7 milestones, 13 budget categories, 260 tasks (9 deleted), 75 expenses. The data reviewer gave 20 fixes; 19 were applied by code and one was not, because it would have removed the prompt-injection line the data prompt asks for.
+- Messages: 360, 30 from each of 12 personas. By intent: list 60, field 48, note 48, count or sum 36, yes or no 24, ranking 24, comparison 24, overview 24, not stored 24, write request 24, small talk 24. By turn: first 108, same topic 112, new topic 68, refinement 49, answer to a question back 23. Unclear on purpose: 48 (scope 11, two meanings 11, vague 10, shared name 8, missing referent 8).
+- `check_messages.py`: 0 hard problems, every quota met. Three writers rewrote one line each after the checker's feedback; the message reviewer changed 21 lines (18 fixed, 3 replaced).
+- References: 262 messages have one (245 with SQL, 17 overviews without by design), 0 SQL errors. 19 carry a second fair reading.
+
+**Reference queries against the blind key** (`heldout/compare_keys.py`): 220 of 360 agree by code, 226 after seven references got a second reading. The 140 first flagged:
+
+| Group | Messages | Checked how |
+| --- | --- | --- |
+| Same answer, the key adds context rows | 78 | by a rule; 8 read, all held |
+| Overviews, nothing to compare row by row | 17 | key figures against the expected text for all; 4 read in full |
+| The key asks back where asking is accepted | 12 | no facts to compare |
+| The key answers where only asking is accepted | 1 | label kept |
+| Real candidates | 32 | all read: 25 agree in substance (17 note lookups, 6 number or yes/no formats, 2 with labelled context); 7 have two fair readings (5 assignee against assignee or collaborator, 2 the asker's own against the whole event), and both are now accepted |
+
+No reference query was found wrong. Nine keys use a reply type outside the message's `accept` list while the facts agree; the labels were left as written, since a label is changed only when the message's own fields contradict each other, never because of how a key or a system answered.
+
+**Not verified.** 70 of the 78 "same answer" cases beyond the sample; 13 of the 17 overview keys beyond their figures.
+
+**Rule of use.** Run it, read the total and the totals per question type, stop. Grading is done by graders that report counts. The mix is harder than the held-out event's (more rankings, comparisons and overviews, 41% follow-ups), so the raw number will sit lower; report it next to a number reweighted to the held-out mix.
+
+**Baseline: `main` on the unseen event (2026-12-08).** One run of the 360 messages on gpt-6-luna with main's code (this branch is main plus the set), in four parallel parts. Rows that match the reference count as right without a grader on the query and SQL paths (60 answers). The other 300 answers each got two graders working from the blind key, and a third where the two differed (13). The graders are Claude subagents with the rubric of the earlier runs; they reported counts, and no message, key or answer of the set was read in the developing session.
+
+| | Unseen event (360) | Held-out event (120), earlier runs |
+| --- | --- | --- |
+| Right | 288 (80%) | 97 and 99 (81%, 82%) |
+| Partial | 32 (9%) | |
+| Wrong | 40 (11%) | |
+| Wrong stated as fact | 31 (9%) | 8 to 9% |
+| Right, or a question back or plain reply | 290 (81%) | |
+| Right, reweighted to the held-out mix of question types | 83% | 81%, 82% |
+| Wrong stated as fact, reweighted the same way | 9% | 8 to 9% |
+
+The 95% interval for 288 of 360 is 76 to 84%. The first two graders gave the same grade on 287 of 300 answers (96%).
+
+| Question type | Right | Partial | Wrong | Wrong as fact | Of |
+| --- | --- | --- | --- | --- | --- |
+| List | 48 (80%) | 6 | 6 | 6 | 60 |
+| A fact in notes | 43 (90%) | 3 | 2 | 2 | 48 |
+| A stored field | 40 (83%) | 3 | 5 | 4 | 48 |
+| Count or sum | 24 (67%) | 5 | 7 | 7 | 36 |
+| Overview | 7 (29%) | 10 | 7 | 0 | 24 |
+| Comparison | 19 (79%) | 0 | 5 | 5 | 24 |
+| Ranking or grouping | 19 (79%) | 2 | 3 | 2 | 24 |
+| Yes or no | 18 (75%) | 2 | 4 | 4 | 24 |
+| Not stored | 23 (96%) | 1 | 0 | 0 | 24 |
+| Small talk | 23 (96%) | 0 | 1 | 1 | 24 |
+| Write request | 24 (100%) | 0 | 0 | 0 | 24 |
+
+- By turn: first message 77 of 108 (71%), same topic 98 of 112 (88%), new topic 56 of 68 (82%), refinement 39 of 49 (80%), answer to a question back 18 of 23 (78%).
+- Unclear on purpose: 27 of 48 (56%). Shared name 8 of 8, missing referent 8 of 8, two meanings 8 of 11, vague 2 of 10, unclear scope 1 of 11. Messages with no ambiguity: 261 of 312 (84%).
+- By kind: follow-up 120 of 148, hard 44 of 59, ambiguous 27 of 48, out of scope 47 of 48, simple 27 of 33, noise 23 of 24.
+- By path: lookup 80 of 96, query builder 103 of 132, text-to-SQL 7 of 14, overview 9 of 27, question back 19 of 20, reply 70 of 71. The trace's own check of the decision passed on 344 of 360.
+
+What it says:
+
+- The score holds on an event the code was never tuned on: 80% as run and 83% on the held-out mix, against 81 to 82% on the held-out event. Reading and fixing the held-out event did not inflate its number beyond what one run can show.
+- The targets (about 85% right, under 6% wrong stated as fact) are not reached. Wrong stated as fact is 9% here as well.
+- Where the misses are, by size: overviews (17 of 24 not right), counts and sums (12 of 36), lists (12 of 60), and messages that are vague or leave the scope open (18 of 21 not right). Text-to-SQL is right on half of its 14 answers.
+- Without the overviews the rest is 281 of 336 (84%). The overview number is the least sure one of the table: 13 of its 17 keys were checked on figures only, and an overview has no rows to compare.
+- Shared names and missing referents are already right 16 times of 16. The options of branch `chat-options` ask the same question with buttons, so this set will show little gain in right answers from them; their use is that a pick cannot be mistyped.
+
+Cost and speed: 2,951,567 tokens in and 146,185 out, 0.368 USD (0.00102 USD a message; the estimate was 0.55 to 0.75 and the cap 1.0). Median 5.6 s, 90th percentile 10.8 s, longest 35.3 s, with four sessions in parallel. No failed message. Result file `tests/realistic/results/unseen-main-gpt6luna.json`; grades in `tests/realistic/results/grades/store.json`.
+
+Limits: this is one run (two runs of one code differed on 15 of 250 dev messages), so a later version has to beat it by more than about 4 points, or be compared message by message with the sign test of `grade_store.py report`. Work on the weak question types is done on the dev events and the held-out event; this set is only run again to measure.
+
 ### Backend hardening (branch `claude/backend-hardening-fbf9e0`)
 
 Everything outside the chat graph; no model was called to build or test it. Offline suite: 958 -> 1061 passed.
