@@ -116,6 +116,19 @@ class ConversationMemory:
             lines.append(f"Assistant: {_plain(turn['bot_response'], max_answer_chars)}")
         return "\n".join(lines)
 
+    def open_options(self, conversation_id: str) -> dict | None:
+        """The options the newest turn of the conversation offered, or None. The newest turn, not the
+        newest one with a state: a turn that saved none (the older flow answered it) still closes them."""
+        try:
+            with self._lock:
+                row = self._conn.execute("SELECT state FROM chat_turns WHERE conversation_id = ? ORDER BY id DESC"
+                                         " LIMIT 1", (conversation_id,)).fetchone()
+            state = json.loads(row[0]) if row and row[0] else {}
+            return state.get("options") if isinstance(state, dict) else None
+        except Exception as e:  # unreadable state: nothing is open, and a pick is refused, not guessed
+            logger.warning("Unreadable chat state for %s, no options are open: %s", conversation_id, e)
+            return None
+
     def last_state(self, conversation_id: str) -> dict:
         """The structured state of the latest turn that saved one, or {} (none yet, or unreadable)."""
         with self._lock:

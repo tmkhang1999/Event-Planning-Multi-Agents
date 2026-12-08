@@ -10,6 +10,7 @@ import json
 import logging
 import os
 import re
+from types import SimpleNamespace
 
 import sqlglot
 from langchain_core.prompts import PromptTemplate, ChatPromptTemplate, SystemMessagePromptTemplate, HumanMessagePromptTemplate
@@ -20,7 +21,7 @@ from langgraph.graph.state import CompiledStateGraph
 from modules.services import common
 from modules.services.common import create_few_shot_prompt_template
 from modules.services.trace_store import model_name, traced
-from . import capabilities, chat_action, chat_tools, checks, grounding, html_safe, overview, query_builder, semantic
+from . import capabilities, chat_action, chat_tools, checks, choices, grounding, html_safe, overview, query_builder, semantic
 from .examples import sql_examples
 from .memory import ConversationMemory
 from .models import ClassificationOutput, QueryResponse, Query, QuestionType, SQLState, SchemaRelevance
@@ -602,19 +603,123 @@ class EventChatbot:
         return self.answer_with_details(conversation_id, question, project_id, user_id, workspace_link)["answer"]
 
     def answer_with_details(self, conversation_id: str, question: str, project_id, user_id: int,
-                            workspace_link: str) -> dict:
+                            workspace_link: str, choice: dict | None = None, draws_options: bool = False) -> dict:
         """The answer plus the final SQL, its rows and the question type (used by the gold-set eval).
         Every chat answer leaves through here, whichever path wrote it, so this is where its HTML is cut
-        down to what may reach a browser (html_safe): stored text and the model are not trusted with markup."""
-        out = self._answer_details(conversation_id, question, project_id, user_id, workspace_link)
+        down to what may reach a browser (html_safe): stored text and the model are not trusted with markup.
+
+        choice: {"id", "key"} when the user picked one of the options the turn before offered (choices.py);
+        raises choices.Expired when those options are no longer open. draws_options: the client shows the
+        options as buttons, so the answer text does not repeat them as a list.
+        out["options"] is what the client may show, or None."""
+        out = self._answer_turn(conversation_id, question, project_id, user_id, workspace_link, choice,
+                                draws_options)
+        out = {**out, "options": choices.public(out.get("options")), "picked": out.get("picked")}
         cleaned, removed = html_safe.clean(out.get("answer"))
         if not removed:
             return {**out, "answer": cleaned}
         self.logger.warning(f"Chat {conversation_id}: markup removed from the answer before it is sent: {removed}")
         return {**out, "answer": cleaned, "markup_removed": removed}
 
+    def _answer_turn(self, conversation_id: str, question: str, project_id, user_id, workspace_link: str,
+                     choice: dict | None, draws_options: bool) -> dict:
+        """A pick of the options the turn before left open is answered by code; everything else is a normal
+        message. A typed number or the exact label of an option counts as picking it."""
+        picked = None
+        if choices.enabled():
+            pending = self.memory.open_options(conversation_id)
+            if choice:
+                picked = choices.find(pending, choice.get("id"), choice.get("key"))
+            else:
+                picked = choices.typed(pending, question)
+        elif choice:
+            raise choices.Expired("options are turned off on this server")
+        if picked is not None:
+            out = self._answer_choice(conversation_id, question, picked, project_id, user_id, workspace_link,
+                                      draws_options)
+            # Told to the client, so it marks the right button when the user typed "2" instead of clicking.
+            return {**out, "picked": {"id": pending["id"], "key": picked["key"]}}
+        return self._answer_details(conversation_id, question, project_id, user_id, workspace_link, draws_options)
+
+    def _answer_choice(self, conversation_id: str, question: str, picked: dict, project_id, user_id,
+                       workspace_link: str, draws_options: bool) -> dict:
+        """The answer for an option the user picked. What the option means was fixed when it was offered
+        (a query spec with the name settled, or one item's id), so nothing is read by the model here except
+        the rows it writes the answer from. When that fails for any reason the label is answered as a typed
+        reply, which is what the user would have done without buttons."""
+        apply = picked.get("apply") or {}
+        said = (question or "").strip() or picked["label"]
+
+        def as_typed(why: str | None = None) -> dict:
+            if why:
+                self.logger.warning(f"Choice {picked.get('key')} of {conversation_id} could not be applied "
+                                    f"({why}); its label is answered as a typed reply")
+            # A name alone says nothing about the language ("Minh Vo Nhat" after an English question), so
+            # the reply keeps the language of the turn that offered the options.
+            return self._answer_details(conversation_id, apply.get("text") or picked["label"], project_id,
+                                        user_id, workspace_link, draws_options,
+                                        lang=self.memory.last_state(conversation_id).get("lang"))
+
+        if apply.get("kind") not in ("spec", "item"):
+            return as_typed(None if apply.get("kind") == "say" else f"unknown kind {apply.get('kind')!r}")
+        try:
+            project = parse_project_id(project_id)
+        except ValueError as e:
+            self.logger.error(f"Refused chat {conversation_id}: {e}")
+            return {"answer": self.INVALID_PROJECT_ERROR, "query": None, "rows": [], "question_type": None,
+                    "tool": None}
+        last = self.memory.last_state(conversation_id)
+        lang = last.get("lang") or detect_language(said)
+        uid = int(user_id) if str(user_id or "").strip().isdigit() else None
+        asked = apply.get("question") or last.get("question") or said
+        trace = {"path": "choice", "choice": {"kind": apply["kind"], "key": picked.get("key")}}
+        out = {"answer": "", "query": None, "rows": [], "question_type": None, "tool": None, "trace": trace}
+        saved = {"lang": lang, "asked_self": False, "question": asked}
+        try:
+            values = query_builder.project_values(self.database, project)
+            if apply["kind"] == "spec":
+                spec = query_builder.QuerySpec(**apply["spec"])
+                result = self._run_spec(spec, values, project, uid, workspace_link)
+                again = (choices.for_open_name(spec, result.get("open"), asked, lang)
+                         if (result.get("open") or {}).get("how") == "several" else None)
+                if again is not None:
+                    # Another name of the same spec is open too: one more question, with this pick kept.
+                    out.update(answer=choices.as_html(again, with_list=not draws_options), options=again,
+                               question_type=SUBJECT_TYPE[spec.subject].value, tool=f"builder:{spec.subject}")
+                    saved.update(action="query", spec=apply["spec"], shown=[], options=again)
+                elif result["note"] is not None:
+                    return as_typed(f"spec: {result['note'][:120]}")
+                else:
+                    state = self._new_state(conversation_id, said, project, user_id, workspace_link, lang)
+                    state["milestone_dates"] = values.get("milestone_dates") or {}
+                    state = self._write_from_result(state, asked, spec, result)
+                    out.update(answer=state["answer"], question_type=state["question_type"].value,
+                               tool=state["tool"], query=result["sql"], rows=result["rows"])
+                    saved.update(action="query", spec=apply["spec"], shown=chat_action.shown_items(result["rows"]))
+                trace["spec"] = apply["spec"]
+            else:
+                ref = apply.get("item") or {}
+                user = values["people"].get(uid) or "a team member not on any task"
+                looked = self._read_item(SimpleNamespace(find="", question=asked), asked, None, values, project,
+                                         user, last, workspace_link, lang, conversation_id,
+                                         items=[SimpleNamespace(kind=ref.get("kind"), id=ref.get("id"))])
+                if looked.get("answer") is None:
+                    return as_typed(f"item: {looked.get('problem')}")
+                out.update(answer=looked["answer_plain"], rows=looked["rows"],
+                           question_type=looked["question_type"].value, tool="lookup")
+                saved.update(action="lookup", spec=None, shown=looked["used"] or [picked["label"]])
+        except Exception as e:
+            self.logger.exception(f"Choice of {conversation_id} failed: {e}")
+            return as_typed(f"{type(e).__name__}")
+        try:
+            self.memory.add_interaction(conversation_id, said, out["answer"], query=out["query"],
+                                        question_type=out["question_type"], state=saved)
+        except Exception as e:  # losing one turn of history must not lose the answer
+            self.logger.error(f"Could not save chat turn for {conversation_id}: {e}")
+        return out
+
     def _answer_details(self, conversation_id: str, question: str, project_id, user_id: int,
-                        workspace_link: str) -> dict:
+                        workspace_link: str, draws_options: bool = False, lang: str | None = None) -> dict:
         out = {"answer": "", "query": None, "rows": [], "question_type": None, "tool": None}
         try:
             project = parse_project_id(project_id)
@@ -622,9 +727,10 @@ class EventChatbot:
             self.logger.error(f"Refused chat {conversation_id}: {e}")
             return {**out, "answer": self.INVALID_PROJECT_ERROR}
         if chat_flow() == "action":
-            return self._answer_action(conversation_id, question, project, user_id, workspace_link)
+            return self._answer_action(conversation_id, question, project, user_id, workspace_link, draws_options,
+                                       lang)
         return self._answer_legacy(conversation_id, question, project, user_id, workspace_link,
-                                   detect_language(question))
+                                   lang or detect_language(question))
 
     def _answer_legacy(self, conversation_id: str, question: str, project: int, user_id, workspace_link: str,
                        lang) -> dict:
@@ -786,7 +892,28 @@ class EventChatbot:
             action.spec = action.spec.model_copy(update={"person_part": asked["part"]})
         return action, how
 
-    def _answer_action(self, conversation_id: str, question: str, project: int, user_id, workspace_link: str) -> dict:
+    def _new_state(self, conversation_id: str, question: str, project: int, user_id, workspace_link: str,
+                   lang) -> dict:
+        return {"conversation_id": conversation_id, "original_question": question, "current_question": question,
+                "project_id": project, "user_id": user_id, "workspace_link": workspace_link,
+                "max_attempts": self.MAX_ATTEMPTS_DEFAULT, "attempts": 0, "current_query": None,
+                "error_message": None, "values_checked": False, "tool": None, "tool_note": None,
+                "tool_matched": None, "requires_clarification": False, "suggested_clarification": "",
+                "language": lang, "context_window": self.CONTEXT_WINDOW, "history_context": ""}
+
+    def _write_from_result(self, state: dict, question: str, spec, result: dict, facts: dict | None = None) -> dict:
+        """The answer written from rows the query builder returned (a normal turn, or a picked option)."""
+        state.update(current_question=question, question_type=SUBJECT_TYPE[spec.subject], tool_facts=facts,
+                     tool=f"builder:{spec.subject}", tool_note=result["note"] or self._cap_note(result),
+                     tool_matched=result["matched"], tool_total=result.get("total"),
+                     tool_sums=({"amount_of_all_rows": float(result["total_amount"])}
+                                if result.get("total_amount") is not None else None),
+                     current_query=Query(statement=result["sql"] or "", is_valid=True, result=result["rows"],
+                                         reasoning=f"Query builder: {spec.model_dump(exclude_defaults=True)}"))
+        return self.generate_answer(state)
+
+    def _answer_action(self, conversation_id: str, question: str, project: int, user_id, workspace_link: str,
+                       draws_options: bool = False, lang: str | None = None) -> dict:
         """One decision step, at most one revision after looking at the result, then the answer.
 
         out["trace"] says what each stage did, so an eval can score the decision, the spec and the answer
@@ -796,14 +923,10 @@ class EventChatbot:
                  "relaxed": False, "path": None, "grounding": "", "decision_note": None, "assumed": None}
         out = {"answer": "", "query": None, "rows": [], "question_type": None, "tool": None, "trace": trace}
         last = self.memory.last_state(conversation_id)
-        lang = detect_language(question) or last.get("lang")
+        # lang is given for a picked option: its text is a name, which has no language of its own
+        lang = lang or detect_language(question) or last.get("lang")
         uid = int(user_id) if str(user_id or "").strip().isdigit() else None
-        state = {"conversation_id": conversation_id, "original_question": question, "current_question": question,
-                 "project_id": project, "user_id": user_id, "workspace_link": workspace_link,
-                 "max_attempts": self.MAX_ATTEMPTS_DEFAULT, "attempts": 0, "current_query": None,
-                 "error_message": None, "values_checked": False, "tool": None, "tool_note": None,
-                 "tool_matched": None, "requires_clarification": False, "suggested_clarification": "",
-                 "language": lang, "context_window": self.CONTEXT_WINDOW, "history_context": ""}
+        state = self._new_state(conversation_id, question, project, user_id, workspace_link, lang)
         # asked_self: this turn is about the asker's own rows (the small "whose rows" question said so, or the
         # turn continues one that was). The next turn may inherit it.
         saved = {"lang": lang, "asked_self": False}
@@ -992,6 +1115,13 @@ class EventChatbot:
             elif action.action != "query" or result is None:
                 action.spec2 = None
 
+            # A name the builder left open because several rows share it: the candidates are in the data,
+            # so code asks, with one option per candidate (choices.py), and the model writes nothing.
+            asked = None
+            if (choices.enabled() and action.action == "query" and action.spec is not None and result is not None
+                    and not result["rows"] and (result.get("open") or {}).get("how") == "several"):
+                asked = choices.for_open_name(action.spec, result["open"], action.question or question, lang,
+                                              choices.people_details(grounded))
             if action.action == "reply" and action.reply_kind in ("not_stored", "decline_write"):
                 # The model only decides the kind; the sentence is fixed text (capabilities.py), the same on
                 # every run and with nothing in it the data does not show.
@@ -1005,6 +1135,14 @@ class EventChatbot:
                 out.update(answer=f"<p>{html.escape(text)}</p>", question_type=QuestionType.NON_PROJECT.value)
                 saved.update(action=action.action, spec=last.get("spec"), shown=last.get("shown"))
                 trace["path"] = action.action
+                if action.action == "clarify" and choices.enabled():
+                    # The model asked back in its own words; a name several people share is offered as
+                    # buttons beside it, so the reply is a full name and not another open word.
+                    # Grounding misses a name at the start of a sentence, so the people the question
+                    # itself names in full are offered too; both lists come from the event's data.
+                    out["options"] = (choices.for_people(grounded, lang)
+                                      or choices.for_named(text, getattr(getattr(grounded, "index", None),
+                                                                         "people", None), lang))
             elif summary is not None:
                 out.update(answer=self._with_reading(assumed, summary["answer"]), rows=summary["rows"],
                            question_type=QuestionType.GENERAL_REQUEST.value, tool="overview")
@@ -1015,11 +1153,22 @@ class EventChatbot:
                 saved["asked_self"] = trace.get("self") in ("own", "continued", "unchecked", "added")
                 trace["path"] = "overview"
             elif looked is not None:
-                out.update(answer=self._with_reading(assumed, looked["answer"]), rows=looked["rows"],
-                           question_type=looked["question_type"].value, tool="lookup")
+                # Other items the words fit: buttons when the client draws them, the sentence otherwise.
+                others = (choices.for_items(looked.get("other_rows"), looked.get("other_refs"),
+                                            action.question or question, lang) if choices.enabled() else None)
+                out.update(answer=self._with_reading(assumed, looked["answer_plain"] if others and draws_options
+                                                     else looked["answer"]),
+                           rows=looked["rows"], question_type=looked["question_type"].value, tool="lookup",
+                           options=others)
                 # No spec to continue from: a follow-up starts from the item this answer was read from.
                 saved.update(action="lookup", spec=None, shown=looked["used"] or last.get("shown"))
                 trace["path"] = "lookup"
+            elif asked is not None:
+                spec = action.spec
+                out.update(answer=choices.as_html(asked, with_list=not draws_options), options=asked,
+                           question_type=SUBJECT_TYPE[spec.subject].value, tool=f"builder:{spec.subject}")
+                saved.update(action="query", spec=spec.model_dump(exclude_defaults=True), shown=[])
+                trace["path"] = "options"
             elif action.action == "query" and result is not None and (
                     result["note"] is None or "could be" in result["note"]):
                 spec = action.spec
@@ -1037,15 +1186,8 @@ class EventChatbot:
                                       "them are under computed_by_code: copy them, do not compute again.",
                               "matched": {**(result.get("matched") or {}),
                                           **{f"second {k}": v for k, v in (two["result"].get("matched") or {}).items()}}}
-                state.update(current_question=action.question or question, question_type=SUBJECT_TYPE[spec.subject],
-                             tool_facts=two["facts"] if two else None,
-                             tool=f"builder:{spec.subject}", tool_note=result["note"] or self._cap_note(result),
-                             tool_matched=result["matched"], tool_total=result.get("total"),
-                             tool_sums=({"amount_of_all_rows": float(result["total_amount"])}
-                                        if result.get("total_amount") is not None else None),
-                             current_query=Query(statement=result["sql"] or "", is_valid=True, result=result["rows"],
-                                                 reasoning=f"Query builder: {spec.model_dump(exclude_defaults=True)}"))
-                state = self.generate_answer(state)
+                state = self._write_from_result(state, action.question or question, spec, result,
+                                                two["facts"] if two else None)
                 out.update(answer=self._with_reading(assumed, state["answer"]),
                            question_type=state["question_type"].value, tool=state["tool"],
                            query=result["sql"], rows=result["rows"])
@@ -1090,9 +1232,19 @@ class EventChatbot:
                 saved.update(action="sql", spec=spec.model_dump(exclude_defaults=True) if spec else last.get("spec"),
                              shown=chat_action.shown_items(rows))
                 trace["path"] = "sql"
+                if (choices.enabled() and spec is not None and result is not None
+                        and (result.get("open") or {}).get("how") == "near"):
+                    # A name nothing has, with a few spelled close to it: the answer stands, and the close
+                    # ones are offered under it.
+                    out["options"] = choices.for_open_name(spec, result["open"], action.question or question, lang,
+                                                           choices.people_details(grounded))
         except Exception as e:
             self.logger.exception(f"Chat {conversation_id} failed: {e}")
-            return {**out, "answer": self.FAILED_ERROR}
+            return {**out, "answer": self.FAILED_ERROR, "options": None}
+        if out.get("options"):
+            # Kept with the turn, apply and all: the next turn of this conversation may pick from them.
+            saved["options"] = out["options"]
+            trace["options"] = {"mode": out["options"]["mode"], "items": len(out["options"]["items"])}
         try:
             self.memory.add_interaction(conversation_id, question, out["answer"], query=out["query"],
                                         question_type=out["question_type"], state=saved)
@@ -1101,28 +1253,33 @@ class EventChatbot:
         return out
 
     def _read_item(self, action, message: str, grounded, values: dict, project: int, user: str, last: dict,
-                   workspace_link: str, lang, conversation_id: str) -> dict:
+                   workspace_link: str, lang, conversation_id: str, items: list | None = None) -> dict:
         """A question about one item: search for candidates, read their full rows, answer from the one that
         holds the answer.
 
         Returns {find, candidates: [titles], used: [titles], found, rows, answer, question_type}; answer is
-        None with a problem when nothing was found or a step failed, and the caller falls back to text-to-SQL."""
+        None with a problem when nothing was found or a step failed, and the caller falls back to text-to-SQL.
+        items: objects with kind and id, when the user picked the item (an option): no search then.
+        other_rows / other_refs: the other items the words fit, for options; answer_plain is the answer
+        without the sentence that names them."""
         find = (action.find or "").strip()
         out = {"find": find, "candidates": [], "used": [], "found": False, "rows": [], "answer": None,
                "question_type": QuestionType.TASK_REQUEST}
         index = getattr(grounded, "index", None)
-        if index is None:
+        if index is None and items is None:
             return {**out, "problem": "no index (grounding failed)"}
+        refs = []
         try:
-            rank = None
-            if semantic.enabled() and getattr(self, "_meaning", None) is not None:
-                rank = lambda rows, text, k: self._meaning.rank(project, rows, text, k)  # noqa: E731
-            # The user's words and the action step's naming of the thing: each finds what the other misses
-            # ("that one" names nothing; the stand-alone naming drops a detail the notes hold).
-            items = grounding.search_items([message, find, action.question or ""], index, rank,
-                                           shown=last.get("shown"), people_hits=grounded.people)
+            if items is None:
+                rank = None
+                if semantic.enabled() and getattr(self, "_meaning", None) is not None:
+                    rank = lambda rows, text, k: self._meaning.rank(project, rows, text, k)  # noqa: E731
+                # The user's words and the action step's naming of the thing: each finds what the other misses
+                # ("that one" names nothing; the stand-alone naming drops a detail the notes hold).
+                items = grounding.search_items([message, find, action.question or ""], index, rank,
+                                               shown=last.get("shown"), people_hits=grounded.people)
             rows = query_builder.item_details(self.database, items, values, project_id=project,
-                                              workspace_link=workspace_link)
+                                              workspace_link=workspace_link, refs=refs)
         except Exception as e:
             self.logger.error(f"Lookup search failed for {message[:80]!r}: {type(e).__name__}: {e}")
             return {**out, "problem": f"search: {type(e).__name__}: {e}"[:200]}
@@ -1152,14 +1309,18 @@ class EventChatbot:
             out["question_type"] = KIND_TYPE.get(used[0]["kind"], QuestionType.TASK_REQUEST)
         # Other items the words fit as well: named after the answer, so one reading is not stated as the only one.
         taken = set(read.used or [])
-        others = [str(rows[n - 1].get("title") or "") for n in dict.fromkeys(read.others or [])
-                  if isinstance(n, int) and 1 <= n <= len(rows) and n not in taken]
-        answer = text if text.startswith("<") else f"<p>{html.escape(text)}</p>"
+        other_n = [n for n in dict.fromkeys(read.others or [])
+                   if isinstance(n, int) and 1 <= n <= len(rows) and n not in taken]
+        others = [str(rows[n - 1].get("title") or "") for n in other_n]
+        plain = answer = text if text.startswith("<") else f"<p>{html.escape(text)}</p>"
         more = checks.other_items_line(lang, others) if used and read.found else ""
         if more:
             answer += f"\n<p><em>{html.escape(more)}</em></p>"
+        shown = other_n[:3] if more else []
         return {**out, "used": [str(r.get("title") or "") for r in used], "found": bool(read.found),
-                "others": others[:3] if more else [], "rows": used, "answer": answer}
+                "others": others[:3] if more else [], "rows": used, "answer": answer, "answer_plain": plain,
+                "other_rows": [rows[n - 1] for n in shown if n <= len(refs)],
+                "other_refs": [refs[n - 1] for n in shown if n <= len(refs)]}
 
     def _overview_answer(self, action, message: str, project: int, user: str, lang, conversation_id: str,
                          part: dict | None = None) -> dict:
@@ -1248,8 +1409,10 @@ class EventChatbot:
                 return None
             sizes = ", ".join(f"{n} ({len(r['rows'])} rows)" for n, r in runs)
             if sum(len(r["rows"]) for _, r in runs) > checks.ASSUME_MAX_ROWS:
-                return spec, {**result, "note": f"'{spec.person}' could be {sizes}. Ask which one in one short"
-                                                " line that names them with these sizes."}, ""
+                behind = {**(result.get("open") or {}), "sizes": {n: len(r["rows"]) for n, r in runs}}
+                return spec, {**result, "open": behind if behind.get("candidates") else None,
+                              "note": f"'{spec.person}' could be {sizes}. Ask which one in one short"
+                                      " line that names them with these sizes."}, ""
             rows = [{"for_person": n, **row} if isinstance(row, dict) else row for n, r in runs for row in r["rows"]]
             empty = [n for n, r in runs if not r["rows"]]
             return spec, {**runs[0][1], "rows": rows, "note": (

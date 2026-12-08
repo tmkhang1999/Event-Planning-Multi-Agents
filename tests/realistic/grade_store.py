@@ -241,7 +241,7 @@ def report(labels_path: str, run_paths: list, show_ids: bool) -> None:
         c = collections.Counter(g[o["id"]][0] for o in run)
         states = collections.Counter(g[o["id"]][1] for o in run)
         fact = sum(g[o["id"]][0] == "wrong" and path_of(o) in ("builder", "lookup", "sql") for o in run)
-        safe = c["right"] + sum(g[o["id"]][0] != "right" and path_of(o) in ("clarify", "reply") for o in run)
+        safe = c["right"] + sum(g[o["id"]][0] != "right" and path_of(o) in ("clarify", "options", "reply") for o in run)
         print(f"{Path(name).name}: right {c['right']}/{n} ({c['right'] / n:.0%}) partial {c['partial']} wrong {c['wrong']}"
               f" | wrong stated as fact {fact} ({fact / n:.0%}) | right or safe {safe} ({safe / n:.0%})")
         print(f"    how graded: by rows {states['rows']}, two agree {states['agreed']}, third decided "
@@ -273,7 +273,7 @@ def report(labels_path: str, run_paths: list, show_ids: bool) -> None:
         print(f"  {leaf:<15} " + " ".join(f"{sum(right(g, i) for i in leaves[leaf]):>3}" for g in graded)
               + f"  of {len(leaves[leaf])}")
     print("right by path, per run (right of n):")
-    for p in ("lookup", "builder", "sql", "overview", "clarify", "reply", "legacy"):
+    for p in ("lookup", "builder", "sql", "overview", "clarify", "options", "reply", "legacy"):
         cells = []
         for run, g in zip(runs, graded):
             rows = [o for o in run if path_of(o) == p]

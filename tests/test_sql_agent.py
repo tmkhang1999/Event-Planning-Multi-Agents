@@ -707,12 +707,252 @@ def test_a_shared_name_with_a_short_answer_is_answered_for_each_person(monkeypat
 
 
 def test_a_shared_name_with_a_long_answer_asks_which_one_with_sizes(monkeypatch, tmp_path, planz):
+    """With options turned off the model words the question back, told the size behind each name."""
+    monkeypatch.setenv("PLANZ_CHAT_OPTIONS", "0")
     llm, bot = _nguyen_bot(monkeypatch, tmp_path, planz)
     monkeypatch.setattr(import_graph_module("modules.services.graphs.event_database.checks"), "ASSUME_MAX_ROWS", 1)
     out = bot.answer_with_details("c1", "Nguyen lam gi roi", 7, 5, "")
     answer_prompt = next(p for k, p in llm.calls if k == "text")
-    assert out["rows"] == [] and out["trace"]["namesakes"] == "ask"
+    assert out["rows"] == [] and out["trace"]["namesakes"] == "ask" and out["options"] is None
     assert "could be" in answer_prompt and "James Nguyen (" in answer_prompt and "rows)" in answer_prompt
+    with pytest.raises(_choices().Expired):   # a pick sent to a server that offers none
+        bot.answer_with_details("c1", "", 7, 5, "", choice={"id": "ch_x", "key": "1"})
+
+
+# ---------- options: the candidates come from the data, a pick is resolved by code ----------
+
+def _choices():
+    return import_graph_module("modules.services.graphs.event_database.choices")
+
+
+def _asked_which_nguyen(monkeypatch, tmp_path, planz, draws=False):
+    llm, bot = _nguyen_bot(monkeypatch, tmp_path, planz)
+    monkeypatch.setattr(import_graph_module("modules.services.graphs.event_database.checks"), "ASSUME_MAX_ROWS", 1)
+    return llm, bot, bot.answer_with_details("c1", "Nguyen lam gi roi", 7, 5, "", draws_options=draws)
+
+
+def test_a_shared_name_is_asked_with_one_option_per_person(monkeypatch, tmp_path, planz):
+    llm, bot, out = _asked_which_nguyen(monkeypatch, tmp_path, planz)
+    options = out["options"]
+    assert options["mode"] == "required" and options["allow_text"] is True and "Nguyen" in options["question"]
+    assert [(i["key"], i["label"], i["type"]) for i in options["items"]] == [
+        ("1", "James Nguyen", "person"), ("2", "Lan Anh Nguyen", "person")]
+    # The size behind each name, in the user's language (the message is Vietnamese).
+    assert all(re.fullmatch(r"\d+ c\u00f4ng vi\u1ec7c", i["detail"]) for i in options["items"])
+    assert all(set(i) == {"key", "label", "detail", "type"} for i in options["items"])  # what a pick does stays here
+    assert [k for k, _ in llm.calls] == ["ChatAction"]            # code asked; the model wrote nothing
+    assert out["trace"]["path"] == "options" and out["rows"] == []
+    # A client that draws no buttons reads the same options as a numbered list.
+    assert "<ol><li><strong>James Nguyen</strong>" in out["answer"]
+
+
+def test_a_client_that_draws_buttons_gets_the_question_without_the_list(monkeypatch, tmp_path, planz):
+    _, _, out = _asked_which_nguyen(monkeypatch, tmp_path, planz, draws=True)
+    assert "<ol>" not in out["answer"] and out["answer"].startswith("<p>") and len(out["options"]["items"]) == 2
+
+
+def test_a_pick_is_answered_from_that_persons_rows_without_a_decision_step(monkeypatch, tmp_path, planz):
+    llm, bot, asked = _asked_which_nguyen(monkeypatch, tmp_path, planz)
+    llm.calls.clear()
+    out = bot.answer_with_details("c1", "", 7, 5, "", choice={"id": asked["options"]["id"], "key": "1"})
+    assert [k for k, _ in llm.calls] == ["text"]                  # only the answer is written by the model
+    assert [r["title"] for r in out["rows"]] == ["Plan music"]    # James Nguyen's only task
+    assert out["trace"]["path"] == "choice" and out["options"] is None
+    assert out["picked"] == {"id": asked["options"]["id"], "key": "1"} and asked["picked"] is None
+    state = bot.memory.last_state("c1")
+    assert state["spec"]["person"] == "James Nguyen" and state["shown"] == ["Plan music"]
+    assert bot.memory.get_conversation_history("c1")[-1]["user_message"] == "James Nguyen"   # the label, as if typed
+    with pytest.raises(_choices().Expired):                       # the same button again: those options are closed
+        bot.answer_with_details("c1", "", 7, 5, "", choice={"id": asked["options"]["id"], "key": "1"})
+
+
+@pytest.mark.parametrize("typed", ["2", "2.", "#2", "lan anh nguyen", "Lan Anh Nguy\u1ec5n"])
+def test_a_typed_number_or_label_picks_the_option(monkeypatch, tmp_path, planz, typed):
+    llm, bot, _ = _asked_which_nguyen(monkeypatch, tmp_path, planz)
+    llm.calls.clear()
+    out = bot.answer_with_details("c1", typed, 7, 5, "")
+    assert out["trace"]["path"] == "choice" and [k for k, _ in llm.calls] == ["text"]
+    assert out["picked"]["key"] == "2"                            # the client marks the button the words named
+    assert bot.memory.last_state("c1")["spec"]["person"] == "Lan Anh Nguyen"
+
+
+def test_other_text_while_options_are_open_is_a_normal_message_and_closes_them(monkeypatch, tmp_path, planz):
+    llm, bot, asked = _asked_which_nguyen(monkeypatch, tmp_path, planz)
+    llm.calls.clear()
+    out = bot.answer_with_details("c1", "the one who plans the music", 7, 5, "")
+    assert "ChatAction" in [k for k, _ in llm.calls] and out["trace"].get("path") != "choice"
+    with pytest.raises(_choices().Expired):
+        bot.answer_with_details("c1", "", 7, 5, "", choice={"id": asked["options"]["id"], "key": "2"})
+
+
+@pytest.mark.parametrize("choice", [{"id": "ch_wrong", "key": "1"}, {"id": None, "key": "1"}, {"id": "SAME", "key": "9"}])
+def test_a_pick_that_is_not_open_is_refused_and_nothing_is_saved(monkeypatch, tmp_path, planz, choice):
+    _, bot, asked = _asked_which_nguyen(monkeypatch, tmp_path, planz)
+    turns = len(bot.memory.get_conversation_history("c1"))
+    sent = {**choice, "id": asked["options"]["id"] if choice["id"] == "SAME" else choice["id"]}
+    with pytest.raises(_choices().Expired):
+        bot.answer_with_details("c1", "", 7, 5, "", choice=sent)
+    assert len(bot.memory.get_conversation_history("c1")) == turns
+    # Options are kept per conversation: another conversation cannot use this one's id.
+    with pytest.raises(_choices().Expired):
+        bot.answer_with_details("c2", "", 7, 5, "", choice={"id": asked["options"]["id"], "key": "1"})
+
+
+def test_a_turn_that_saves_no_state_still_closes_the_options(monkeypatch, tmp_path, planz):
+    """The older flow answers a turn without saving a state. The options of the turn before must not stay
+    open behind it, or a later "1" would pick from a question the user has long left."""
+    _, bot, asked = _asked_which_nguyen(monkeypatch, tmp_path, planz)
+    bot.memory.add_interaction("c1", "something else", "<p>ok</p>")
+    assert bot.memory.open_options("c1") is None and bot.memory.last_state("c1").get("options")
+    with pytest.raises(_choices().Expired):
+        bot.answer_with_details("c1", "", 7, 5, "", choice={"id": asked["options"]["id"], "key": "1"})
+
+
+def test_a_pick_that_cannot_be_applied_is_answered_as_its_label(monkeypatch, tmp_path, planz):
+    """The person was removed between the question and the pick: the label goes through the chat as a typed
+    reply, so the user still gets an answer and never an error."""
+    llm, bot, asked = _asked_which_nguyen(monkeypatch, tmp_path, planz)
+    planz._execute("UPDATE planz_users SET last_name = 'Vo' WHERE id = 3")
+    llm.calls.clear()
+    out = bot.answer_with_details("c1", "", 7, 5, "", choice={"id": asked["options"]["id"], "key": "1"})
+    assert "ChatAction" in [k for k, _ in llm.calls]
+    assert "James Nguyen" in next(p for k, p in llm.calls if k == "ChatAction") and out["answer"]
+
+
+def test_a_name_nothing_has_offers_the_ones_spelled_close(planz):
+    qb, choices = import_graph_module("modules.services.graphs.event_database.query_builder"), _choices()
+    values = qb.project_values(planz, 7)
+    result = qb.run(_spec(subject="tasks", person="Jmaes"), planz, values, project_id=7, user_id=5, workspace_link="")
+    assert result["open"] == {"field": "person", "said": "Jmaes", "how": "near", "candidates": ["James Nguyen"]}
+    options = choices.for_open_name(_spec(subject="tasks", person="Jmaes"), result["open"], "Tasks of Jmaes", "en")
+    assert options["mode"] == "suggested" and [i["label"] for i in options["items"]] == ["James Nguyen"]
+    assert options["items"][0]["apply"]["spec"]["person"] == "James Nguyen"
+    spent = qb.run(_spec(subject="expenses", category="Venu | Catering"), planz, values, project_id=7, user_id=5,
+                   workspace_link="")
+    assert spent["open"]["candidates"] == ["Venue"]
+    pinned = choices.pinned(_spec(subject="expenses", category="Venu | Catering"), spent["open"], "Venue")
+    assert pinned.category == "Venue | Catering"                  # only the open half is replaced
+    # Nothing close: no option is better than a guess.
+    far = qb.run(_spec(subject="tasks", person="Zoltan"), planz, values, project_id=7, user_id=5, workspace_link="")
+    assert far["open"] is None and choices.for_open_name(_spec(subject="tasks"), far["open"], "q", "en") is None
+
+
+def test_lookup_offers_the_other_items_and_a_pick_reads_that_item(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="lookup", question="Who helps with the venue task?", find="venue task")],
+                   "LookupAnswer": [_read(used=[1], others=[2], answer="<p>Nobody helps with it.</p>"),
+                                    _read(used=[1], answer="<p>Khang helps.</p>")]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "who helps with the venue thing", 7, 5, "", draws_options=True)
+    other = out["trace"]["lookup"]["others"][0]
+    assert out["answer"] == "<p>Nobody helps with it.</p>"        # the sentence naming the other item is a button now
+    assert out["options"]["mode"] == "suggested" and [i["label"] for i in out["options"]["items"]] == [other]
+    assert out["options"]["items"][0]["type"] in _choices().TYPES
+    llm.calls.clear()
+    picked = bot.answer_with_details("c1", "", 7, 5, "", choice={"id": out["options"]["id"], "key": "1"})
+    assert [k for k, _ in llm.calls] == ["LookupAnswer"]          # no search, no decision: that one item is read
+    assert f"'title': '{other}'" in llm.calls[0][1] and "'n': 2" not in llm.calls[0][1]
+    assert picked["answer"] == "<p>Khang helps.</p>" and bot.memory.last_state("c1")["shown"] == [other]
+
+
+def test_a_question_back_from_the_model_gets_the_people_who_share_the_name(monkeypatch, tmp_path, planz):
+    planz._execute("UPDATE planz_users SET first_name = 'Minh' WHERE id = 3")   # Minh Tran and Minh Nguyen
+    llm = FakeLLM({"ChatAction": [_action(action="clarify", question="Minh", reply="Which Minh?"),
+                                  _action(action="query", question="Tasks of Minh Nguyen",
+                                          spec=_spec(subject="tasks", person="Minh Nguyen"))]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "viec cua Minh", 7, 5, "")
+    assert out["trace"]["final_action"] == "clarify" and "Which Minh?" in out["answer"]
+    assert out["options"]["mode"] == "suggested"
+    assert sorted(i["label"] for i in out["options"]["items"]) == ["Minh Nguyen", "Minh Tran"]
+    key = next(i["key"] for i in out["options"]["items"] if i["label"] == "Minh Nguyen")
+    llm.calls.clear()
+    bot.answer_with_details("c1", "", 7, 5, "", choice={"id": out["options"]["id"], "key": key})
+    # The pick is sent on as the full name: the one reply that cannot be read two ways.
+    assert "Minh Nguyen" in next(p for k, p in llm.calls if k == "ChatAction")
+    assert bot.memory.get_conversation_history("c1")[-1]["user_message"] == "Minh Nguyen"
+
+
+def test_a_question_back_that_names_people_in_full_offers_them(monkeypatch, tmp_path, planz):
+    """A name that opens the sentence is not read as a name by grounding, so the model asks on its own. The
+    people its question names in full are offered, and only those the event has."""
+    planz._execute("UPDATE planz_users SET first_name = 'Minh' WHERE id = 3")   # Minh Tran and Minh Nguyen
+    ask = _action(action="clarify", question="Minh", reply="Do you mean Minh Tran or Minh Nguyen?")
+    llm = FakeLLM({"ChatAction": [ask, _action(action="clarify", question="Minh",
+                                               reply="Do you mean Minh Tran or Minh Hoang?")]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "Minh co bao nhieu viec?", 7, 5, "")
+    assert out["trace"]["path"] == "clarify" and "Minh" not in out["trace"]["grounding"]
+    assert out["options"]["mode"] == "suggested"
+    assert [i["label"] for i in out["options"]["items"]] == ["Minh Tran", "Minh Nguyen"]   # in the order asked
+    # One real person and one the model made up: nothing to pick between, so no buttons.
+    assert bot.answer_with_details("c2", "Minh co bao nhieu viec?", 7, 5, "")["options"] is None
+
+
+def test_a_pick_keeps_the_language_of_the_question(monkeypatch, tmp_path, planz):
+    planz._execute("UPDATE planz_users SET first_name = 'Minh' WHERE id = 3")
+    planz._execute("UPDATE planz_users SET last_name = 'Nguy\u1ec5n' WHERE id = 3")
+    sql_agent = import_graph_module("modules.services.graphs.event_database.event_sql")
+    assert sql_agent.detect_language("Minh Nguy\u1ec5n") == "vi"   # the label alone reads as Vietnamese
+    llm = FakeLLM({"ChatAction": [_action(action="clarify", question="Minh", reply="Which Minh do you mean?"),
+                                  _action(action="query", question="Tasks of Minh Nguy\u1ec5n",
+                                          spec=_spec(subject="tasks", person="Minh Nguy\u1ec5n"))]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "How many tasks does Minh have?", 7, 5, "")
+    key = next(i["key"] for i in out["options"]["items"] if i["label"] == "Minh Nguy\u1ec5n")
+    bot.answer_with_details("c1", "", 7, 5, "", choice={"id": out["options"]["id"], "key": key})
+    assert bot.memory.last_state("c1")["lang"] == "en"
+
+
+def test_the_answer_to_a_pick_is_written_for_the_person_picked(monkeypatch, tmp_path, planz):
+    """The model reworded "Nguyen" as the other candidate's full name; the picked name replaces it."""
+    llm, bot, asked = _asked_which_nguyen(monkeypatch, tmp_path, planz)
+    llm.calls.clear()
+    bot.answer_with_details("c1", "", 7, 5, "", choice={"id": asked["options"]["id"], "key": "1"})
+    assert bot.memory.last_state("c1")["question"] == "Tasks of James Nguyen"
+    assert "Tasks of James Nguyen" in llm.calls[0][1] and "Tasks of Lan Anh Nguyen" not in llm.calls[0][1]
+
+
+def test_options_say_who_was_picked_and_what_tells_two_names_apart():
+    from types import SimpleNamespace as NS
+    c = _choices()
+    assert c.asked_about("How many tasks does minh have?", "Minh", "Minh Tran") == "How many tasks does Minh Tran have?"
+    assert c.asked_about("Tasks of the lead", "Minh", "Minh Tran") == "Tasks of the lead (Minh Tran)"
+    assert c.asked_about("Tasks of Minh Tran", "Minh", "Minh Tran") == "Tasks of Minh Tran"
+    assert c.asked_about("Minhs tasks", "Minh", "Minh Tran") == "Minhs tasks (Minh Tran)"     # whole words only
+    # The model's rewording named the other candidate in full: that name goes, not the one word inside it.
+    assert c.asked_about("Tasks of Lan Anh Nguyen", "Nguyen", "James Nguyen",
+                         ["James Nguyen", "Lan Anh Nguyen"]) == "Tasks of James Nguyen"
+    people = [NS(name="Minh Tr\u1ea7n", role="Content lead"), NS(name="Minh V\u00f5", role=""), NS(name="An", role="")]
+    found = c.for_named("B\u1ea1n h\u1ecfi Minh V\u00f5 hay minh tran? An c\u0169ng \u0111\u01b0\u1ee3c.", people, "vi")
+    assert [(i["label"], i["detail"]) for i in found["items"]] == [("Minh V\u00f5", ""), ("Minh Tr\u1ea7n", "Content lead")]
+    assert found["items"][0]["apply"] == {"kind": "say", "text": "Minh V\u00f5"}
+    assert c.for_named("Minh Tr\u1ea7n?", people, "vi") is None and c.for_named("", people, "vi") is None
+    assert c.for_named("Minh Tran or Minh Vo?", None, "en") is None
+    spec = import_graph_module("modules.services.graphs.event_database.query_builder").QuerySpec(
+        subject="tasks", person="Minh")
+    opened = {"field": "person", "said": "Minh", "how": "several", "candidates": ["Minh Tr\u1ea7n", "Minh V\u00f5"]}
+    made = c.for_open_name(spec, opened, "Tasks of Minh", "en", {"Minh Tr\u1ea7n": "Content lead"})
+    assert [i["detail"] for i in made["items"]] == ["Content lead", ""]
+    assert made["items"][0]["apply"]["question"] == "Tasks of Minh Tr\u1ea7n"
+    assert c.people_details(None) == {} and c.people_details(NS(index=NS(people=people))) == {"Minh Tr\u1ea7n": "Content lead"}
+
+
+def test_options_are_plain_data_built_by_rules():
+    c = _choices()
+    one = lambda label, detail="": c.item(label, {"kind": "say", "text": label}, detail, "person")  # noqa: E731
+    assert c.make("required", "q", [one("A")]) is None                       # one candidate is not a question
+    assert c.make("suggested", "q", [one("A")])["items"][0]["key"] == "1"
+    assert c.make("required", "q", [one(str(n)) for n in range(7)]) is None  # too many to scan: asked in words
+    assert len(c.make("suggested", "q", [one(str(n)) for n in range(9)])["items"]) == c.MAX_ITEMS
+    same = c.make("required", "q", [one("Venue deposit", "2026-10-01"), one("Venue deposit", "2026-10-01"),
+                                    one("Venue deposit", "2026-11-01")])
+    assert [i["detail"] for i in same["items"]] == ["2026-10-01", "2026-11-01"]   # told apart by the detail line
+    risky = c.make("required", "Which <b>one</b>?", [one("<img src=x onerror=alert(1)>"), one("B")])
+    assert "<img" not in c.as_html(risky, with_list=True) and "&lt;img" in c.as_html(risky, with_list=True)
+    assert "apply" not in str(c.public(risky)) and c.public(None) is None and c.public({"items": []}) is None
+    assert c.typed(same, "3") is None and c.typed(same, "") is None and c.typed(None, "1") is None
+    assert c.typed(same, "venue deposit") is None and c.typed(same, "2")["detail"] == "2026-11-01"  # a shared label names neither
+    assert c.item("x", {}, kind="nonsense")["type"] == "reading" and len(c.item("y" * 500, {})["label"]) == c.MAX_LABEL_CHARS
 
 
 def test_a_follow_up_that_names_nothing_is_answered_with_its_reading(monkeypatch, tmp_path, planz):

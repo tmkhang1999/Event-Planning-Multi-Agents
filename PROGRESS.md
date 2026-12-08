@@ -696,6 +696,66 @@ Everything outside the chat graph; no model was called to build or test it. Offl
 
 Not verified: the image was not built (no Docker daemon on the dev machine), and `enforce` has not met a real caller.
 
+### Options the user picks instead of a typed reply (2026-12-08, branch `chat-options`)
+
+**Why.** A question back in words needs a second typed message, and that one can be open again ("the other Mai") or name something the event does not have. Where the candidates are already known from the data, the chat now returns them as `options`: the page shows buttons, a click comes back as a key, and the server applies what that option meant when it was offered. The model reads nothing on a click except the rows it writes the answer from.
+
+**Where options come from** (`choices.py`; never from the model):
+
+- **A name several rows share** (person, category, milestone, role): the query builder's `Unresolved` now carries the candidates as data (`open_name()`), so the rule that asked "which one" becomes a question with one option per candidate and the number of rows behind each. Code writes the question; the answer-writing call is gone for this case. Mode `required`.
+- **A name nothing has, with a few spelled close to it** (`near_labels()`, ratio 0.75 on the whole label and on each word): the answer stands and the close ones are offered under it. Mode `suggested`.
+- **Other items a lookup's words fit**: the sentence "if you meant ..." becomes buttons that carry the item's id; a click reads that one item, with no search and no decision step.
+- **A question the model asked back** while the message holds a first name several people share: the people are offered beside it, and a click sends the full name on as the reply. When grounding did not read the name (it skips a common word that opens the sentence, as in "Minh sao roi?"), the people the question itself names in full are offered instead (`for_named()`); each is matched against the event's people, so a name the model made up is never a button.
+
+**Rules.** At most 6 items (more is a list, and the old question in words stands). Options are saved with the turn's state, so they are open for the next turn of that conversation only; any other message closes them and a late click gets 409. A typed number or the exact label counts as a click. A pick that cannot be applied any more (the row changed) is answered as its label typed, never as an error. `accept_options` in the request tells the server the client draws buttons; without it the same question arrives as a numbered list in `message`, so the current frontend is unaffected. `PLANZ_CHAT_OPTIONS=0` turns the whole thing off.
+
+**For the eval.** Two new values of the trace's `path`: `options` (counted with questions back, where the same case was `builder` before) and `choice`. So "wrong stated as fact" no longer counts a question back that the builder path produced; compare runs across this change with that in mind.
+
+**Test page.** `demo/chat/` (plain HTML, CSS, JavaScript; mock mode needs no server) and `tests/realistic/chat_server.py`, which runs the real `/chat` on a SQLite sample event with a spend cap.
+
+**Checked offline:** 1383 -> 1415 tests (32 new: the four sources, picks by key, by number and by label, closed and foreign ids, a pick that no longer applies, the endpoint's 409 and 422, and the four fixes below).
+
+**First try with a real model (2026-12-08).** `tests/realistic/chat_server.py` on the dev2 event with gpt-6-luna, 16 short conversations sent by a script: six questions with a first name two people share (click, typed number, typed label, a client without `accept_options`, another question in between, a vague message), a shared role, three misspelt names, two lookups and four controls. Run before the fixes, then again after them.
+
+| | Before | After |
+| --- | --- | --- |
+| Shared-name questions that came with options | 3 of 6 | 6 of 6 |
+| Picks answered with the right figure (checked against the database) | 3 of 3 | 5 of 5 |
+| Answer names the person picked | no ("Minh con 26 viec") | yes |
+| Reply language after an English question and a picked name | Vietnamese | English |
+| Options show what tells the names apart | 2 of 3 | 6 of 6 (the role) |
+| A late pick of closed options | not reached | 409 |
+| Controls with no option (full name, unique name, no name, greeting) | 4 of 4 | 4 of 4 |
+
+What the real model showed that the scripted one could not:
+
+- **Half of the questions back had no options.** Grounding skips a name that is also a common word when it opens the sentence, so the model asked on its own and `for_people()` had nothing to offer. Fix: the people named in full in the model's question are matched against the event (`for_named()`).
+- **The answer to a pick did not say who was picked.** The writer got the question as first asked. Fix: the open name in the question is replaced by the picked label (`asked_about()`), also when the model's rewording held another candidate's full name.
+- **A picked name switched the language.** A Vietnamese name alone reads as Vietnamese. Fix: a pick keeps the language of the turn that offered it.
+- **Options of the builder path had no second line.** Fix: the person's role is shown when no row count is known.
+
+Still open: the builder offers everyone whose name holds the word (four people for "Minh", two of them by a middle name) while a question back names the two whose first name it is. The wider list is kept, because first and last name are not entered the same way by every user. The "close spelling" and "other items" sources did not fire in this try: the model corrected the three misspelt names itself and the two lookups had one item each, so those two sources are covered by unit tests only.
+
+Cost: 44 requests, 0.044 USD for the two runs together (cap 0.10).
+
+**The unseen event on this branch (2026-12-08).** One run of the 360 messages on gpt-6-luna with this branch merged with `unseen-eval` in a local tree, graded like the baseline of `main` (rows on the query and SQL paths, two graders from the blind key for the rest, a third for the 9 they split on; counts only were read). The eval sends no `accept_options` and cannot click, so it sees an options turn as a question with a list.
+
+| | `main` | This branch |
+| --- | --- | --- |
+| Right | 288 (80%) | 297 (82%) |
+| Partial | 32 | 29 |
+| Wrong | 40 | 34 |
+| Wrong stated as fact | 31 (9%) | 25 (7%) |
+| Right, reweighted to the held-out mix | 83% | 85% |
+
+- Message by message: 20 became right and 11 became not right; sign test p = 0.15. Only 85 of the 360 answers are word for word the same in the two runs, so this is the size of two runs of one code, not a gain to claim. What it does show is that options cost nothing: no question type lost more than one message.
+- Options came with 13 answers (9 questions back, 4 lookups): all 8 shared-name messages, 2 with two meanings, 3 plain ones. 11 of the 13 are right, and the same 11 were right on `main`, so the right answers did not come from the options.
+- By question type, `main` -> branch: comparison 19 -> 22 of 24, lists 48 -> 50 of 60, overview 7 -> 9 of 24, yes or no 18 -> 19, a fact in notes 43 -> 42 of 48, the rest the same or one more. Vague and open-scope messages are unchanged (3 of 21).
+- No turn took the `options` path (a name the builder leaves open): on this event the model asked back itself each time, and the people were offered beside its question.
+- Cost 0.364 USD (cap 0.50), median 6.4 s, 90th percentile 17.7 s (main: 5.6 s and 10.8 s; one run each, four in parallel), no failed message. Result file `tests/realistic/results/unseen-options-gpt6luna.json` and the grades are kept on branch `unseen-eval`.
+
+**Not verified:** what a pick does to the next answer on an eval set (the eval cannot click; the 5 picks of the try above are the only ones run with a real model). A real page has not called the endpoint yet. The slower 90th percentile is one run and has not been looked into.
+
 ## Numbers for reports
 
 Everything measured since v1 in one place. The sections above say what each change was; `tests/realistic/run_table.py` prints the per-run table again from the files in `tests/realistic/results/`.

@@ -12,6 +12,7 @@ exact values; code then matches them again without accents and refuses values th
 A question the spec cannot express sets 'unsupported' and goes to text-to-SQL as before.
 """
 import datetime as dt
+import difflib
 import logging
 import re
 from typing import Literal
@@ -319,6 +320,47 @@ def _tokens(text: str) -> list:
     return re.findall(r"[a-z0-9]+", normalize_text(text))
 
 
+def _label_hits(want: str, labels) -> list:
+    """Labels that hold the words of want (already normalized) as whole words."""
+    hits = [label for label in labels if re.search(rf"\b{re.escape(want)}s?\b", " ".join(_tokens(label)))]
+    if not hits and want.endswith("s"):  # 'planners' for the role 'Planner'
+        hits = [label for label in labels if re.search(rf"\b{re.escape(want[:-1])}\b", " ".join(_tokens(label)))]
+    return hits
+
+
+NEAR_RATIO = 0.75   # 'Mia' for 'Mai', 'catring' for 'Catering'; lower starts to pair unrelated short names
+NEAR_MAX = 3
+
+
+def near_labels(text: str, labels) -> list:
+    """Labels spelled close to text, best first: a typo or a dropped accent mark in a name that matches
+    nothing. The whole label and each of its words are compared, so a first name finds a full name."""
+    want = " ".join(_tokens(text))
+    if len(want) < 3:
+        return []
+    scored = []
+    for label in dict.fromkeys(labels):
+        words = _tokens(label)
+        best = max([difflib.SequenceMatcher(None, want, " ".join(words)).ratio()]
+                   + [difflib.SequenceMatcher(None, want, w).ratio() for w in words if len(w) >= 3])
+        if best >= NEAR_RATIO:
+            scored.append((best, label))
+    return [label for _, label in sorted(scored, key=lambda x: (-x[0], x[1]))[:NEAR_MAX]]
+
+
+def open_name(kind: str, text: str, options: dict) -> dict | None:
+    """What a name that did not resolve could have meant, as data: the rows that share it ("several"), or
+    the few spelled close to it ("near"). The chat turns it into options the user picks from (choices.py);
+    None when there is nothing to offer. options is label -> id, or id -> full name for people."""
+    people = kind in ("person", "also_person")
+    labels = sorted(set(options.values())) if people else sorted(options)
+    several = people_named(text, options) if people else _label_hits(" ".join(_tokens(text)), labels)
+    if len(several) > 1:
+        return {"field": kind, "said": text, "how": "several", "candidates": sorted(several)}
+    near = [] if several else near_labels(text, labels)
+    return {"field": kind, "said": text, "how": "near", "candidates": near} if near else None
+
+
 def match_one(text: str, options: dict) -> tuple:
     """(id, label, note) for one label in options (label -> id); accents and case ignored."""
     want = " ".join(_tokens(text))
@@ -327,9 +369,7 @@ def match_one(text: str, options: dict) -> tuple:
     exact = [label for label in options if " ".join(_tokens(label)) == want]
     if exact:
         return options[exact[0]], exact[0], None
-    hits = [label for label in options if re.search(rf"\b{re.escape(want)}s?\b", " ".join(_tokens(label)))]
-    if not hits and want.endswith("s"):  # 'planners' for the role 'Planner'
-        hits = [label for label in options if re.search(rf"\b{re.escape(want[:-1])}\b", " ".join(_tokens(label)))]
+    hits = _label_hits(want, options)
     if len(hits) == 1:
         return options[hits[0]], hits[0], None
     if len(hits) > 1:
@@ -430,7 +470,12 @@ def _left_out(text: str, options: dict, column: str, prefix: str, p: dict, match
 
 
 class Unresolved(ValueError):
-    """A name or title the project does not have, or one that matches several; the message says which."""
+    """A name or title the project does not have, or one that matches several; the message says which.
+    open_name carries the candidates as data (see open_name()), when there are any."""
+
+    def __init__(self, message: str, open_name: dict | None = None):
+        super().__init__(message)
+        self.open_name = open_name
 
 
 def build(spec: QuerySpec, values: dict, *, project_id: int, user_id, workspace_link: str) -> dict:
@@ -441,7 +486,7 @@ def build(spec: QuerySpec, values: dict, *, project_id: int, user_id, workspace_
     def resolve(kind, text, options, fn=match_one):
         found_id, label, note = fn(text, options)
         if found_id is None:
-            raise Unresolved(note or f"No {kind} '{text}' in this event.")
+            raise Unresolved(note or f"No {kind} '{text}' in this event.", open_name(kind, text, options))
         matched[kind] = label
         return found_id
 
@@ -739,12 +784,15 @@ def _add_related_expenses(rows: list, db, values: dict, project_id: int) -> None
             r["related_expenses"] = "; ".join(f"{x['title']}: {x['amount']}" for x in items)
 
 
-def item_details(db, items: list, values: dict, *, project_id: int, workspace_link: str) -> list:
+def item_details(db, items: list, values: dict, *, project_id: int, workspace_link: str,
+                 refs: list | None = None) -> list:
     """Full rows for a few items found by search (grounding.search_items), in the order given.
 
     items: objects with kind (task, deleted_task, expense, milestone, category) and id. Each row gets a
 "kind"; tasks come with their description, link and related expenses, because the fact asked about one
-    task is usually written there. A kind whose query fails is left out and logged; the others still answer."""
+    task is usually written there. A kind whose query fails is left out and logged; the others still answer.
+    refs, if given, receives {kind, id} for each returned row, in the same order: the rows themselves carry
+    no id (the model reads them), and an option the user picks must name its row exactly."""
     ids = {}
     for it in items:
         ids.setdefault("task" if it.kind == "deleted_task" else it.kind, []).append(int(it.id))
@@ -789,6 +837,8 @@ def item_details(db, items: list, values: dict, *, project_id: int, workspace_li
         r = got.get((kind, int(it.id)))
         if r is None:
             continue
+        if refs is not None:
+            refs.append({"kind": it.kind, "id": int(it.id)})
         r.pop("id", None)
         if kind == "task":
             who = [int(x) for x in str(r.get("collaborators") or "").split(",") if x.strip().isdigit()]
@@ -806,7 +856,7 @@ def run(spec: QuerySpec, db, values: dict, *, project_id: int, user_id, workspac
     try:
         built = build(spec, values, project_id=project_id, user_id=user_id, workspace_link=workspace_link)
     except Unresolved as e:
-        return {"sql": None, "params": {}, "rows": [], "matched": {}, "note": str(e)}
+        return {"sql": None, "params": {}, "rows": [], "matched": {}, "note": str(e), "open": e.open_name}
     rows = [dict(r) for r in db._execute(built["sql"], parameters=built["params"])]
     counted = _small_count(spec, rows)
     if counted:
