@@ -320,3 +320,38 @@ def test_a_role_held_in_another_project_does_not_show_in_this_one(tmp_path):
     assert len(people) == len(run(db, found, subject="people")["rows"])        # one row a person, no second role
     # Minh is a Planner in the other project only, so his tasks are not "the planners' tasks" here
     assert titles(run(db, found, subject="tasks", role="planners")) == ["Hire photographer", "Order flowers"]
+
+
+def test_the_other_scope_of_a_follow_up_that_names_no_part():
+    before = {"subject": "tasks", "category": "Venue", "status": "open"}
+    kept = qb.QuerySpec(subject="tasks", category="Venue", measure="count")
+    other, which = ca.other_scope(kept, before)
+    assert which == "whole" and other.category == "" and other.measure == "count"
+    dropped = qb.QuerySpec(subject="budgets", measure="total")
+    other, which = ca.other_scope(dropped, before)
+    assert which == "part" and other.category == "Venue" and other.subject == "budgets"
+    # A list follow-up is open too ("tuan sau co gi den han" after a turn about Venue).
+    other, which = ca.other_scope(qb.QuerySpec(subject="tasks", category="Venue", date_from="2026-12-07"), before)
+    assert which == "whole" and other.category == "" and other.date_from == "2026-12-07"
+    # No other reading: a part of its own, no part before, or a part the subject cannot take.
+    assert ca.other_scope(qb.QuerySpec(subject="tasks", category="Catering", measure="count"), before) is None
+    assert ca.other_scope(kept, {"subject": "tasks", "status": "open"}) is None
+    assert ca.other_scope(qb.QuerySpec(subject="budgets", measure="total"), {"subject": "tasks", "person": "Lan"}) is None
+
+
+def test_an_overview_of_a_period_from_now_keeps_the_overdue_work():
+    week = qb.QuerySpec(subject="tasks", date_from="2026-12-03", date_to="2026-12-06")
+    assert ca.overview_scope(week, "2026-12-03").date_from == ""          # due by Sunday, overdue included
+    assert ca.overview_scope(week, "2026-12-01").date_from == "2026-12-03"  # a period still to come stays whole
+    assert ca.overview_scope(week).date_from == "2026-12-03"                # no clock: as written
+    late = qb.QuerySpec(subject="tasks", date_from="2026-11-30", date_to="2026-12-06", status="overdue")
+    assert ca.overview_scope(late, "2026-12-03").date_from == "2026-11-30"  # only open tasks are widened
+
+
+def test_a_dropped_period_is_not_put_back():
+    week = {"subject": "tasks", "person": "me", "date_from": "2026-12-07", "date_to": "2026-12-13"}
+    overdue = qb.QuerySpec(subject="tasks", person="me", status="overdue")
+    other, which = ca.other_scope(overdue, week)          # the person was kept: the other reading is everyone
+    assert which == "whole" and other.person == "" and other.date_from == ""
+    assert ca.other_scope(qb.QuerySpec(subject="tasks", status="overdue"), {"subject": "tasks",
+                          "date_from": "2026-12-07", "date_to": "2026-12-13"}) is None

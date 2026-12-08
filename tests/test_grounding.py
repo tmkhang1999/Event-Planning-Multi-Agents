@@ -319,3 +319,13 @@ def test_roles_of_another_project_are_not_put_on_people(tmp_path):
     con.close()
     roles = {p.name: p.role for p in gr.build_index(db, PROJECT).people}
     assert roles["Lan Anh Nguyen"] == "Bride" and not roles["Minh Tran"]
+
+
+def test_a_message_that_names_no_topic_is_vague():
+    for text in ["sao r a", "c\u00f3 g\u00ec m\u1edbi ko", "any news?", "check gi\u00fap em v\u1edbi", "hi, any updates?",
+                 "c\u00f2n g\u00ec ko \u1ea1", "what's new"]:
+        assert gr.vague(text), text
+    # Small talk, or one word about the event, and it is not vague.
+    for text in ["hi", "ok thanks", "", "t\u00ecnh h\u00ecnh chung sao r", "task sao r", "ng\u00e2n s\u00e1ch sao r",
+                 "em c\u1ea7n l\u00e0m g\u00ec", "how is the event going", "deadline?"]:
+        assert not gr.vague(text), text

@@ -971,10 +971,85 @@ def test_a_follow_up_that_names_nothing_is_answered_with_its_reading(monkeypatch
 
 
 def test_a_first_message_that_names_nothing_is_still_asked_back(monkeypatch, tmp_path, planz):
+    # Code asks which part of the event, with what the data shows for each part, and no model call.
     llm = FakeLLM({"ChatAction": [_action(action="clarify", question="con gi nua khong", reply="Which one?")]})
-    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "con gi nua khong", 7, 5, "")
-    assert out["trace"]["final_action"] == "clarify" and "Which one?" in out["answer"]
-    assert [k for k, _ in llm.calls] == ["ChatAction"]  # no second decision: nothing to continue
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "con gi nua khong", 7, 5, "")
+    assert out["trace"]["final_action"] == "clarify" and out["trace"]["path"] == "vague" and llm.calls == []
+    items = [(it["label"], it["detail"]) for it in out["options"]["items"]]
+    # The asker (Khang Pham) has one open task, overdue; 57m of 200m is spent; nothing is due in 7 days.
+    assert items == [("T\u00ecnh h\u00ecnh chung c\u1ee7a s\u1ef1 ki\u1ec7n", "2/6 vi\u1ec7c \u0111\u00e3 xong, 2 vi\u1ec7c tr\u1ec5 h\u1ea1n"),
+                     ("Vi\u1ec7c c\u1ee7a t\u00f4i", "1 vi\u1ec7c ch\u01b0a xong, 1 vi\u1ec7c tr\u1ec5 h\u1ea1n"),
+                     ("Ng\u00e2n s\u00e1ch v\u00e0 chi ph\u00ed", "\u0111\u00e3 chi 28.5% ng\u00e2n s\u00e1ch")]
+    assert out["options"]["mode"] == "required" and "<ol>" in out["answer"]   # no buttons: the list is in the text
+    assert bot.memory.last_state("c1")["action"] == "clarify"
+    # Typing "2" picks "my tasks": that question goes through the chat as if typed.
+    llm.structured["ChatAction"] = [_action(action="query", question="My open tasks",
+                                            spec=_spec(subject="tasks", person="me", status="open"))]
+    llm.structured["WhoseRows"] = [_whose("own")]
+    picked = bot.answer_with_details("c1", "2", 7, 5, "")
+    assert picked["picked"]["key"] == "2" and picked["trace"]["path"] == "builder"
+    asked = next(p for k, p in llm.calls if k == "ChatAction")
+    assert "Vi\u1ec7c c\u1ee7a t\u00f4i c\u00f2n nh\u1eefng g\u00ec?" in asked
+
+
+def test_vague_words_after_a_data_turn_or_a_greeting_are_not_asked_back_by_code(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="reply", question="hi", reply="Hello!")]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    assert bot.answer_with_details("c1", "hi", 7, 5, "")["trace"]["path"] == "reply"   # small talk stays small talk
+    # After a turn about data, "con gi nua khong" continues it: the model decides, as before.
+    llm.structured["ChatAction"] = [_action(action="query", question="Show the tasks of Lan",
+                                            spec=_spec(subject="tasks", person="Lan"))]
+    bot.answer_with_details("c2", "Show the tasks of Lan", 7, 5, "")
+    out = bot.answer_with_details("c2", "con gi nua khong", 7, 5, "")
+    assert out["trace"]["path"] != "vague" and out["trace"]["action"] == "query"
+
+
+def test_a_follow_up_that_drops_the_part_is_kept_on_it_unless_it_says_whole(monkeypatch, tmp_path, planz):
+    venue = _spec(subject="tasks", category="Venue", measure="count")
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="How many tasks does Venue have?", spec=venue)]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    bot.answer_with_details("c1", "how many tasks does venue have", 7, 5, "")
+    # The model dropped Venue: code keeps the part the conversation is on and offers the whole event.
+    llm.structured["ChatAction"] = [_action(action="query", question="How many tasks are open?",
+                                            spec=_spec(subject="tasks", measure="count", status="open"))]
+    out = bot.answer_with_details("c1", "and how many are still open?", 7, 5, "")
+    assert out["trace"]["scope_kept"] is True and out["trace"]["other_scope"] == "whole"
+    assert out["trace"]["spec"]["category"] == "Venue"
+    assert out["answer"].startswith("<p><em>I read this as: and how many are still open (only category Venue).</em></p>")
+    assert out["options"]["items"][0]["label"] == "The whole event"
+    # Said in words: the whole event stands.
+    llm.structured["ChatAction"] = [_action(action="query", question="How many tasks does Venue have?", spec=venue)]
+    bot.answer_with_details("c2", "how many tasks does venue have", 7, 5, "")
+    llm.structured["ChatAction"] = [_action(action="query", question="How many tasks are open?",
+                                            spec=_spec(subject="tasks", measure="count", status="open"))]
+    out = bot.answer_with_details("c2", "and overall, how many are still open?", 7, 5, "")
+    assert "scope_kept" not in out["trace"] and "category" not in out["trace"]["spec"]
+
+
+def test_an_open_scope_follow_up_says_its_reading_and_offers_the_other(monkeypatch, tmp_path, planz):
+    venue = _spec(subject="tasks", category="Venue", measure="count")
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="How many tasks does Venue have?", spec=venue)]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    bot.answer_with_details("c1", "how many tasks does venue have", 7, 5, "")
+    # The follow-up names nothing: the model kept Venue, so the other reading is the whole event.
+    open_venue = _spec(subject="tasks", category="Venue", measure="count", status="open")
+    llm.structured["ChatAction"] = [_action(action="query", question="How many Venue tasks are still open?",
+                                            spec=open_venue)]
+    out = bot.answer_with_details("c1", "how many are still open?", 7, 5, "")
+    assert out["trace"]["other_scope"] == "whole"
+    assert out["answer"].startswith("<p><em>I read this as: How many Venue tasks are still open.</em></p>")
+    assert out["answer"].endswith("<p>If you meant the whole event, tell me and I will check that instead.</p>")
+    item = out["options"]["items"][0]
+    assert out["options"]["mode"] == "suggested" and item["label"] == "The whole event" and item["detail"] == "4 tasks"
+    # Picking it runs the same count without the category: 4 open tasks in the whole event.
+    picked = bot.answer_with_details("c1", "", 7, 5, "", choice={"id": out["options"]["id"], "key": "1"})
+    assert picked["trace"]["spec"] == {"subject": "tasks", "measure": "count", "status": "open"}
+    # A follow-up that names its own part is not open: no reading line, no option.
+    llm.structured["ChatAction"] = [_action(action="query", question="Open Catering tasks?",
+                                            spec=_spec(subject="tasks", category="Catering", measure="count"))]
+    out = bot.answer_with_details("c1", "and catering?", 7, 5, "")
+    assert "other_scope" not in out["trace"] and not out.get("options")
 
 
 def test_sql_that_keeps_only_the_asker_is_asked_again(monkeypatch, tmp_path, planz):
@@ -1273,9 +1348,14 @@ def test_overview_is_computed_by_code_and_written_from_its_points(monkeypatch, t
     bot = _act_bot(monkeypatch, tmp_path, planz, llm)
     out = bot.answer_with_details("c1", "how is the event going overall?", 7, 5, "")
     assert out["trace"]["path"] == "overview" and out["tool"] == "overview"
-    assert out["answer"] == "<p>written from the figures</p>"
+    # Code writes the base figures as the first line; the model's text follows and is told not to repeat them.
+    first, rest = out["answer"].split("\n", 1)
+    assert "136 days to its deadline (18/04/2027)" in first and "2 of 6 tasks done (33.3%), 4 open, 2 overdue" in first
+    assert rest == "<p>written from the figures</p>"
     written = [p for k, p in llm.calls if k == "text"]
     assert len(written) == 1 and "Figures:" in written[0] and '"tasks"' in written[0]   # the numbers came from code
+    assert '"shown_above"' in written[0]
+    assert "verdict" not in out["trace"]["overview"]
     assert bot.memory.last_state("c1")["action"] == "overview"
 
 
@@ -1285,12 +1365,57 @@ def test_overview_sends_the_points_as_a_list_when_the_writing_call_fails(monkeyp
     llm = FakeLLM({"ChatAction": [_action(action="overview", question="What needs attention?")]}, text=broken)
     bot = _act_bot(monkeypatch, tmp_path, planz, llm)
     monkeypatch.setattr(bot_overview(), "attention_points",
-                        lambda figures: [{"kind": "overdue_tasks", "fact": "2 open tasks are past the deadline.",
-                                          "numbers": {"overdue": 2}, "rows": [{"title": "Book venue"}]}])
+                        lambda figures, focus=None: [{"kind": "overdue_tasks", "fact": "2 open tasks are past the deadline.",
+                                                      "numbers": {"overdue": 2}, "rows": [{"title": "Book venue"}]}])
     out = bot.answer_with_details("c1", "what needs attention?", 7, 5, "")
     assert out["trace"]["path"] == "overview" and out["trace"]["overview"]["problem"].startswith("answer:")
-    assert out["answer"] == "<ul><li>2 open tasks are past the deadline.</li></ul>"
+    assert out["answer"].endswith("\n<ul><li>2 open tasks are past the deadline.</li></ul>")
+    # The reading taken comes first ("what needs attention" does not say the whole event), then the status line.
+    assert out["answer"].startswith("<p><em>I read this as: how the whole event is going.</em></p>\n<p>Dam cuoi")
     assert bot.memory.last_state("c1")["shown"] == ["Book venue"]
+
+
+def test_overview_of_a_category_opens_with_its_progress_and_budget(monkeypatch, tmp_path, planz):
+    # Venue has two tasks (Book venue open and overdue, Pay venue deposit done) and 30m spent of 100m.
+    part = _spec(subject="tasks", category="Venue")
+    llm = FakeLLM({"ChatAction": [_action(action="overview", question="How is the venue part going?", spec=part)]},
+                  text=lambda prompt: "<p>Book the venue first.</p>")
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "how is the venue part going", 7, 5, "")
+    first = out["answer"].split("\n")[0]
+    assert "Category Venue: 1 of 2 tasks done (50%), 1 open, 1 overdue." in first
+    assert "Budget of Venue: 30,000,000 VND spent of 100,000,000 VND (30%), 70,000,000 VND left." in first
+    assert out["answer"].endswith("<p>Book the venue first.</p>")
+    asked = llm.calls[-1][1]
+    assert '"progress"' in asked and '"part_budget"' in asked and '"shown_above"' in asked
+
+
+def test_overview_of_a_milestone_gives_its_date_and_days_left(monkeypatch, tmp_path, planz):
+    part = _spec(subject="tasks", milestone="Engagement")
+    llm = FakeLLM({"ChatAction": [_action(action="overview", question="Engagement on track?", spec=part)]},
+                  text=lambda prompt: "<p>Two tasks left.</p>")
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "is the engagement milestone on track?", 7, 5, "")
+    assert "Milestone Engagement: due 10/01/2027, in 38 days." in out["answer"].split("\n")[0]
+    # "On track" asks for a forecast the data does not hold: code says so once, at the end.
+    assert out["answer"].endswith("<p><em>These figures show where things stand today; they cannot say whether"
+                                  " the event will be ready in time.</em></p>")
+    assert out["trace"]["overview"]["verdict"] is True
+
+
+def test_who_to_chase_is_ranked_by_code_and_put_first(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="overview", question="Who should I chase first?")]},
+                  text=lambda prompt: "<p>Chase Khang first.</p>")
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "who should I chase first?", 7, 5, "")
+    assert out["trace"]["overview"]["points"][0] == "chase"
+    # Code writes the ranking under the status line, in its order, so the answer cannot reorder it.
+    assert ("To chase first (open tasks overdue or due in the next 7 days): Khang Pham 1 (1 overdue, 0 due soon);"
+            " Lan Anh Nguyen 1 (1 overdue, 0 due soon).") in out["answer"].split("\n")[1]
+    points = llm.calls[-1][1].split("most urgent first; none listed means the data shows none):\n")[1]
+    # One overdue task each: the tie is kept and ordered by name.
+    assert points.startswith("- People with the most open tasks overdue or due in the next 7 days: Khang Pham 1"
+                             " (1 overdue, 0 due soon, 1 open in all); Lan Anh Nguyen 1 (1 overdue")
 
 
 def test_overview_of_a_part_of_the_event_is_computed_from_that_part(monkeypatch, tmp_path, planz):

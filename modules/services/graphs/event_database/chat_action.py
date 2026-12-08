@@ -92,8 +92,8 @@ For each message choose one action:
   expenses titled as extras; "money left" for a part of the event that has no budget of its own). Do not
   clarify what one reading of the data answers plainly.
 - overview: the message asks how the event as a whole is going, for a summary or a status report, what
-  needs attention, what is at risk, or what to do next ("tinh hinh chung sao roi", "co gi can lo khong",
-  "nen uu tien gi truoc", "give me a status update"). Code computes the event's figures and the points that
+  needs attention, what is at risk, whether it is on track, or what to do next ("tinh hinh chung sao roi",
+  "co gi can lo khong", "co kip khong", "nen uu tien gi truoc", "give me a status update"). Code computes the event's figures and the points that
   need attention, and the answer or advice is written from them: you need no spec. A question about one
   number ("how many tasks are overdue", "% done") is query, not overview. The same question about a PART of
   the event ("what should I do first this week", "anything at risk before the rehearsal", "who should I
@@ -274,16 +274,69 @@ def sql_context(message: str, last: dict, spec: QuerySpec | None, people: dict, 
     return "\n".join(lines)
 
 
-def overview_scope(spec: QuerySpec | None) -> QuerySpec | None:
+def overview_scope(spec: QuerySpec | None, today: str = "") -> QuerySpec | None:
     """The spec of an overview about a part of the event, as a list of that part's open tasks; None when the
-    spec names no part (the whole event's overview answers)."""
+    spec names no part (the whole event's overview answers). A period that starts today or earlier ("from
+    now to the weekend", "this week") keeps only its end: an open task due before it is overdue and still to
+    do, and leaving it out dropped the work most in need of a push."""
     if spec is None or spec.subject != "tasks":
         return None
     if not any(str(getattr(spec, f) or "").strip() for f in ("person", "role", "milestone", "category", "text",
                                                                "date_from", "date_to")):
         return None
-    return spec.model_copy(update={"measure": "list", "group_by": "", "limit": 0, "order": "",
-                                   "status": "open" if spec.status in ("any", "done", "deleted") else spec.status})
+    status = "open" if spec.status in ("any", "done", "deleted") else spec.status
+    update = {"measure": "list", "group_by": "", "limit": 0, "order": "", "status": status}
+    start = str(spec.date_from or "").strip()
+    if (status == "open" and today and start and start[:10] <= today and str(spec.date_to or "").strip()
+            and (spec.date_field or "deadline") == "deadline"):
+        update["date_from"] = ""
+    return spec.model_copy(update=update)
+
+
+# Filters that put a spec on a PART of the event, per subject that takes them. A follow-up that names none of
+# them ("con bn tien", "con may viec chua xong", "tuan sau co gi den han") may mean that part again or the
+# whole event.
+PART_FIELDS = ("person", "role", "milestone", "category", "date_from", "date_to")
+PART_FIELDS_OF = {"tasks": PART_FIELDS, "expenses": ("category", "date_from", "date_to"), "budgets": ("category",)}
+
+
+# Words that say a question is about the whole event, not the part the conversation was on.
+_WHOLE = re.compile(r"\b(?:chung|tong the|toan bo|tat ca|ca (?:su kien|hoi nghi|chuong trinh|du an|event|show|tiec)"
+                    r"|whole|overall|entire|big picture|all in all|in total)\b")
+
+
+def asks_whole(message: str) -> bool:
+    return bool(_WHOLE.search(normalize_text(message or "")))
+
+
+def part_of(spec: dict | None) -> dict:
+    """The part filters a saved spec (a dict) holds, empty when it is about the whole event."""
+    return {k: v for k, v in (spec or {}).items() if k in PART_FIELDS and str(v or "").strip()}
+
+
+def other_scope(spec: QuerySpec | None, previous: dict | None) -> tuple | None:
+    """The other reading of a follow-up that names no part, as (spec, "whole" | "part"): the spec kept the
+    previous turn's part, so the other reading is the whole event; or it dropped it, so the other reading is
+    that part again. None when there is no other reading: the previous turn had no part, the spec has a part
+    of its own, or its subject cannot take the part's filters."""
+    if spec is None or spec.subject not in PART_FIELDS_OF:
+        return None
+    before = part_of(previous)
+    if not before:
+        return None
+    fields = PART_FIELDS_OF[spec.subject]
+    now = part_of(spec.model_dump(exclude_defaults=True))
+    kept = {k: v for k, v in now.items() if before.get(k) == v}
+    added = {k: v for k, v in now.items() if k not in kept}
+    if any(k not in ("date_from", "date_to") for k in added):
+        return None   # a part the previous turn did not have: the message is not open between the two
+    # A date the message adds narrows the time and stays in both readings.
+    if kept:
+        return spec.model_copy(update={k: "" for k in kept}), "whole"
+    # Only who and what are put back: a period the spec dropped was often dropped on purpose ("next week",
+    # then "what of mine is overdue" cannot be next week).
+    add = {k: v for k, v in before.items() if k in fields and k not in added and k not in ("date_from", "date_to")}
+    return (spec.model_copy(update=add), "part") if add else None
 
 
 def says_self(message: str) -> bool:
