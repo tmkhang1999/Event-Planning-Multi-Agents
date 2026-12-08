@@ -156,7 +156,7 @@ def test_chat_is_limited_per_user_in_the_body(api, monkeypatch):
 
 
 def test_with_a_token_the_tokens_user_is_counted(api, monkeypatch):
-    secret = "test-secret-0123456789abcdef"
+    secret = "test-secret-0123456789abcdef-0123456789"
     monkeypatch.setenv("PLANZ_AUTH_MODE", "enforce")
     monkeypatch.setenv("PLANZ_AUTH_SECRET", secret)
     monkeypatch.setenv("PLANZ_RATE_LIMIT_PER_MIN", "1")

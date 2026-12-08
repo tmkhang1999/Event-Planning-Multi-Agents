@@ -325,7 +325,7 @@ def test_feedback_that_cannot_be_used_is_refused_with_the_reason(feedback_api, b
 
 
 def test_feedback_follows_the_auth_mode_and_the_rate_limit(feedback_api, monkeypatch):
-    secret = "test-secret-0123456789abcdef"
+    secret = "test-secret-0123456789abcdef-0123456789"
     monkeypatch.setenv("PLANZ_AUTH_MODE", "enforce")
     monkeypatch.setenv("PLANZ_AUTH_SECRET", secret)
     body = {"conversation_id": "c1", "rating": "up", "project_id": "7", "user_id": 3}

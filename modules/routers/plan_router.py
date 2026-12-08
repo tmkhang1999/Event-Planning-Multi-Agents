@@ -10,7 +10,7 @@ import os
 from datetime import date
 from typing import Any, Dict, List, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field, ValidationError
 
 from modules.services import auth, limits
@@ -208,12 +208,19 @@ def event_digest(event_id: str, today: date | None = None, owner: str | None = N
     return {"data": digest(_load_or_404(event_id, claims), today or date.today(), owner)}
 
 
-@plan_router.post("/reminders/run")
-def run_reminder_job(today: date | None = None):
-    """For a scheduler (cron) to call once or more a day; sends each reminder once. Off unless
-    PLANZ_JOBS_API=1. The only channel today is the log."""
+async def _jobs_operator(request: Request):
+    """The switch first, so a server that has it off answers 404; then the admin token: the job reads the
+    events of every workspace, so a user's token for one workspace must not start it."""
     if os.getenv("PLANZ_JOBS_API") != "1":
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    return await auth.admin_claims(request)
+
+
+@plan_router.post("/reminders/run", dependencies=[Depends(_jobs_operator)])
+def run_reminder_job(today: date | None = None):
+    """For a scheduler (cron) to call once or more a day; sends each reminder once. Off unless
+    PLANZ_JOBS_API=1; with auth on the scheduler sends a token with scope "admin" (a fresh one per run:
+    python -m modules.services.auth --scope admin --ttl 300). The only channel today is the log."""
     events = event_store.list_all()
     return {"data": run_reminders(events, today or date.today(), ReminderOutbox(), LogSender())}
 

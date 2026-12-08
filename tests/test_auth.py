@@ -10,12 +10,36 @@ import api_fakes
 from conftest import import_skipping_init
 from modules.services import auth
 
-SECRET = "test-secret-0123456789abcdef"
+SECRET = "test-secret-0123456789abcdef-0123456789"
+OLD_SECRET = "old-secret-0123456789abcdef-0123456789"
 EVENT = {"template_id": "wedding_north", "date": "2027-04-18", "guests": 250, "budget": "300tr"}
 
 
 def _bearer(**claims):
     return {"Authorization": "Bearer " + auth.mint_token(secret=SECRET, **claims)}
+
+
+def _signed(payload: dict, secret: str = SECRET) -> str:
+    """A token with exactly this payload, for the claims mint_token always fills in."""
+    import json
+    head = auth._b64(b'{"alg":"HS256","typ":"JWT"}')
+    body = auth._b64(json.dumps(payload).encode())
+    return f"{head}.{body}.{auth._sign(f'{head}.{body}', secret.encode())}"
+
+
+def _payload(**changes) -> dict:
+    base = {"aud": "planz-ai", "iat": 1000, "exp": 1600, "project_id": 7, "user_id": 3}
+    base.update(changes)
+    return {k: v for k, v in base.items() if v is not None}
+
+
+@pytest.fixture(autouse=True)
+def clean_auth_settings(monkeypatch):
+    """A developer's own environment must not decide these tests, and counts start at zero."""
+    for name in ("PLANZ_AUTH_SECRET_PREVIOUS", "PLANZ_AUTH_AUDIENCE", "PLANZ_AUTH_ISSUER", "PLANZ_AUTH_MAX_TTL_S",
+                 "PLANZ_TRACE_ADMIN", "PLANZ_JOBS_API"):
+        monkeypatch.delenv(name, raising=False)
+    auth.reset_stats()
 
 
 @pytest.fixture
@@ -36,7 +60,8 @@ def test_any_jwt_library_can_sign_it():
     import base64, hashlib, hmac, json, time
     b64 = lambda raw: base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
     head = b64(json.dumps({"typ": "JWT", "alg": "HS256"}).encode())
-    body = b64(json.dumps({"project_id": 7, "user_id": 3, "exp": int(time.time()) + 60}).encode())
+    now = int(time.time())
+    body = b64(json.dumps({"aud": "planz-ai", "iat": now, "exp": now + 60, "project_id": 7, "user_id": 3}).encode())
     sig = b64(hmac.new(SECRET.encode(), f"{head}.{body}".encode(), hashlib.sha256).digest())
     assert auth.verify_token(f"{head}.{body}.{sig}", SECRET).project_id == "7"
 
@@ -87,6 +112,102 @@ def test_clock_leeway_is_small(monkeypatch):
         auth.verify_token(token, SECRET, now=1011 + auth.LEEWAY_S)
 
 
+# ---------- who the token is for, and how long it lives ----------
+
+def test_a_token_made_for_another_service_is_refused(monkeypatch):
+    """The same secret may sign tokens for other services of the backend; those must not open this one."""
+    assert auth.verify_token(_signed(_payload()), SECRET, now=1000).project_id == "7"
+    assert auth.verify_token(_signed(_payload(aud=["billing", "planz-ai"])), SECRET, now=1000).project_id == "7"
+    for aud in (None, "billing", ["billing"], 7, {"planz-ai": True}):
+        with pytest.raises(auth.TokenError, match="not made for this service"):
+            auth.verify_token(_signed(_payload(aud=aud)), SECRET, now=1000)
+    monkeypatch.setenv("PLANZ_AUTH_AUDIENCE", "planz-ai-staging")
+    with pytest.raises(auth.TokenError, match="planz-ai-staging"):
+        auth.verify_token(_signed(_payload()), SECRET, now=1000)
+    assert auth.verify_token(auth.mint_token(7, secret=SECRET), SECRET).project_id == "7"  # mint follows the setting
+
+
+def test_issuer_is_checked_only_when_one_is_configured(monkeypatch):
+    assert auth.verify_token(_signed(_payload(iss="anyone")), SECRET, now=1000).project_id == "7"
+    monkeypatch.setenv("PLANZ_AUTH_ISSUER", "planz-backend")
+    assert auth.verify_token(_signed(_payload(iss="planz-backend")), SECRET, now=1000).project_id == "7"
+    for iss in (None, "someone-else"):
+        with pytest.raises(auth.TokenError, match="issuer"):
+            auth.verify_token(_signed(_payload(iss=iss)), SECRET, now=1000)
+    assert auth.verify_token(auth.mint_token(7, secret=SECRET), SECRET).project_id == "7"
+
+
+def test_issue_time_is_required_and_cannot_be_in_the_future():
+    with pytest.raises(auth.TokenError, match="iat"):
+        auth.verify_token(_signed(_payload(iat=None)), SECRET, now=1000)
+    with pytest.raises(auth.TokenError, match="iat"):
+        auth.verify_token(_signed(_payload(iat="1000")), SECRET, now=1000)  # text is not a time
+    with pytest.raises(auth.TokenError, match="future"):
+        auth.verify_token(_signed(_payload(iat=1000 + auth.LEEWAY_S + 1)), SECRET, now=1000)
+    assert auth.verify_token(_signed(_payload(iat=1000 + auth.LEEWAY_S)), SECRET, now=1000).project_id == "7"
+
+
+def test_times_that_are_not_real_numbers_count_as_missing():
+    """json.loads reads NaN and Infinity, and NaN compares False with everything: it must not pass a time check."""
+    nan, inf = float("nan"), float("inf")
+    for changes, why in (({"iat": nan}, "iat"), ({"exp": nan}, "expiry"), ({"exp": inf}, "expiry"),
+                         ({"iat": True}, "iat"), ({"exp": "1600"}, "expiry")):
+        with pytest.raises(auth.TokenError, match=why):
+            auth.verify_token(_signed(_payload(**changes)), SECRET, now=1000)
+    # a time that is not a number is ignored for nbf, which is optional
+    assert auth.verify_token(_signed(_payload(nbf=nan)), SECRET, now=1000).project_id == "7"
+
+
+def test_not_before_is_honoured():
+    token = _signed(_payload(nbf=1200))
+    with pytest.raises(auth.TokenError, match="not valid yet"):
+        auth.verify_token(token, SECRET, now=1100)
+    assert auth.verify_token(token, SECRET, now=1200).project_id == "7"
+
+
+def test_a_token_that_lives_too_long_is_refused(monkeypatch, caplog):
+    """A token valid for a year is a password: the backend must sign short ones and refresh them."""
+    assert auth.verify_token(_signed(_payload(exp=1000 + 3600)), SECRET, now=1000).project_id == "7"
+    with pytest.raises(auth.TokenError, match="longer than 3600 seconds"):
+        auth.verify_token(_signed(_payload(exp=1000 + 3601)), SECRET, now=1000)
+    with pytest.raises(auth.TokenError, match="longer"):
+        auth.verify_token(auth.mint_token(7, secret=SECRET, ttl_s=86400), SECRET)
+    monkeypatch.setenv("PLANZ_AUTH_MAX_TTL_S", "600")
+    with pytest.raises(auth.TokenError, match="longer than 600 seconds"):
+        auth.verify_token(_signed(_payload(exp=1000 + 601)), SECRET, now=1000)
+    monkeypatch.setenv("PLANZ_AUTH_MAX_TTL_S", "a day")  # a typo falls back to the default and says so
+    with caplog.at_level(logging.ERROR):
+        assert auth.max_ttl_s() == auth.DEFAULT_MAX_TTL_S
+    assert "a day" in caplog.text
+
+
+def test_scope_is_read_as_words_and_the_token_id_is_kept():
+    assert auth.verify_token(_signed(_payload(scope="admin reports", jti="t-1")), SECRET, now=1000).scopes \
+        == ("admin", "reports")
+    assert auth.verify_token(_signed(_payload(scope=["admin", 7])), SECRET, now=1000).scopes == ("admin",)
+    plain = auth.verify_token(_signed(_payload(scope={"admin": True})), SECRET, now=1000)
+    assert plain.scopes == () and plain.jti is None
+    minted = auth.verify_token(auth.mint_token(7, secret=SECRET, scope="admin"), SECRET)
+    assert minted.scopes == ("admin",) and len(minted.jti) == 32
+
+
+# ---------- changing the secret without downtime ----------
+
+def test_the_previous_secret_is_accepted_while_it_is_configured(monkeypatch):
+    monkeypatch.setenv("PLANZ_AUTH_SECRET", SECRET)
+    old = auth.mint_token(7, 3, secret=OLD_SECRET)
+    with pytest.raises(auth.TokenError, match="signature"):
+        auth.verify_token(old)
+    monkeypatch.setenv("PLANZ_AUTH_SECRET_PREVIOUS", OLD_SECRET)
+    assert auth.verify_token(old).project_id == "7"
+    assert auth.verify_token(auth.mint_token(7, 3)).project_id == "7"
+    # new tokens are signed with the current secret only
+    assert auth.verify_token(auth.mint_token(7, 3), SECRET).project_id == "7"
+    with pytest.raises(auth.TokenError, match="signature"):
+        auth.verify_token(auth.mint_token(7, 3), OLD_SECRET)
+    assert auth.describe()["previous_secret_set"] is True and OLD_SECRET not in str(auth.describe())
+
+
 # ---------- modes ----------
 
 def test_mode_defaults_to_off_and_a_typo_closes_the_api(monkeypatch, caplog):
@@ -107,6 +228,18 @@ def test_describe_never_shows_the_secret(monkeypatch):
     assert out["mode"] == "enforce" and out["secret_set"] is True and "shorter" in out["warning"]
     assert "short" not in {k: v for k, v in out.items() if k != "warning"}.values()
     assert "'short'" not in str(out)
+
+
+def test_describe_warns_when_operator_routes_are_on_and_auth_is_off(monkeypatch):
+    monkeypatch.delenv("PLANZ_AUTH_MODE", raising=False)
+    assert "warning" not in auth.describe()
+    monkeypatch.setenv("PLANZ_TRACE_ADMIN", "1")
+    monkeypatch.setenv("PLANZ_JOBS_API", "1")
+    warning = auth.describe()["warning"]
+    assert "/traces" in warning and "/reminders/run" in warning and "open to anyone" in warning
+    monkeypatch.setenv("PLANZ_AUTH_MODE", "enforce")
+    monkeypatch.setenv("PLANZ_AUTH_SECRET", SECRET)
+    assert "warning" not in auth.describe()
 
 
 def test_check_scope_rejects_an_unknown_scope_name():
@@ -225,11 +358,94 @@ def test_enforce_without_a_secret_stays_closed(client, monkeypatch):
     assert answer.status_code == 503 and "not configured" in answer.json()["detail"]
 
 
+def test_a_short_secret_closes_enforce_and_is_only_reported_in_warn(client, monkeypatch, caplog):
+    short = "only-20-characters!!"
+    monkeypatch.setenv("PLANZ_AUTH_MODE", "enforce")
+    monkeypatch.setenv("PLANZ_AUTH_SECRET", short)
+    token = {"Authorization": "Bearer " + auth.mint_token(workspace_id="ws-a", secret=short)}
+    assert client.get("/templates", headers=token).status_code == 503
+    assert auth.describe()["since_start"]["refused"] == {"no_secret": 1}
+    monkeypatch.setenv("PLANZ_AUTH_MODE", "warn")
+    with caplog.at_level(logging.WARNING, logger="modules.services.auth"):
+        assert client.get("/templates", headers=token).status_code == 200
+    assert "shorter than 32" in caplog.text and short not in caplog.text
+
+
 def test_log_lines_never_hold_the_token(client, enforce, caplog):
     bad = auth.mint_token(workspace_id="ws-a", secret="another-secret-0123456789")
+    good = auth.mint_token(workspace_id="ws-a", user_id=3, secret=SECRET)
     with caplog.at_level(logging.DEBUG):
         assert client.get("/templates", headers={"Authorization": f"Bearer {bad}"}).status_code == 401
-    assert bad not in caplog.text and SECRET not in caplog.text
+        assert client.get("/templates", headers={"Authorization": f"Bearer {good}"}).status_code == 200
+    assert bad not in caplog.text and good not in caplog.text and SECRET not in caplog.text
+    # the line an operator reads after an incident: who was let in, to what, with which token id
+    jti = auth.verify_token(good, SECRET).jti
+    assert f"auth ok: GET /templates user=3 project=None workspace=ws-a scope=- jti={jti}" in caplog.text
+
+
+def test_healthcheck_counts_show_what_enforce_would_refuse(client, monkeypatch):
+    """The rollout: run warn, read the counts, switch to enforce when 'refused' stays empty."""
+    monkeypatch.setenv("PLANZ_AUTH_MODE", "warn")
+    monkeypatch.setenv("PLANZ_AUTH_SECRET", SECRET)
+    assert client.get("/templates").status_code == 200
+    assert client.get("/templates", headers={"Authorization": "Bearer junk"}).status_code == 200
+    assert client.get("/workspaces/ws-a/events", headers=_bearer(workspace_id="ws-b")).status_code == 200
+    # one request is counted once, though the router and the handler both ask for the token
+    assert client.get("/workspaces/ws-a/events", headers=_bearer(workspace_id="ws-a")).status_code == 200
+    assert auth.describe()["since_start"] == {
+        "accepted": 2, "refused": {"missing_token": 1, "invalid_token": 1, "wrong_scope": 1}}
+
+
+# ---------- operator routes: every project's data, so a user's token is not enough ----------
+
+@pytest.fixture
+def operator(tmp_path, monkeypatch):
+    monkeypatch.setenv("PLANZ_STATE_DB", str(tmp_path / "state.sqlite"))
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    names = ("modules.routers.plan_router", "modules.routers.trace_router")
+    for name in names:
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    app = FastAPI()
+    app.include_router(import_skipping_init("modules.routers.plan_router", "modules.routers").plan_router)
+    app.include_router(import_skipping_init("modules.routers.trace_router", "modules.routers").trace_router)
+    yield TestClient(app)
+    for name in names:
+        sys.modules.pop(name, None)
+
+
+TRACE_ROUTES = (("get", "/traces"), ("get", "/traces/sample"), ("get", "/traces/failure-types"),
+                ("get", "/traces/usage"), ("get", "/traces/feedback"), ("get", "/traces/1"))
+
+
+def test_operator_routes_need_the_admin_scope(operator, enforce, monkeypatch):
+    monkeypatch.setenv("PLANZ_TRACE_ADMIN", "1")
+    monkeypatch.setenv("PLANZ_JOBS_API", "1")
+    user = _bearer(project_id=7, user_id=3, workspace_id="default")
+    admin = _bearer(scope="admin")
+    for method, path in TRACE_ROUTES + (("post", "/reminders/run"),):
+        assert getattr(operator, method)(path).status_code == 401, path
+        refused = getattr(operator, method)(path, headers=user)
+        assert refused.status_code == 403 and "admin" in refused.json()["detail"], path
+        assert getattr(operator, method)(path, headers=admin).status_code in (200, 404), path  # 404: no trace 1
+    assert operator.post("/traces/1/review", json={"failure_type": "ok"}, headers=user).status_code == 403
+    assert operator.get("/traces", headers=admin).json() == {"data": []}
+    assert operator.post("/reminders/run", headers=admin).json()["data"]["channel"] == "log"
+    # an admin token is not a user: it names no workspace, so it reads no one's events
+    assert operator.get("/workspaces/default/events", headers=admin).status_code == 403
+
+
+def test_operator_routes_stay_hidden_when_their_switch_is_off(operator, enforce):
+    admin = _bearer(scope="admin")
+    for method, path in TRACE_ROUTES + (("post", "/reminders/run"),):
+        assert getattr(operator, method)(path, headers=admin).status_code == 404, path
+    assert operator.get("/traces").status_code == 404  # no hint that the route exists
+
+
+def test_operator_routes_follow_only_their_switch_when_auth_is_off(operator, monkeypatch):
+    monkeypatch.delenv("PLANZ_AUTH_MODE", raising=False)
+    monkeypatch.setenv("PLANZ_TRACE_ADMIN", "1")
+    assert operator.get("/traces").status_code == 200
+    assert operator.post("/reminders/run").status_code == 404
 
 
 # ---------- /chat, /report and the planner endpoints (chains replaced: no MySQL, no model) ----------
@@ -274,6 +490,56 @@ def test_planner_endpoints_need_any_valid_token(api, enforce):
     assert api.post("/try", json=body, headers=_bearer(user_id=3)).status_code == 200
 
 
+def test_owner_key_files_planner_state_under_the_tokens_user():
+    def claims(**ids):
+        return auth.verify_token(auth.mint_token(secret=SECRET, **ids), SECRET)
+    assert auth.owner_key(None, "abc") == "abc"  # auth off: as before
+    assert auth.owner_key(claims(user_id=3, workspace_id="ws"), "abc") == "u3:abc"
+    assert auth.owner_key(claims(workspace_id="ws a"), "abc") == "wws%20a:abc"
+    assert auth.owner_key(claims(scope="admin"), "abc") == "abc"
+    # no user id can be written to look like another user's key, and no conversation id can leave its owner
+    assert auth.owner_key(claims(user_id="3:x"), "abc") != auth.owner_key(claims(user_id=3), "x:abc")
+    assert auth.owner_key(claims(user_id=3), "u4:abc").startswith("u3:")
+
+
+def test_planner_state_is_kept_per_token_user(api, enforce, monkeypatch):
+    """Before: anyone holding a conversation id could read and edit that plan."""
+    seen = []
+    monkeypatch.setattr(api_fakes.FakeChain, "suggest_event_with_intake",
+                        lambda self, message, conversation_id: seen.append(("try", conversation_id))
+                        or {"response": "hello", "intake": None})
+    monkeypatch.setattr(api_fakes.FakeChain, "generate_schedule",
+                        lambda self, conversation_id, event: seen.append(("schedule", conversation_id)) or {"ok": 1},
+                        raising=False)
+    body = {"conversation_id": "shared-id", "message": "{}"}
+    for path in ("/try", "/schedule"):
+        for user in (3, 4):
+            answer = api.post(path, json=body, headers=_bearer(user_id=user))
+            assert answer.status_code == 200 and answer.json()["conversation_id"] == "shared-id"  # the id it sent
+    assert seen == [("try", "u3:shared-id"), ("try", "u4:shared-id"),
+                    ("schedule", "u3:shared-id"), ("schedule", "u4:shared-id")]
+
+
+def test_planner_state_keeps_the_plain_id_when_auth_is_off(api, monkeypatch):
+    monkeypatch.delenv("PLANZ_AUTH_MODE", raising=False)
+    seen = []
+    monkeypatch.setattr(api_fakes.FakeChain, "suggest_event_with_intake",
+                        lambda self, message, conversation_id: seen.append(conversation_id)
+                        or {"response": "hello", "intake": None})
+    assert api.post("/try", json={"conversation_id": "c9", "message": "x"}).status_code == 200
+    assert seen == ["c9"]
+
+
+def test_a_missing_plan_is_reported_with_the_clients_own_id(api, enforce, monkeypatch):
+    planner = sys.modules["modules.services.graphs.event_schedule.event_planner"]
+
+    def no_plan(self, conversation_id, event):
+        raise planner.PlanNotFoundError(f"No saved plan for conversation '{conversation_id}'.")
+    monkeypatch.setattr(api_fakes.FakeChain, "generate_schedule", no_plan, raising=False)
+    answer = api.post("/schedule", json={"conversation_id": "c1", "message": "{}"}, headers=_bearer(user_id=3))
+    assert answer.status_code == 409 and "'c1'" in answer.json()["detail"] and "u3" not in answer.json()["detail"]
+
+
 # ---------- CORS and the helper ----------
 
 def test_cors_default_is_any_origin_and_a_list_narrows_it(monkeypatch):
@@ -304,6 +570,15 @@ def test_command_line_helper_prints_a_token_that_verifies(monkeypatch, capsys):
     assert auth._main(["--project-id", "7", "--user-id", "3", "--ttl", "60"]) == 0
     token = capsys.readouterr().out.strip()
     assert auth.verify_token(token).user_id == "3"
+    assert auth._main(["--scope", "admin", "--ttl", "60"]) == 0
+    admin = capsys.readouterr().out.strip()
+    assert auth.verify_token(admin).scopes == ("admin",)
+    # --verify: the check a backend developer runs on the first token their code signs
+    assert auth._main(["--verify", token]) == 0
+    said = capsys.readouterr().out
+    assert "valid: project_id=7 user_id=3" in said and token not in said
+    assert auth._main(["--verify", auth.mint_token(7, secret=OLD_SECRET)]) == 1
+    assert "signature" in capsys.readouterr().out
     monkeypatch.delenv("PLANZ_AUTH_SECRET")
     monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: False)  # a developer's .env must not leak in
     assert auth._main(["--project-id", "7"]) == 1
