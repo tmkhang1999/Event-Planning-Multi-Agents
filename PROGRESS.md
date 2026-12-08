@@ -44,7 +44,7 @@ The first backend PlanZ ran in production, built with LangChain/LangGraph and Fa
   - a SQL gold set was added.
 - **Traces:** every model step is recorded with its checks and the user's outcome.
 
-### Chat action flow on gpt-6-luna (branch `decision-router`, PR #3, open)
+### Chat action flow on gpt-6-luna (branch `decision-router`, PR #3, merged 2026-12-05)
 
 - **Action flow:** `/chat` runs one ChatAction step per turn over structured state. It tries the query builder first, then falls back to text-to-SQL. The SQL prompt now carries the DB calendar and rules for budgets and expenses. Code takes the SQL out of prose or code fences, and retries a named task by its title alone.
 - **Realistic eval** in `tests/realistic/`: 250 messages over 5 chats with references, graded by row matching plus hand grading.
@@ -494,6 +494,64 @@ Results, two runs each, two graders per answer and a third on a tie (grade store
 - Only unit-tested, not measured end to end: the fallback note when the count behind the SQL limit fails; `percent_spent` beyond the one held-out comparison; the title-text observation on events other than the three sets.
 - Cost: 0.88 USD (action stage on three sets 0.34, of it 0.05 because the dev run hit its 0.12 cap and was finished from the cache; four end-to-end runs 0.52; reruns of three sessions 0.02). Tests: 1238 passed, 89 skipped.
 
+### Security of the chat and dependency upgrade (2026-12-08)
+
+No behaviour of the chat was meant to change; the work closes ways to read another project, to change data, or to learn about the server, and clears the 110 dependency alerts GitHub listed.
+
+**Threat model.** The model writes the SQL. A user (a message that says "ignore the project filter") or stored data (a task description) can steer it, so the checks must hold against a hostile query, not only a careless one. `/chat` takes `project_id` and `user_id` from the request body: only the signed token proves who is asking.
+
+**Audit of the guard before the change** (hostile queries run on the fake database; project 8 is the other tenant):
+
+| Attempt | Before | Now |
+|---|---|---|
+| DELETE, UPDATE, DROP, two statements, INTO OUTFILE, DELETE inside a CTE, FOR UPDATE | refused | refused |
+| executable comment `/*! OR 1 = 1 */` | ran, read project 8 | comment is not in the text that runs |
+| `NOT project_id = 7`, `(project_id = 7) = 0`, XOR, CASE, the filter only in the select list | ran, read project 8 | runs, returns project 7 rows only |
+| UNION whose second branch has no filter, self-join, EXISTS on the projects table | ran, read project 8 | runs, project 7 rows only |
+| every user (`planz_users`), every setting (`planz_settings`) | ran, whole table | the 4 people on project 7 tasks; display settings only |
+| `VERSION()`, `USER()`, `DATABASE()`, `@@version` | ran | refused |
+| 4-way cross join, `LIMIT 100000000` | ran | limit cut to 200; time limit on the connection |
+
+**What was built, by layer.**
+
+- **Database account and session** (`utils/db_engine.py`): every connection is opened with `SET SESSION TRANSACTION READ ONLY` and a 15 s limit per SELECT (`MAX_EXECUTION_TIME`, `max_statement_time` on MariaDB); settings `PLANZ_DB_READ_ONLY`, `PLANZ_SQL_TIMEOUT_S`. A setting the server refuses is logged as an error and shown under `db_session` in `/healthcheck`; the connection is still used. The account itself should hold SELECT only (set by the database owner, not by this code).
+- **SQL guard, refuse then rewrite** (`sql_guard.py`): after the checks, every table the query reads is replaced by a view of that table limited to the project (`SCOPE`). The query's own WHERE can no longer widen what it sees. A table with no rule and no `project_id` column is closed (`planz_clients`, `planz_project_status` with the default config; no saved query used them). Functions the parser does not know must be on an allowlist; server variables are refused; the text that runs is generated from the parsed query without comments.
+- **Queries written by code**: role lookups in the query builder, the fixed queries and grounding read only this project's people, and only this project's assignments when `planz_roles_in_project` has a `project_id` column.
+- **Feedback** (`feedback_router.py`): a rating that names a trace of another project or user is saved without that trace (404 when nothing else identifies the answer), since trace ids count up and can be guessed.
+- **Chat history** (`auth.conversation_key`, `chat_router.py`): turns and traces are keyed by project, user and conversation id. Sending someone else's `conversation_id` gives an empty history. The request line in the log no longer contains the message text. Conversations stored before the change start over once.
+
+**Independent review of the rewrite.** A separate agent was asked to break the new guard and did, on the first pass. All of the following were accepted by the rewrite as first written and are refused now, each with a test (`tests/test_sql_agent.py`, "found by an independent review"):
+
+| Found | What it gave | Fix |
+|---|---|---|
+| a WITH name equal to a table name, defined inside a subquery (`... WHERE EXISTS (WITH planz_tasks AS (...) ...)`) | the outer `planz_tasks` was taken for the CTE and read whole: project 8 rows, any table of the schema | WITH only at the start of the query; a WITH name may not be a table name, start with `planz_` or `scope_`, repeat, or be read before it is defined; no RECURSIVE |
+| a WITH named `planz_tasks` at the top | the view of people read the model's own "tasks", so every user was a member | same rule |
+| `FETCH FIRST 100000000 ROWS ONLY` | row cap not applied (343 rows against 200) | FETCH refused; the limit is checked again on the text that runs |
+| `SELECT u.password ...` | views were `SELECT *`: password hashes of the project's members | the view of people shows a short column list (`SAFE_USER_COLUMNS`); other tables hide columns named like a secret |
+| `REPEAT('a', 60000000)`, `SPACE`, `LPAD`, `RPAD`, `UUID()`, `mysql.concat()` | one value of 64 MB inside the row limit; functions the parser has a type for skipped the allowlist | functions with a parser type are allowed by list too (`_FUNCTION_SAMPLES`, 87 types) |
+| recursive number generator crossed five times | minutes of work | RECURSIVE refused, at most 12 tables per query, and the 15 s limit of the connection |
+
+A second pass by the same agent on the fixed code found the seven closed and two smaller points, both fixed with tests: a `LIMIT 100000000` inside the query (a UNION branch, a derived table) was not capped, and `DEFAULT(column)` was written back as text MySQL cannot run. It found no way to another project's rows, to a hidden column or to server details. This is a review by a model on SQLite, not a penetration test on MySQL.
+
+The review also led to one finding that predates this work: when a query failed, the schema text sent to the model for the retry held the first three rows of each table (`SQLDatabase.get_table_info`), whoever they belonged to, with every column of `planz_users`. The chat now builds that text itself (`_tables_info`): visible columns only, sample rows of this project only, and the production handle is opened with `sample_rows_in_table_info=0`.
+
+**Evidence.**
+
+- Replay of every distinct model-written query saved in the result files, old path against new: dev 188 queries (184 same rows, 2 fail on both paths, 2 now refused: one had no project filter, one calls SQLite's `STRFTIME`), dev2 87 of 87 same rows, held-out 74 of 74 same rows.
+- `tests/test_sql_agent.py` keeps the hostile queries as parametrized tests (no way of writing the query returns a project 8 row). Offline suite: 1238 -> 1305 passed, 89 skipped. The replay numbers above are the same before and after the fixes of the review.
+
+**Dependencies.** GitHub listed 110 alerts (4 critical, 40 high, 47 medium, 19 low) on 23 packages of `requirements-lock.txt`; aiohttp alone had 51. The new lock clears all of them: 105 by a newer version, 5 because the package is no longer installed (`marshmallow`, `msgpack`, the unused `langchain` meta package). Main moves: langchain-core 0.3.0 -> 1.9.2, langchain-community 0.0.38 -> 0.4.2, langchain-openai 0.2.0 -> 1.8.8, langgraph 0.2.22 -> 1.2.25, langgraph-checkpoint-sqlite 1.0.4 -> 3.1.3, openai 1.47.0 -> 3.66.0, fastapi 0.104.1 -> 0.165.2, starlette 0.27.0 -> 1.10.0, aiohttp 3.10.5 -> 3.14.5, urllib3 2.2.2 -> 2.8.0. `langchainhub`, `langchain_experimental`, `aioschedule` and `mysqlclient` were listed but imported nowhere and are gone; 18 packages fewer are installed, 20 new ones come with the new releases.
+
+- Code changes it needed: `langchain.prompts` -> `langchain_core.prompts`; `LLMChain` replaced by `prompt | model | StrOutputParser()` in the planner and the suggester; `reasoning_effort` is passed as the model's own field when the installed langchain-openai has one (1.x drops the temperature of a gpt-5 model otherwise); one test no longer fixes how many embedding requests a batch takes.
+- Checked: the suite passes on the old and on the new versions (1305 each); `pip check` is clean, so the version pair pip refused before is gone; the request sent to the model for a structured call and a plain call on gpt-6-luna and gpt-5.4-mini is the same on both sets of versions except `n: 1` (no longer sent) and `stream: false` (now sent), both defaults; a planner checkpoint written with the old versions is read and continued by the new ones (plain dict and list state); 10 dev2 messages run for real on the new versions: no error, rows equal to a saved run for 9, the tenth is an ambiguous message whose two saved runs already differ. Cost 0.010 USD.
+
+**Only unit-tested or not done.**
+
+- The read-only session and the time limit were never run on a MySQL server (a stand-in connection in the tests; SQLite refuses both statements, which covers the fallback).
+- The new lock was installed on macOS only; CI installs it on Linux on the next push. The Docker image is still not built.
+- No full end-to-end gate was run on the new versions (10 messages only).
+- Not fixed, found on the way: chat answers are HTML and a task title is not escaped before it is shown (stored HTML in a title would reach the browser); planner state (`/try`, `/schedule`) is keyed by `conversation_id` alone; a caller's `user_id` cannot be checked against the project's members (owners may hold no task), so only the token decides.
+
 ### Backend hardening (branch `claude/backend-hardening-fbf9e0`)
 
 Everything outside the chat graph; no model was called to build or test it. Offline suite: 958 -> 1061 passed.
@@ -593,6 +651,7 @@ By path (dev2, steps 1 to 3): reply 2.6 s, question back 2.9 s, lookup 5.3 s, ov
 | B (action stage, two runs) | 0.34 |
 | Held-out with A2 + B (two runs) | 0.27 |
 | Held-out failures read and fixed (action stage on three sets, four runs, three sessions rerun) | 0.88 |
+| Dependency upgrade: 10 dev2 messages on the new library versions | 0.01 |
 
 Typical run costs on gpt-6-luna: 250 dev messages 0.18; 120 held-out 0.11 to 0.125; 119 dev2 0.12 to 0.126; action step alone on dev2 0.03 (reasoning off) to 0.077 (reasoning low).
 
@@ -676,8 +735,9 @@ Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
      - **E. Later:** unclear messages on the query path (dev2 5 of 12): run the earlier scope and the whole event and answer both when they differ. "Not stored" against a question back for money coming in.
    - **Known costs:** median reply 5.3 to 5.6 s (builder path 8 to 9 s, lookup 5.4 s, reply 2.6 s).
 2. **Backend, in parallel with the chat work** (no API cost):
-   - roles are read from every project (`query_builder.project_values`, `grounding.build_index`): filter by project;
-   - chat history is keyed by `conversation_id` alone: store and filter by project and user;
+   - done 2026-12-08 (see "Security of the chat and dependency upgrade"): roles by project, chat history by project and user, SQL limited to the project by rewriting, read-only session;
+   - run the app once against a MySQL server and read `db_session` in `/healthcheck` (the read-only session and the time limit are unit-tested only);
+   - escape task titles and other stored text in the HTML answers; key planner state by the token's user;
    - about 15 database round trips per chat message with no cache;
    - auth is built but off: decide which system calls the API and signs the tokens, run `PLANZ_AUTH_MODE=warn` against it, then `enforce`; conversations (`/try`, `/schedule`, chat history) are not yet tied to the token's user;
    - build the image once from the lock file and set real prices in `PLANZ_LLM_PRICES`;
@@ -689,6 +749,6 @@ Ordered by urgency. gpt-4o-mini shuts down on 2027-01-14.
    - measure Luna prompt caching;
    - extend the chat database cases.
 6. **Housekeeping:**
-   - fix the venv mismatch (langchain-community 0.0.38 with langchain-core 0.3.0; CI works around it with `--no-deps`);
-   - replace the deprecated `LLMChain` / `Chain.run` in `event_planner.py`;
+   - done 2026-12-08: the version mismatch and `LLMChain` are gone with the dependency upgrade, and the local dev venv holds exactly the new lock;
+   - `langchain-community` is no longer maintained upstream (it warns on import): move `SQLDatabase` and `FAISS` off it;
    - possibly add GitLab CI.
