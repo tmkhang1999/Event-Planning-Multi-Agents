@@ -662,7 +662,25 @@ What the real model showed that the scripted one could not:
 
 Still open: the builder offers everyone whose name holds the word (four people for "Minh", two of them by a middle name) while a question back names the two whose first name it is. The wider list is kept, because first and last name are not entered the same way by every user. The "close spelling" and "other items" sources did not fire in this try: the model corrected the three misspelt names itself and the two lookups had one item each, so those two sources are covered by unit tests only.
 
-Cost: 44 requests, 0.044 USD for the two runs together (cap 0.10). **Not verified:** the effect on the share of right answers (no run of an eval set on this branch); the eval cannot click, so it only sees the new question text. A real page has not called it yet.
+Cost: 44 requests, 0.044 USD for the two runs together (cap 0.10).
+
+**The unseen event on this branch (2026-12-08).** One run of the 360 messages on gpt-6-luna with this branch merged with `unseen-eval` in a local tree, graded like the baseline of `main` (rows on the query and SQL paths, two graders from the blind key for the rest, a third for the 9 they split on; counts only were read). The eval sends no `accept_options` and cannot click, so it sees an options turn as a question with a list.
+
+| | `main` | This branch |
+| --- | --- | --- |
+| Right | 288 (80%) | 297 (82%) |
+| Partial | 32 | 29 |
+| Wrong | 40 | 34 |
+| Wrong stated as fact | 31 (9%) | 25 (7%) |
+| Right, reweighted to the held-out mix | 83% | 85% |
+
+- Message by message: 20 became right and 11 became not right; sign test p = 0.15. Only 85 of the 360 answers are word for word the same in the two runs, so this is the size of two runs of one code, not a gain to claim. What it does show is that options cost nothing: no question type lost more than one message.
+- Options came with 13 answers (9 questions back, 4 lookups): all 8 shared-name messages, 2 with two meanings, 3 plain ones. 11 of the 13 are right, and the same 11 were right on `main`, so the right answers did not come from the options.
+- By question type, `main` -> branch: comparison 19 -> 22 of 24, lists 48 -> 50 of 60, overview 7 -> 9 of 24, yes or no 18 -> 19, a fact in notes 43 -> 42 of 48, the rest the same or one more. Vague and open-scope messages are unchanged (3 of 21).
+- No turn took the `options` path (a name the builder leaves open): on this event the model asked back itself each time, and the people were offered beside its question.
+- Cost 0.364 USD (cap 0.50), median 6.4 s, 90th percentile 17.7 s (main: 5.6 s and 10.8 s; one run each, four in parallel), no failed message. Result file `tests/realistic/results/unseen-options-gpt6luna.json` and the grades are kept on branch `unseen-eval`.
+
+**Not verified:** what a pick does to the next answer on an eval set (the eval cannot click; the 5 picks of the try above are the only ones run with a real model). A real page has not called the endpoint yet. The slower 90th percentile is one run and has not been looked into.
 
 ## Numbers for reports
 
