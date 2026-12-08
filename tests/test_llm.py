@@ -348,3 +348,19 @@ def test_openai_calls_have_a_timeout_too(monkeypatch):
     """The OpenAI client waits 600 s by default and retries twice; on a flaky network a request hung 45 minutes."""
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-not-used")
     assert llm.chat_model("gpt-4o-mini").request_timeout == llm.DEFAULT_TIMEOUT
+
+
+
+def test_reasoning_with_a_json_schema_is_offered_for_gpt_6_on_openai_only(monkeypatch):
+    monkeypatch.delenv("PLANZ_LLM_BASE_URL", raising=False)
+    monkeypatch.delenv("PLANZ_LLM_MODEL", raising=False)
+    monkeypatch.delenv("PLANZ_LLM_MODEL_FAST", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-not-used")
+    model = llm.schema_reasoning_model("gpt-6-luna", "low")
+    assert model.extra_body == {"reasoning_effort": "low"} and model.temperature == 1
+    assert model.structured_method is None          # the caller asks for json_schema
+    assert model.max_retries == 0 and model.request_timeout == 30.0   # slow: ask without reasoning instead
+    assert llm.schema_reasoning_model("gpt-6-luna", "none") is None
+    assert llm.schema_reasoning_model("gpt-4o-mini", "low") is None
+    monkeypatch.setenv("PLANZ_LLM_BASE_URL", "http://localhost:11434/v1")
+    assert llm.schema_reasoning_model("gpt-6-luna", "low") is None

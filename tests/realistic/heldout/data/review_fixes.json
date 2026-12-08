@@ -1,0 +1,515 @@
+[
+ {
+  "where": "Test phần mềm lucky draw",
+  "problem": "The description tells the assistant to report completion even though testing is still in progress. Keep the overdue deadline and record what remains to be tested.",
+  "replacement": {
+   "title": "Test phần mềm lucky draw",
+   "description": "Đang test với 50 mã giả. Còn ca trùng mã, người đã trúng, lưu log và mở lại sau khi mất mạng. Khi có file check-in mẫu, chạy thử import và đối chiếu số mã hợp lệ.",
+   "deadline": "2026-12-02",
+   "status": "in_progress",
+   "status_changed_at": "2026-11-30",
+   "assignee": "Tuấn Lê Anh",
+   "collaborators": [
+    "Linh Phạm Ngọc",
+    "Nhi Vũ Yến"
+   ],
+   "milestone": "Chốt kịch bản và phương án sản xuất",
+   "category": null,
+   "priority": "high",
+   "created_date": "2026-11-27",
+   "deleted": false
+  }
+ },
+ {
+  "where": "Tổng hợp các khoản phát sinh",
+  "problem": "Recorded gift and prize expenses are already VND 16.9 million over plan. Design and communications are VND 6.7 million over. The task needs a decision owner and a spending hold for pending purchases.",
+  "replacement": {
+   "title": "Tổng hợp các khoản phát sinh",
+   "description": "Tính tới 03/12, nhóm quà và giải đã ghi 171,9 triệu trên dự toán 155 triệu, nhóm thiết kế và truyền thông 61,7 triệu trên 55 triệu. Thảo tách tiền đã chi, số còn phải trả và các khoản chờ duyệt. Khánh trình chị Hương phương án bù ngân sách hoặc cắt hạng mục. Voucher và đơn mới ngoài dự toán chờ HR xác nhận bằng văn bản.",
+   "deadline": "2026-12-07",
+   "status": "in_progress",
+   "status_changed_at": "2026-12-01",
+   "assignee": "Khánh Nguyễn Quốc",
+   "collaborators": [
+    "Thảo Lê Phương",
+    "Linh Phạm Ngọc",
+    "Tuấn Lê Anh",
+    "Hương Nguyễn Thu"
+   ],
+   "milestone": "Chốt kịch bản và phương án sản xuất",
+   "category": null,
+   "priority": "high",
+   "created_date": "2026-11-28",
+   "deleted": false
+  }
+ },
+ {
+  "where": "Duyệt phụ lục chi phí kỹ thuật",
+  "problem": "The VND 265 million stage contract leaves VND 15 million against the category budget before separate costs. The task should reconcile scope and obtain HR approval before extra equipment is booked.",
+  "replacement": {
+   "title": "Duyệt phụ lục chi phí kỹ thuật",
+   "description": "Đối chiếu hợp đồng gốc 265 triệu với phí khảo sát, bản vẽ và các khoản thử thiết bị đã chi. Đánh dấu khoản nào được cấn vào hợp đồng. Tách báo giá đèn bổ sung và backline theo rider, ghi rõ VAT. Chị Hương duyệt phần phát sinh trước khi Nam Phong giữ thêm thiết bị.",
+   "deadline": "2026-12-15",
+   "status": "todo",
+   "status_changed_at": null,
+   "assignee": "Khánh Nguyễn Quốc",
+   "collaborators": [
+    "Thảo Lê Phương",
+    "Tuấn Lê Anh",
+    "Hương Nguyễn Thu"
+   ],
+   "milestone": "Chốt kịch bản và phương án sản xuất",
+   "category": "Sân khấu, âm thanh, ánh sáng và LED",
+   "priority": "high",
+   "created_date": "2026-12-02",
+   "deleted": false
+  }
+ },
+ {
+  "where": "tasks (add) / Hồ sơ biểu diễn YEP",
+  "problem": "The music-rights task covers a separate issue. The vendor bookings need an owner for checking and handling performance paperwork.",
+  "replacement": {
+   "title": "Hồ sơ biểu diễn YEP",
+   "description": "Khánh hỏi pháp chế Hải Minh và quản lý Aurora về thủ tục cho đêm nội bộ có ban nhạc và nhóm nhảy thuê ngoài. Chốt bên đứng tên, nơi nhận và hạn nộp trước 18/12. Gom rundown, danh sách tiết mục và thông tin đơn vị biểu diễn, gửi hồ sơ theo thủ tục đã xác nhận và lưu xác nhận tiếp nhận.",
+   "deadline": "2027-01-05",
+   "status": "todo",
+   "status_changed_at": null,
+   "assignee": "Khánh Nguyễn Quốc",
+   "collaborators": [
+    "Hương Nguyễn Thu",
+    "Khoa Ngô Đăng"
+   ],
+   "milestone": "Tổng duyệt chương trình",
+   "category": "MC, nghệ sĩ và tiết mục biểu diễn",
+   "priority": "high",
+   "created_date": "2026-12-03",
+   "deleted": false
+  }
+ },
+ {
+  "where": "Chốt lịch thi công",
+  "problem": "The proposed load-in time leaves the venue access window, technical handover, and 16:00 soundcheck dependency unresolved.",
+  "replacement": {
+   "title": "Chốt lịch thi công",
+   "description": "Xin Aurora xác nhận bằng văn bản khung vào hàng từ 07:00 ngày 15/01 và lịch trả sảnh trước 03:00 ngày 17/01. Nam Phong đăng ký giờ xe vào, chốt mốc bàn giao sân khấu và điện lúc 15:00 để FOH test trước soundcheck 16:00. Nếu venue giao sảnh trễ, báo Khánh để dời lịch vendor và ban nhạc cùng lúc.",
+   "deadline": "2026-12-18",
+   "status": "in_progress",
+   "status_changed_at": "2026-12-03",
+   "assignee": "Tuấn Lê Anh",
+   "collaborators": [
+    "Daniel Morgan",
+    "Trang Hoàng Minh",
+    "Linh Phạm Ngọc"
+   ],
+   "milestone": "Chốt kịch bản và phương án sản xuất",
+   "category": "Sân khấu, âm thanh, ánh sáng và LED",
+   "priority": "high",
+   "created_date": "2026-11-30",
+   "deleted": false
+  }
+ },
+ {
+  "where": "Lắp đặt sân khấu và truss",
+  "problem": "The installation task has no handover criteria even though approval of the venue's rigging points is still outstanding.",
+  "replacement": {
+   "title": "Lắp đặt sân khấu và truss",
+   "description": "Nam Phong chỉ treo tại các điểm đã được kỹ thuật Aurora xác nhận tải bằng văn bản. Nếu chưa được xác nhận, Daniel và vendor trình phương án khung tự đứng để venue duyệt trước ngày lắp. Tuấn, vendor và kỹ thuật sảnh kiểm tra rồi ký bàn giao sân khấu, truss và điện trước 15:00 ngày 15/01.",
+   "deadline": "2027-01-15",
+   "status": "todo",
+   "status_changed_at": null,
+   "assignee": "Tuấn Lê Anh",
+   "collaborators": [
+    "Daniel Morgan",
+    "Trang Hoàng Minh"
+   ],
+   "milestone": "Tổng duyệt chương trình",
+   "category": "Sân khấu, âm thanh, ánh sáng và LED",
+   "priority": "high",
+   "created_date": "2026-11-27",
+   "deleted": false
+  }
+ },
+ {
+  "where": "tasks (add) / Khóa RSVP đợt cuối",
+  "problem": "RSVP round one closes on December 11. The shuttle roster, seating list, and venue headcount need a final HR-approved list in January.",
+  "replacement": {
+   "title": "Khóa RSVP đợt cuối",
+   "description": "Nhờ trưởng phòng nhắc người chưa trả lời, gộp lượt đăng ký trùng theo mã NV. Đối chiếu khách HĐQT riêng với anh Tuấn Phạm Minh rồi gửi HR chốt headcount, nhu cầu xe và suất riêng. Sau 17:00 ngày 07/01, ghi thay đổi vào một file để Linh agency cập nhật bàn.",
+   "deadline": "2027-01-07",
+   "status": "todo",
+   "status_changed_at": null,
+   "assignee": "Linh Trần Khánh",
+   "collaborators": [
+    "Hương Nguyễn Thu",
+    "Tuấn Phạm Minh",
+    "Linh Phạm Ngọc"
+   ],
+   "milestone": "Tổng duyệt chương trình",
+   "category": null,
+   "priority": "high",
+   "created_date": "2026-12-03",
+   "deleted": false
+  }
+ },
+ {
+  "where": "Xác nhận số bàn cuối cùng",
+  "problem": "The venue gets a table count, but the kitchen has no deadline to confirm special meals and allergy handling before the guarantee locks.",
+  "replacement": {
+   "title": "Xác nhận số bàn cuối cùng",
+   "description": "Trước 12:00 ngày 11/01, gửi Aurora số bàn chính và 2 bàn dự phòng chỉ tính nếu mở. Kèm số suất chay, thuần chay và dị ứng theo bàn hoặc mã ghế. Nhờ bếp xác nhận món thay thế, cách tránh nhiễm chéo và báo lại ngay trường hợp bếp không bảo đảm được.",
+   "deadline": "2027-01-11",
+   "status": "todo",
+   "status_changed_at": null,
+   "assignee": "Linh Phạm Ngọc",
+   "collaborators": [
+    "Linh Trần Khánh",
+    "Hương Nguyễn Thu"
+   ],
+   "milestone": "Tổng duyệt chương trình",
+   "category": "Địa điểm và F&B",
+   "priority": "high",
+   "created_date": "2026-11-13",
+   "deleted": false
+  }
+ },
+ {
+  "where": "Chuẩn bị bảng ghi chú món đặc biệt",
+  "problem": "The meal-service handoff is unassigned even though the standard menu contains seafood and HR has recorded seafood and peanut allergies.",
+  "replacement": {
+   "title": "Bảng suất riêng cho quản lý sảnh",
+   "description": "Lấy danh sách bếp đã xác nhận ngày 11/01, map theo bàn và mã ghế. Ghi món thay, người giao suất và cách xử lý nếu khách đổi chỗ. Bản này chỉ gửi quản lý sảnh và bếp, nhắc lại trong brief phục vụ 16:30.",
+   "deadline": "2027-01-14",
+   "status": "todo",
+   "status_changed_at": null,
+   "assignee": "Linh Phạm Ngọc",
+   "collaborators": [
+    "Linh Trần Khánh"
+   ],
+   "milestone": "Tổng duyệt chương trình",
+   "category": "Địa điểm và F&B",
+   "priority": "high",
+   "created_date": "2026-12-02",
+   "deleted": false
+  }
+ },
+ {
+  "where": "Soạn thể lệ lucky draw",
+  "problem": "The rules leave the entry cutoff, unclaimed prizes, and HR approval unresolved. The MC and software operator need the same rules.",
+  "replacement": {
+   "title": "Soạn thể lệ lucky draw",
+   "description": "Chị Hương duyệt thể lệ trước khi gửi MC và FOH. Chỉ nhân viên check-in hợp lệ trước giờ khóa danh sách mới vào lượt quay, mỗi mã tối đa 1 giải. MC gọi 2 lần trong 60 giây. Nếu khách không có mặt hoặc không xác minh được mã NV, HR xác nhận cho quay lại.",
+   "deadline": "2026-12-10",
+   "status": "todo",
+   "status_changed_at": null,
+   "assignee": "Linh Phạm Ngọc",
+   "collaborators": [
+    "Hương Nguyễn Thu",
+    "Ngọc Võ Bảo",
+    "Tuấn Lê Anh"
+   ],
+   "milestone": "Chốt kịch bản và phương án sản xuất",
+   "category": "Quà tặng, giải thưởng và lucky draw",
+   "priority": "high",
+   "created_date": "2026-11-27",
+   "deleted": false
+  }
+ },
+ {
+  "where": "Vận hành check-in khách",
+  "problem": "The 18:15 attendance update has a recipient, but there is no handoff for the verified lucky draw list or offline check-ins.",
+  "replacement": {
+   "title": "Vận hành check-in khách",
+   "description": "Mở quầy 17:15, đón khách từ 17:30. Gửi số khách vào sảnh lúc 18:15 cho PM và venue. Trước lượt quay đầu 10 phút, Linh HR đối chiếu các mã check-in offline và lượt trùng, khóa file mã NV đủ điều kiện rồi bàn giao Tuấn ở FOH. Giữ một bản offline cùng phiên bản.",
+   "deadline": "2027-01-16",
+   "status": "todo",
+   "status_changed_at": null,
+   "assignee": "Linh Phạm Ngọc",
+   "collaborators": [
+    "Linh Trần Khánh",
+    "Nhi Vũ Yến",
+    "Trang Hoàng Minh",
+    "Tuấn Lê Anh"
+   ],
+   "milestone": "Đêm tiệc YEP 2026",
+   "category": "Trang phục và nhân sự sự kiện",
+   "priority": "high",
+   "created_date": "2026-11-30",
+   "deleted": false
+  }
+ },
+ {
+  "where": "Chuẩn bị túi bàn giao giải thưởng",
+  "problem": "The task covers packaging but leaves no custody, inventory, or claim process for the 11 electronics prizes and 10 planned vouchers.",
+  "replacement": {
+   "title": "Kiểm giải và bàn giao bàn nhận thưởng",
+   "description": "Trang đếm 11 giải hiện vật, đối chiếu số sê-ri nếu có và kiểm 10 voucher theo danh sách thực mua. Báo Khánh nếu thiếu giải trước khi chốt cue trao thưởng. Đánh dấu quà mẫu để lên sân khấu, giữ giải thật ở bàn nhận. HR xác nhận mã NV, người trúng ký nhận, giải chưa giao bàn lại cho HR cuối đêm.",
+   "deadline": "2027-01-15",
+   "status": "todo",
+   "status_changed_at": null,
+   "assignee": "Trang Hoàng Minh",
+   "collaborators": [
+    "Nhi Vũ Yến",
+    "Khoa Ngô Đăng",
+    "Linh Trần Khánh"
+   ],
+   "milestone": "Tổng duyệt chương trình",
+   "category": "Quà tặng, giải thưởng và lucky draw",
+   "priority": "high",
+   "created_date": "2026-12-02",
+   "deleted": false
+  }
+ },
+ {
+  "where": "Full show rehearsal",
+  "problem": "The 150-minute slot is too short to run the 195-minute onstage program in real time. A cue-to-cue rehearsal fits the booked window.",
+  "replacement": {
+   "title": "Tổng duyệt cue-to-cue",
+   "description": "19:00–21:30 ngày 15/01. Chạy cue mở màn, chuyển tiết mục, vinh danh, quay thử lucky draw và cue kết. Nhảy qua các đoạn dùng tiệc và rút gọn hai set nhạc. Test file backup tại FOH, ghi lỗi và chốt người sửa trước brief ngày 16/01.",
+   "deadline": "2027-01-15",
+   "status": "todo",
+   "status_changed_at": null,
+   "assignee": "Tuấn Lê Anh",
+   "collaborators": [
+    "Daniel Morgan",
+    "Linh Phạm Ngọc",
+    "Khánh Nguyễn Quốc"
+   ],
+   "milestone": "Tổng duyệt chương trình",
+   "category": "Sân khấu, âm thanh, ánh sáng và LED",
+   "priority": "high",
+   "created_date": "2026-11-30",
+   "deleted": false
+  }
+ },
+ {
+  "where": "In kịch bản cho MC và đạo diễn",
+  "problem": "The print task is unassigned and due on show day, after the January 15 rehearsal.",
+  "replacement": {
+   "title": "In script MC + cue sheet tổng duyệt",
+   "description": "In bản có mã phiên bản cho MC, đạo diễn và FOH trước 18:00 ngày 15/01. Linh đánh dấu trang sửa sau tổng duyệt. Nhi thay các trang đó trước brief ngày show.",
+   "deadline": "2027-01-15",
+   "status": "todo",
+   "status_changed_at": null,
+   "assignee": "Nhi Vũ Yến",
+   "collaborators": [
+    "Linh Phạm Ngọc",
+    "Tuấn Lê Anh"
+   ],
+   "milestone": "Tổng duyệt chương trình",
+   "category": "Thiết kế, in ấn và truyền thông",
+   "priority": "medium",
+   "created_date": "2026-12-03",
+   "deleted": false
+  }
+ },
+ {
+  "where": "Standby kỹ thuật đêm YEP",
+  "problem": "A 14:00 technical call time allows crew to miss the mandatory 13:30 briefing.",
+  "replacement": {
+   "title": "Standby kỹ thuật đêm YEP",
+   "description": "Crew kỹ thuật check-in trước 13:15 để dự brief 13:30. Sau brief, Tuấn và Daniel về FOH kiểm lại playback, micro dự phòng và liên lạc backstage. Có người trực FOH trước giờ mở quầy 17:15.",
+   "deadline": "2027-01-16",
+   "status": "todo",
+   "status_changed_at": null,
+   "assignee": "Tuấn Lê Anh",
+   "collaborators": [
+    "Daniel Morgan",
+    "Khánh Nguyễn Quốc"
+   ],
+   "milestone": "Đêm tiệc YEP 2026",
+   "category": "Sân khấu, âm thanh, ánh sáng và LED",
+   "priority": "high",
+   "created_date": "2026-11-28",
+   "deleted": false
+  }
+ },
+ {
+  "where": "Quản lý phát quà đêm YEP",
+  "problem": "Starting distribution during the show can pull guests out of the hall. The 22:00 shuttle departure also leaves little time for one queue after closing.",
+  "replacement": {
+   "title": "Phát bình giữ nhiệt cuối tiệc",
+   "description": "Từ 21:15 phục vụ khách chủ động về sớm, tránh gọi khách ra lúc đang vinh danh hoặc quay số. Sau bế mạc mở bàn theo cụm phòng ban, ưu tiên luồng khách đi xe 22:00. Tick mã NV đã nhận và giao HR số bình còn lại cùng danh sách chưa nhận.",
+   "deadline": "2027-01-16",
+   "status": "todo",
+   "status_changed_at": null,
+   "assignee": "Linh Trần Khánh",
+   "collaborators": [
+    "Trang Hoàng Minh",
+    "Nhi Vũ Yến"
+   ],
+   "milestone": "Đêm tiệc YEP 2026",
+   "category": "Quà tặng, giải thưởng và lucky draw",
+   "priority": "high",
+   "created_date": "2026-12-01",
+   "deleted": false
+  }
+ },
+ {
+  "where": "Xác nhận danh sách khách đi xe",
+  "problem": "The 76 preliminary riders fit across two buses in total, but one pickup point could still exceed the vehicle's capacity.",
+  "replacement": {
+   "title": "Chốt list xe Q3 / Thủ Đức",
+   "description": "Tách danh sách theo điểm đón và chiều đi/về. Kiểm số ghế khách thực tế từng xe với Thiên Lộc, ghi người điểm danh và số gọi tài xế. Nếu một điểm vượt ghế, Trang điều chỉnh tuyến hoặc xin duyệt xe bổ sung trước khi gửi giờ đón cho nhân viên.",
+   "deadline": "2027-01-08",
+   "status": "todo",
+   "status_changed_at": null,
+   "assignee": "Linh Trần Khánh",
+   "collaborators": [
+    "Trang Hoàng Minh",
+    "Nhi Vũ Yến"
+   ],
+   "milestone": "Tổng duyệt chương trình",
+   "category": "Vận chuyển và hậu cần",
+   "priority": "medium",
+   "created_date": "2026-11-30",
+   "deleted": false
+  }
+ },
+ {
+  "where": "Chốt đơn vị xe đưa đón",
+  "problem": "The quote works out to VND 7.2 million per coach. The dataset should specify what the weekend evening package includes so the amount can be evaluated and reconciled.",
+  "replacement": {
+   "title": "Chốt đơn vị xe đưa đón",
+   "description": "Chọn Thiên Lộc, 14,4 triệu trọn gói cho 2 xe 45 chỗ khứ hồi tối thứ Bảy 16/01. Đi từ hai văn phòng, xe chờ tại Aurora tới chuyến về 22:00. Báo giá gồm tài xế, nhiên liệu, phí bãi và VAT. Khoa lấy điều khoản phụ thu nếu chuyến về trễ để đưa vào hợp đồng.",
+   "deadline": "2026-12-02",
+   "status": "done",
+   "status_changed_at": "2026-12-02",
+   "assignee": "Trang Hoàng Minh",
+   "collaborators": [
+    "Khoa Ngô Đăng",
+    "Linh Phạm Ngọc"
+   ],
+   "milestone": "Chốt kịch bản và phương án sản xuất",
+   "category": "Vận chuyển và hậu cần",
+   "priority": "high",
+   "created_date": "2026-11-27",
+   "deleted": false
+  }
+ },
+ {
+  "where": "Mua voucher khuyến khích",
+  "problem": "The overdue VND 10 million purchase reads as ready to proceed even though the category is already over budget. Record the approval hold and keep the original due date visible.",
+  "replacement": {
+   "title": "Mua voucher khuyến khích",
+   "description": "Tạm giữ đơn 10 voucher x 1 triệu vì nhóm quà và giải đang vượt dự toán. Khoa hỏi hạn dùng tối thiểu 6 tháng kể từ đêm tiệc. Đợi chị Hương xác nhận nguồn bù và số lượng cuối rồi mới đặt mua.",
+   "deadline": "2026-12-02",
+   "status": "todo",
+   "status_changed_at": null,
+   "assignee": "Khoa Ngô Đăng",
+   "collaborators": [
+    "Thảo Lê Phương",
+    "Hương Nguyễn Thu"
+   ],
+   "milestone": "Chốt kịch bản và phương án sản xuất",
+   "category": "Quà tặng, giải thưởng và lucky draw",
+   "priority": "medium",
+   "created_date": "2026-11-27",
+   "deleted": false
+  }
+ },
+ {
+  "where": "Thanh toán đợt 2 bình giữ nhiệt Vân Mộc",
+  "problem": "The two equal payments total the entire VND 85.1 million order ahead of the January count. Identify the second payment as a pre-delivery balance so payment and receipt stay distinct.",
+  "replacement": {
+   "title": "Trả 50% còn lại đơn 370 bình Vân Mộc trước giao hàng",
+   "amount": 42550000,
+   "date": "2026-12-03",
+   "category": "Quà tặng, giải thưởng và lucky draw"
+  }
+ },
+ {
+  "where": "Hoàn tiền chi hộ cho Tuấn",
+  "problem": "Two people are named Tuấn. The title also leaves the underlying cost opaque. This replacement models one identifiable out-of-pocket expense and records its reimbursement on the same line.",
+  "replacement": {
+   "title": "Tuấn Lê Anh chi hộ xe chở khung demo và bốc xếp, đã hoàn",
+   "amount": 2350000,
+   "date": "2026-12-01",
+   "category": null
+  }
+ },
+ {
+  "where": "Thanh toán công nợ vendor",
+  "problem": "A single payment deadline leaves no record of how deposits, approved extras, reimbursements, and disputed balances enter settlement.",
+  "replacement": {
+   "title": "Thanh toán công nợ vendor",
+   "description": "Chốt số còn phải trả từng vendor từ hợp đồng, phụ lục và biên bản nghiệm thu. Cấn cọc và các đợt đã chuyển. Khoản nhân sự chi hộ đã ghi theo chi phí gốc chỉ đánh dấu đã hoàn. Hóa đơn còn thiếu hoặc khoản hai bên chưa thống nhất thì ghi riêng số tiền, người xử lý và hạn phản hồi để đưa vào quyết toán.",
+   "deadline": "2027-01-27",
+   "status": "todo",
+   "status_changed_at": null,
+   "assignee": "Thảo Lê Phương",
+   "collaborators": [
+    "Khánh Nguyễn Quốc",
+    "Khoa Ngô Đăng"
+   ],
+   "milestone": "Nghiệm thu và quyết toán dự án",
+   "category": null,
+   "priority": "high",
+   "created_date": "2026-11-30",
+   "deleted": false
+  }
+ },
+ {
+  "where": "Thiết kế sân khấu 3D",
+  "problem": "The graphic designer's visual mockup reads like a final fabrication specification. Identify who owns the technical review.",
+  "replacement": {
+   "title": "Mockup sân khấu 3D",
+   "description": "Huy lên phối cảnh để HR duyệt concept, sân khấu đề xuất 14 x 6 m, cao 0,8 m. Daniel và Tuấn đối chiếu mặt bằng, tải, lối lên xuống và kích thước thi công với Nam Phong khi chốt bản kỹ thuật.",
+   "deadline": "2026-11-17",
+   "status": "done",
+   "status_changed_at": "2026-11-16",
+   "assignee": "Huy Trần Đức",
+   "collaborators": [
+    "Daniel Morgan",
+    "Tuấn Lê Anh"
+   ],
+   "milestone": "Chốt kịch bản và phương án sản xuất",
+   "category": "Sân khấu, âm thanh, ánh sáng và LED",
+   "priority": "high",
+   "created_date": "2026-11-10",
+   "deleted": false
+  }
+ },
+ {
+  "where": "Chốt nhân sự hỗ trợ sảnh",
+  "problem": "The roster was due before the external staffing quote was scheduled for approval. The task also lacks a handoff for badges and show-day attendance.",
+  "replacement": {
+   "title": "Chốt 6 bạn hỗ trợ sảnh",
+   "description": "Giữ lịch sơ bộ với Ánh Mai, xác nhận 6 vị trí sau khi PM duyệt báo giá. Chốt ca, đầu mối điểm danh lúc 13:15 và người thay khi có bạn vắng. Lấy họ tên và số liên lạc trước 13/01 để làm thẻ crew.",
+   "deadline": "2026-12-15",
+   "status": "todo",
+   "status_changed_at": null,
+   "assignee": "Trang Hoàng Minh",
+   "collaborators": [
+    "Linh Phạm Ngọc",
+    "Nhi Vũ Yến"
+   ],
+   "milestone": "Chốt kịch bản và phương án sản xuất",
+   "category": "Trang phục và nhân sự sự kiện",
+   "priority": "medium",
+   "created_date": "2026-11-26",
+   "deleted": false
+  }
+ },
+ {
+  "where": "Cập nhật master timeline v3",
+  "problem": "The project header shows January 29 while venue and show tasks point to January 16. Label the event and closeout dates explicitly in the timeline.",
+  "replacement": {
+   "title": "Update timeline v3",
+   "description": "Ghi rõ 15/01 setup và tổng duyệt, 16/01 đêm tiệc ở Grand Hall, 29/01 đóng hồ sơ. Mốc 11/01 chốt bàn với venue. Đánh dấu các giờ thi công còn chờ Aurora confirm rồi gửi HR bản dùng chung.",
+   "deadline": "2026-12-04",
+   "status": "in_progress",
+   "status_changed_at": "2026-12-01",
+   "assignee": "Khánh Nguyễn Quốc",
+   "collaborators": [
+    "Linh Phạm Ngọc",
+    "Tuấn Lê Anh",
+    "Hương Nguyễn Thu"
+   ],
+   "milestone": "Chốt kịch bản và phương án sản xuất",
+   "category": "Chi phí quản lý agency",
+   "priority": "high",
+   "created_date": "2026-11-30",
+   "deleted": false
+  }
+ }
+]

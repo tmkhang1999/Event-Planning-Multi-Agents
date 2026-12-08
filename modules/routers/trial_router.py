@@ -3,18 +3,21 @@ import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Dict, Any
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import JSONResponse
 
 from modules.routers.models import TrialRequest, OneTimeRequest, ScheduleRequest
+from modules.services import auth, limits
 from modules.services.chain.trial_chain import TrialConversationChain
 from modules.services.graphs.event_schedule.event_planner import PlanNotFoundError
 
 # Constants
 MAX_ATTEMPTS = 3
 
-# Router and Chain initialization
-trial_router = APIRouter()
+# Router and Chain initialization. The planner endpoints carry no project or user id, so a valid token is
+# all that is asked of them (PLANZ_AUTH_MODE; off by default). Every route calls a model, so every route
+# counts against the caller's rate limit.
+trial_router = APIRouter(dependencies=[Depends(auth.token_claims), Depends(limits.rate_limited)])
 trial_chain = TrialConversationChain()
 
 # Configure logging
@@ -66,6 +69,7 @@ def handle_response(response: str, conversation_id: str, intake: dict | None = N
 @trial_router.post("/try")
 def generate_trial_response(data: TrialRequest) -> JSONResponse:
     """Generate a trial response for the given message."""
+    limits.check_length(data.message, "message")
     if data.conversation_id is None:
         logger.info("Generating new conversation ID")
         data.conversation_id = trial_chain.generate_id()
@@ -128,11 +132,27 @@ def generate_description(data: ScheduleRequest) -> JSONResponse:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"{table_name} must be a list of tasks"
             )
+        for task in table_data:
+            # A task is the key of its answer, so it must be text.
+            if not isinstance(task, str) or not task.strip() or len(task) > limits.MAX_TITLE_CHARS:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"{table_name}: each task must be a non-empty text of at most "
+                           f"{limits.MAX_TITLE_CHARS} characters"
+                )
+
+    # Each task is one model call: refuse a request that asks for too many instead of running them all.
+    total, most = sum(len(t) for t in tables.values()), limits.max_description_tasks()
+    if total > most:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"{total} tasks in one request; at most {most} are accepted. Send them in smaller groups."
+        )
 
     # Process tasks concurrently
     results = {table_name: {} for table_name in tables.keys()}
 
-    with ThreadPoolExecutor() as executor:
+    with ThreadPoolExecutor(max_workers=limits.DESCRIPTION_WORKERS) as executor:
         futures = {}
         for table_name, table_data in tables.items():
             for task in table_data:

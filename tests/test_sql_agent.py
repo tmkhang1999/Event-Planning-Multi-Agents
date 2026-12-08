@@ -3,6 +3,7 @@
 Written before the code (test-first). The database is a small SQLite file behind LangChain's SQLDatabase,
 so no MySQL server or OpenAI key is needed.
 """
+import html
 import re
 import sqlite3
 
@@ -250,7 +251,7 @@ def _bot(monkeypatch, tmp_path, db, llm, builder=False, flow="legacy"):
         monkeypatch.setenv("PLANZ_CHAT_BUILDER", "off")
     mod = import_graph_module("modules.services.graphs.event_database.event_sql")
     bot = mod.EventChatbot("gpt-4o-mini", db, memory=memory_mod.ConversationMemory(str(tmp_path / "m.sqlite")))
-    bot.classify_llm = bot.tool_llm = bot.query_llm = bot.schema_llm = bot.answer_llm = llm
+    bot.classify_llm = bot.tool_llm = bot.query_llm = bot.schema_llm = bot.answer_llm = bot.read_llm = llm
     return bot
 
 
@@ -534,6 +535,11 @@ def _action(**kw):
     return import_graph_module("modules.services.graphs.event_database.chat_action").ChatAction(**kw)
 
 
+def _whose(scope, words="", part="any"):
+    return import_graph_module("modules.services.graphs.event_database.chat_action").WhoseRows(
+        words=words, scope=scope, part=part)
+
+
 def _act_bot(monkeypatch, tmp_path, planz, llm):
     return _bot(monkeypatch, tmp_path, planz, llm, builder=True, flow="action")
 
@@ -581,7 +587,7 @@ def test_empty_result_gets_one_revision(monkeypatch, tmp_path, planz):
 def test_a_named_task_drops_filters_nobody_asked_for(monkeypatch, tmp_path, planz):
     """'Plan music' with an added status=done finds nothing; the title alone finds it without a second model call."""
     llm = FakeLLM({"ChatAction": [_action(action="query", question="q",
-                                          spec=_spec(subject="tasks", text="Plan music", status="done", person="me"))]})
+                                          spec=_spec(subject="tasks", text="Plan music", status="done"))]})
     out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "plan music luc may h?", 7, 5, "")
     assert [k for k, _ in llm.calls].count("ChatAction") == 1
     assert [r["title"] for r in out["rows"]] == ["Plan music"]
@@ -631,19 +637,59 @@ def test_sql_prompt_carries_the_calendar(monkeypatch, tmp_path, planz):
     assert "Calendar: today is" in sql_prompt
 
 
-def test_a_full_name_the_user_did_not_say_asks_which_one(monkeypatch, tmp_path, planz):
-    """Two people are named Nguyen; the model picked one, so code cuts the spec back and the builder asks."""
+def _nguyen_bot(monkeypatch, tmp_path, planz):
     llm = FakeLLM({"ChatAction": [_action(action="query", question="Tasks of Lan Anh Nguyen",
                                           spec=_spec(subject="tasks", person="Lan Anh Nguyen"))]})
-    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "Nguyen lam gi roi", 7, 5, "")
+    return llm, _act_bot(monkeypatch, tmp_path, planz, llm)
+
+
+def test_a_shared_name_with_a_short_answer_is_answered_for_each_person(monkeypatch, tmp_path, planz):
+    """Two people are named Nguyen and the model picked one: code cuts the spec back to the name the user said.
+    Their tasks together are few, so the reply answers for each of them instead of asking which one."""
+    llm, bot = _nguyen_bot(monkeypatch, tmp_path, planz)
+    out = bot.answer_with_details("c1", "Nguyen lam gi roi", 7, 5, "")
     answer_prompt = next(p for k, p in llm.calls if k == "text")
-    assert out["rows"] == [] and "could be" in answer_prompt and "James Nguyen" in answer_prompt
+    assert {r["for_person"] for r in out["rows"]} == {"James Nguyen", "Lan Anh Nguyen"}
+    assert "already answer for each of them" in answer_prompt and out["trace"]["namesakes"] == "each"
+
+
+def test_a_shared_name_with_a_long_answer_asks_which_one_with_sizes(monkeypatch, tmp_path, planz):
+    llm, bot = _nguyen_bot(monkeypatch, tmp_path, planz)
+    monkeypatch.setattr(import_graph_module("modules.services.graphs.event_database.checks"), "ASSUME_MAX_ROWS", 1)
+    out = bot.answer_with_details("c1", "Nguyen lam gi roi", 7, 5, "")
+    answer_prompt = next(p for k, p in llm.calls if k == "text")
+    assert out["rows"] == [] and out["trace"]["namesakes"] == "ask"
+    assert "could be" in answer_prompt and "James Nguyen (" in answer_prompt and "rows)" in answer_prompt
+
+
+def test_a_follow_up_that_names_nothing_is_answered_with_its_reading(monkeypatch, tmp_path, planz):
+    """The model asks back on "con gi nua khong" after a question about Lan: code says it continues that turn,
+    the model answers, and the reply opens with the reading it was given for."""
+    lan = _spec(subject="tasks", person="Lan")
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Show the tasks of Lan", spec=lan),
+                                  _action(action="clarify", question="con gi nua khong", reply="Which one?"),
+                                  _action(action="query", question="C\u00e1c vi\u1ec7c c\u00f2n l\u1ea1i c\u1ee7a Lan", spec=lan)]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    bot.answer_with_details("c1", "Show the tasks of Lan", 7, 5, "")
+    out = bot.answer_with_details("c1", "c\u00f2n g\u00ec n\u1eefa kh\u00f4ng", 7, 5, "")
+    assert out["trace"]["action"] == "clarify" and out["trace"]["final_action"] == "query"
+    assert out["answer"].startswith("<p><em>M\u00ecnh hi\u1ec3u c\u00e2u n\u00e0y l\u00e0: C\u00e1c vi\u1ec7c c\u00f2n l\u1ea1i c\u1ee7a Lan.</em></p>")
+    assert "follow-up" in next(p for k, p in reversed(llm.calls) if k == "ChatAction")
+
+
+def test_a_first_message_that_names_nothing_is_still_asked_back(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="clarify", question="con gi nua khong", reply="Which one?")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "con gi nua khong", 7, 5, "")
+    assert out["trace"]["final_action"] == "clarify" and "Which one?" in out["answer"]
+    assert [k for k, _ in llm.calls] == ["ChatAction"]  # no second decision: nothing to continue
 
 
 def test_sql_that_keeps_only_the_asker_is_asked_again(monkeypatch, tmp_path, planz):
     mine = "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND assigned_to = 5"
-    llm = FakeLLM({"ChatAction": [_action(action="sql", question="Count Khang Pham's unfinished tasks", topic="tasks")],
-                   "QueryResponse": [_query(mine), _query(GOOD)]})
+    # "giup a" only asks a favour: the small question says the message is not about the asker's rows
+    llm = FakeLLM({"ChatAction": [_action(action="sql", question="Count Khang Pham's unfinished tasks", topic="tasks",
+                                          spec=_spec(subject="tasks", person="me"))],
+                   "WhoseRows": [_whose("not_own")], "QueryResponse": [_query(mine), _query(GOOD)]})
     out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "dem giup a so viec chua xong", 7, 5, "")
     prompts = [p for k, p in llm.calls if k == "QueryResponse"]
     assert len(prompts) == 2 and "do not filter to them" in prompts[1] and "assigned_to" not in out["query"]
@@ -651,7 +697,368 @@ def test_sql_that_keeps_only_the_asker_is_asked_again(monkeypatch, tmp_path, pla
 
 def test_sql_for_the_asker_is_kept_when_they_asked(monkeypatch, tmp_path, planz):
     mine = "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND assigned_to = 5"
-    llm = FakeLLM({"ChatAction": [_action(action="sql", question="Count my unfinished tasks", topic="tasks")],
-                   "QueryResponse": [_query(mine)]})
-    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "dem viec cua a chua xong", 7, 5, "")
+    """The small question says the message asks for the asker's own rows."""
+    llm = FakeLLM({"ChatAction": [_action(action="sql", question="Count my unfinished tasks", topic="tasks",
+                                          spec=_spec(subject="tasks", person="me"))],
+                   "WhoseRows": [_whose("own")], "QueryResponse": [_query(mine)]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "dem viec cua a chua xong", 7, 5, "")
     assert [k for k, _ in llm.calls].count("QueryResponse") == 1 and "assigned_to = 5" in out["query"]
+    assert bot.memory.last_state("c1")["asked_self"] is True
+
+
+# ---------- lookup: a question about one item is searched, read and answered from that item
+
+def _read(**kw):
+    return import_graph_module("modules.services.graphs.event_database.chat_action").LookupAnswer(**kw)
+
+
+def test_lookup_answers_from_the_item_it_names(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="lookup", question="What does the Book venue task say?",
+                                          find="book venue")],
+                   "LookupAnswer": [_read(used=[1], found=True, answer="<p>Book venue: call three restaurants.</p>")]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "what do we have to do for book venue", 7, 5, "L/")
+    assert out["answer"] == "<p>Book venue: call three restaurants.</p>" and out["tool"] == "lookup"
+    assert [r["title"] for r in out["rows"]] == ["Book venue"] and out["trace"]["path"] == "lookup"
+    assert out["trace"]["lookup"]["candidates"][0] == "Book venue" and out["trace"]["lookup"]["found"] is True
+    assert [k for k, _ in llm.calls] == ["ChatAction", "LookupAnswer"]   # one decision, one reading step
+    reading = llm.calls[-1][1]
+    assert "Call three restaurants" in reading and "L/1" in reading      # the notes and the link are given
+    state = bot.memory.last_state("c1")
+    assert state["action"] == "lookup" and state["shown"] == ["Book venue"] and state["spec"] is None
+
+
+def test_lookup_names_the_other_items_the_words_fit(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="lookup", question="Who helps with the venue task?", find="venue task")],
+                   "LookupAnswer": [_read(used=[1], others=[2, 1, 99], answer="<p>Nobody helps with it.</p>")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "who helps with the venue thing", 7, 5, "")
+    seen = out["trace"]["lookup"]
+    assert len(seen["others"]) == 1 and seen["others"][0] not in seen["used"]   # the used one and a bad number are left out
+    assert out["answer"].startswith("<p>Nobody helps with it.</p>")
+    assert f'If you meant "{seen["others"][0]}", tell me' in html.unescape(out["answer"])
+
+
+def test_lookup_follow_up_searches_the_item_shown_before(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="lookup", question="When is Plan music due?", find="plan music"),
+                                  _action(action="lookup", question="Who does Plan music?", find="")],
+                   "LookupAnswer": [_read(used=[1], answer="<p>Plan music is due 01/05/2099.</p>"),
+                                    _read(used=[1], answer="<p>James Nguyen.</p>")]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    bot.answer_with_details("c1", "when is plan music due", 7, 5, "")
+    out = bot.answer_with_details("c1", "who is on it", 7, 5, "")
+    assert out["trace"]["lookup"]["candidates"] == ["Plan music"] and out["answer"] == "<p>James Nguyen.</p>"
+
+
+def test_lookup_not_recorded_is_said_and_keeps_the_earlier_items(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="lookup", question="What time does the venue open?", find="venue")],
+                   "LookupAnswer": [_read(used=[], found=False, answer="The opening time is not recorded.")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "what time does the venue open", 7, 5, "")
+    assert out["answer"] == "<p>The opening time is not recorded.</p>" and out["rows"] == []
+    assert out["trace"]["lookup"]["found"] is False and out["trace"]["path"] == "lookup"
+
+
+def test_lookup_with_nothing_found_falls_back_to_text_to_sql(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="lookup", question="Is the xylophone tuned?", find="xylophone")],
+                   "QueryResponse": [_query(GOOD)]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "is the xylophone tuned", 7, 5, "")
+    assert out["trace"]["path"] == "sql" and out["trace"]["lookup"]["problem"] == "no candidate"
+    assert not any(k == "LookupAnswer" for k, _ in llm.calls)
+
+
+def test_lookup_reading_step_failure_falls_back_to_text_to_sql(monkeypatch, tmp_path, planz):
+    """No LookupAnswer scripted: the reading call raises, and the turn is still answered."""
+    llm = FakeLLM({"ChatAction": [_action(action="lookup", question="When is Book venue due?", find="book venue")],
+                   "QueryResponse": [_query(GOOD)]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "when is book venue due", 7, 5, "")
+    assert out["trace"]["path"] == "sql" and out["trace"]["lookup"]["problem"].startswith("answer:")
+    assert out["answer"]
+
+
+def test_me_filter_the_message_does_not_ask_for_is_dropped(monkeypatch, tmp_path, planz):
+    me = _spec(subject="tasks", person="me")
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Open tasks", spec=me)],
+                   "WhoseRows": [_whose("not_own")]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "which tasks are still open", 7, 5, "")
+    assert out["trace"]["self"] == "dropped" and out["trace"]["spec"] == {"subject": "tasks"}
+    assert out["trace"]["spec_model"]["person"] == "me"          # what the model wrote stays visible
+    kinds = [k for k, _ in llm.calls]
+    assert kinds.count("ChatAction") == 1 and kinds.count("WhoseRows") == 1   # one small call, no second look
+    asked = next(p for k, p in llm.calls if k == "WhoseRows")
+    assert "which tasks are still open" in asked and "Previous message of the user: (none)" in asked
+    assert bot.memory.last_state("c1")["asked_self"] is False
+
+
+def test_me_filter_is_kept_when_the_message_asks_for_own_rows(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="My tasks", spec=_spec(subject="tasks", person="me"))],
+                   "WhoseRows": [_whose("own")]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "show my tasks please", 7, 5, "")
+    assert out["trace"]["self"] == "own" and out["trace"]["spec"]["person"] == "me"
+    assert bot.memory.last_state("c1")["asked_self"] is True
+
+
+def test_me_filter_is_continued_only_after_a_turn_about_own_rows(monkeypatch, tmp_path, planz):
+    mine, narrowed = _spec(subject="tasks", person="me"), _spec(subject="tasks", person="me", status="open")
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="My tasks", spec=mine),
+                                  _action(action="query", question="My open tasks", spec=narrowed)],
+                   "WhoseRows": [_whose("own"), _whose("continues_previous")]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    first = bot.answer_with_details("c2", "show my tasks", 7, 5, "")
+    second = bot.answer_with_details("c2", "only the open ones", 7, 5, "")
+    assert first["trace"]["self"] == "own" and second["trace"]["self"] == "continued"
+    assert second["trace"]["spec"]["person"] == "me"
+    # The small question reads the previous message as the user typed it.
+    assert "Previous message of the user: show my tasks" in [p for k, p in llm.calls if k == "WhoseRows"][1]
+    # The same narrowing after a turn about the whole team has nothing to continue.
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Open tasks", spec=narrowed)],
+                   "WhoseRows": [_whose("continues_previous")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c3", "only the open ones", 7, 5, "")
+    assert out["trace"]["self"] == "dropped" and "person" not in out["trace"]["spec"]
+
+
+def test_the_small_question_sets_the_part_the_asker_plays(monkeypatch, tmp_path, planz):
+    """The model wrote "assignee" for a plain "what am I on"; the small question says any part."""
+    mine = _spec(subject="tasks", person="me", person_part="assignee")
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="My tasks", spec=mine)],
+                   "WhoseRows": [_whose("own", part="any")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "what am I on", 7, 5, "")
+    assert out["trace"]["self"] == "own" and out["trace"]["spec"] == {"subject": "tasks", "person": "me"}
+    assert out["trace"]["spec_model"]["person_part"] == "assignee"
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Tasks I help on",
+                                          spec=_spec(subject="tasks", person="me"))],
+                   "WhoseRows": [_whose("own", part="collaborator")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c2", "tasks I help on", 7, 5, "")
+    assert out["trace"]["spec"]["person_part"] == "collaborator"
+
+
+def test_me_filter_the_spec_left_out_is_added_when_the_message_asks_for_own_rows(monkeypatch, tmp_path, planz):
+    plain = _spec(subject="tasks", status="open")
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Open tasks", spec=plain)],
+                   "WhoseRows": [_whose("own")]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "check the open tasks on my side", 7, 5, "")
+    assert out["trace"]["self"] == "added" and out["trace"]["spec"]["person"] == "me"
+    assert "person" not in out["trace"]["spec_model"] and bot.memory.last_state("c1")["asked_self"] is True
+    # A first-person word that only asks a favour adds nothing.
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Open tasks", spec=plain)],
+                   "WhoseRows": [_whose("not_own")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c2", "show me the open tasks", 7, 5, "")
+    assert not out["trace"]["self"] and "person" not in out["trace"]["spec"]
+    # No first-person word: the small question is not asked at all.
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Open tasks", spec=plain)]})
+    _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c3", "which tasks are still open", 7, 5, "")
+    assert "WhoseRows" not in [k for k, _ in llm.calls]
+
+
+def test_a_spec_marked_unsupported_goes_to_text_to_sql_with_its_context(monkeypatch, tmp_path, planz):
+    """The model chose query but wrote what the spec cannot do: code routes to SQL and passes the filters."""
+    part = _spec(subject="tasks", status="open", unsupported="leave out the venue task")
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Open tasks except the venue one", spec=part)],
+                   "QueryResponse": [_query(GOOD)]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details(
+        "c1", "open tasks, not counting the venue", 7, 5, "")
+    assert out["trace"]["path"] == "sql" and out["trace"]["routed"] == "query -> sql"
+    asked = next(p for k, p in llm.calls if k == "QueryResponse")
+    assert "The user's own words: open tasks, not counting the venue" in asked
+    assert "cannot express and the SQL must do: leave out the venue task" in asked
+    assert "(user id 5)" in asked and "Data rules of this database" in asked and "budget_id <> 0" in asked
+    # "none" in the field is not a reason to leave the builder
+    plain = _spec(subject="tasks", status="open", unsupported="None")
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Open tasks", spec=plain)]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c2", "which tasks are open", 7, 5, "")
+    assert out["trace"]["path"] == "builder" and "routed" not in out["trace"]
+
+
+def test_two_specs_are_run_and_compared_by_code(monkeypatch, tmp_path, planz):
+    """ "done out of all": two specs through the builder, the arithmetic under computed_by_code, no SQL writer."""
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Share of open tasks",
+                                          spec=_spec(subject="tasks", measure="count", status="open"),
+                                          spec2=_spec(subject="tasks", measure="count"))]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "what share of tasks is open", 7, 5, "")
+    two = out["trace"]["two"]
+    assert out["trace"]["path"] == "builder" and two["second"]["value"] >= two["first"]["value"] > 0
+    assert two["first_as_percent_of_second"] == round(100 * two["first"]["value"] / two["second"]["value"], 1)
+    assert two["first"]["filters"]["status"] == "open" and not any(k == "QueryResponse" for k, _ in llm.calls)
+    assert two["second_as_percent_of_first"] >= 100
+    # the same spec twice is one spec
+    same = _spec(subject="tasks", measure="count")
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="All tasks", spec=same, spec2=same)]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c3", "how many tasks", 7, 5, "")
+    assert out["trace"]["path"] == "builder" and "two" not in out["trace"]
+    # "X and I": the asker's filter stays even when the small question says the rows are not only theirs
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Tasks of An and me", spec=_spec(
+                       subject="tasks", person="me", also_person="me"))],
+                   "WhoseRows": [_whose("not_own")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c4", "tasks An and I are both on", 7, 5, "")
+    assert out["trace"]["spec"]["person"] == "me" and out["trace"]["self"] == "own"
+    # a second spec with no single figure: text-to-SQL answers, told about both sets of filters
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Open tasks against tasks per person",
+                                          spec=_spec(subject="tasks", measure="count", status="open"),
+                                          spec2=_spec(subject="tasks", measure="count", group_by="person"))],
+                   "QueryResponse": [_query(GOOD)]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c2", "open against per person", 7, 5, "")
+    assert out["trace"]["path"] == "sql" and out["trace"]["two"] == "sql"
+    assert "also needs a second figure or set" in next(p for k, p in llm.calls if k == "QueryResponse")
+
+
+def test_sql_context_carries_the_previous_turn():
+    ca = import_graph_module("modules.services.graphs.event_database.chat_action")
+    text = ca.sql_context("and mine too?", {"question": "Overdue tasks of the venue milestone",
+                                            "spec": {"subject": "tasks", "milestone": "Venue"}},
+                          None, {5: "An Le", 6: "Binh Vo"}, 5, own="any")
+    assert "Previous question in this chat: Overdue tasks of the venue milestone" in text
+    assert '"milestone": "Venue"' in text and "assigned to or collaborate on" in text and "6 = Binh Vo" in text
+
+
+def test_me_filter_stands_when_the_small_question_fails(monkeypatch, tmp_path, planz):
+    """No WhoseRows answer scripted: the call raises, the model's filter is kept and the turn still answers."""
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="My tasks", spec=_spec(subject="tasks", person="me"))]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "show my tasks please", 7, 5, "")
+    assert out["trace"]["self"] == "unchecked" and out["trace"]["spec"]["person"] == "me" and out["answer"]
+
+
+def test_a_revision_that_writes_me_back_is_settled_without_a_second_small_call(monkeypatch, tmp_path, planz):
+    """No task has these words, so the model is asked again and answers with the same "me" spec: the turn's
+    memo takes the filter out again and the loop ends."""
+    me = _spec(subject="tasks", person="me", text="fireworks permit")
+    llm = FakeLLM({"ChatAction": [_action(action="query", question="Fireworks permit tasks", spec=me)],
+                   "WhoseRows": [_whose("not_own")]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "tasks about the fireworks permit", 7, 5, "")
+    kinds = [k for k, _ in llm.calls]
+    assert out["trace"]["revised"] is True and kinds.count("ChatAction") == 2 and kinds.count("WhoseRows") == 1
+    assert "person" not in out["trace"]["spec"] and out["trace"]["self"] == "dropped"
+
+
+
+def test_action_step_uses_the_reasoning_model_first_and_falls_back(monkeypatch, tmp_path, planz):
+    spec = _spec(subject="tasks", person="Lan")
+    plain = FakeLLM({"ChatAction": [_action(action="query", question="Tasks of Lan", spec=spec)]})
+    thinking = FakeLLM({"ChatAction": [_action(action="query", question="Tasks of Lan (reasoned)", spec=spec)]})
+    bot = _act_bot(monkeypatch, tmp_path, planz, plain)
+    assert bot.act_llm is None                      # this model has no such mode: the usual model decides
+    bot.act_llm = thinking
+    bot.answer_with_details("c1", "Show the tasks of Lan", 7, 5, "")
+    assert [k for k, _ in thinking.calls] == ["ChatAction"] and "ChatAction" not in [k for k, _ in plain.calls]
+
+    class Broken:
+        model_name = "broken"
+
+        def with_structured_output(self, schema, **kw):
+            raise RuntimeError("400 reasoning not supported")
+    bot.act_llm = Broken()
+    out = bot.answer_with_details("c2", "Show the tasks of Lan", 7, 5, "")
+    assert [k for k, _ in plain.calls].count("ChatAction") == 1 and out["trace"]["path"] == "builder"
+
+
+def test_not_stored_and_read_only_replies_are_written_by_code(monkeypatch, tmp_path, planz):
+    """The model picks the kind; whatever it wrote in reply is not sent."""
+    llm = FakeLLM({"ChatAction": [_action(action="reply", question="Hung's phone number", reply="It is 0901 234 567.",
+                                          reply_kind="not_stored", about="Hung's mobile number")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "do we have Hung's mobile number?", 7, 5, "")
+    assert out["trace"]["path"] == "reply" and out["trace"]["reply_kind"] == "not_stored"
+    assert "0901" not in out["answer"] and "does not store" in out["answer"]
+    llm = FakeLLM({"ChatAction": [_action(action="reply", question="Assign the slides task to Anna", reply="Done!",
+                                          reply_kind="decline_write", about="assign the slides task to Anna")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c2", "please assign the slides task to Anna", 7, 5, "")
+    assert "Done" not in out["answer"] and "only read" in out["answer"]
+    assert [k for k, _ in llm.calls] == ["ChatAction"]            # no writing call
+
+
+def test_small_talk_reply_is_still_the_models_text(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="reply", question="thanks", reply="You're welcome!")]})
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "thanks a lot", 7, 5, "")
+    assert "You&#x27;re welcome!" in out["answer"] and "reply_kind" not in out["trace"]
+
+
+def test_overview_is_computed_by_code_and_written_from_its_points(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="overview", question="How is the event going?")]},
+                  text=lambda prompt: "<p>written from the figures</p>")
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "how is the event going overall?", 7, 5, "")
+    assert out["trace"]["path"] == "overview" and out["tool"] == "overview"
+    assert out["answer"] == "<p>written from the figures</p>"
+    written = [p for k, p in llm.calls if k == "text"]
+    assert len(written) == 1 and "Figures:" in written[0] and '"tasks"' in written[0]   # the numbers came from code
+    assert bot.memory.last_state("c1")["action"] == "overview"
+
+
+def test_overview_sends_the_points_as_a_list_when_the_writing_call_fails(monkeypatch, tmp_path, planz):
+    def broken(prompt):
+        raise RuntimeError("timeout")
+    llm = FakeLLM({"ChatAction": [_action(action="overview", question="What needs attention?")]}, text=broken)
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    monkeypatch.setattr(bot_overview(), "attention_points",
+                        lambda figures: [{"kind": "overdue_tasks", "fact": "2 open tasks are past the deadline.",
+                                          "numbers": {"overdue": 2}, "rows": [{"title": "Book venue"}]}])
+    out = bot.answer_with_details("c1", "what needs attention?", 7, 5, "")
+    assert out["trace"]["path"] == "overview" and out["trace"]["overview"]["problem"].startswith("answer:")
+    assert out["answer"] == "<ul><li>2 open tasks are past the deadline.</li></ul>"
+    assert bot.memory.last_state("c1")["shown"] == ["Book venue"]
+
+
+def test_overview_of_a_part_of_the_event_is_computed_from_that_part(monkeypatch, tmp_path, planz):
+    part = _spec(subject="tasks", person="me", person_part="assignee")
+    llm = FakeLLM({"ChatAction": [_action(action="overview", question="What should I do first?", spec=part)],
+                   "WhoseRows": [_whose("own")]}, text="<p>Start with the venue.</p>")
+    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
+    out = bot.answer_with_details("c1", "what should I handle first", 7, 5, "")
+    assert out["trace"]["path"] == "overview" and out["trace"]["self"] == "own"
+    assert out["trace"]["overview_scope"]["person"] == "the user asking"
+    asked = llm.calls[-1][1]
+    assert '"scope"' in asked and '"open_tasks"' in asked and '"budget"' not in asked   # the part's figures only
+    state = bot.memory.last_state("c1")
+    assert state["action"] == "overview" and state["spec"]["person"] == "me" and state["asked_self"] is True
+    assert state["spec"]["status"] == "open"
+    # A part the builder cannot place: the whole event's overview answers.
+    llm = FakeLLM({"ChatAction": [_action(action="overview", question="How is Zed doing?",
+                                          spec=_spec(subject="tasks", person="Zed Nobody"))]}, text="<p>Fine.</p>")
+    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c2", "how is Zed doing", 7, 5, "")
+    assert out["trace"]["path"] == "overview" and "overview_scope" not in out["trace"]
+
+
+def bot_overview():
+    return import_graph_module("modules.services.graphs.event_database.overview")
+
+
+def test_action_prompt_lists_what_is_stored_and_what_the_chat_cannot_do(monkeypatch, tmp_path, planz):
+    llm = FakeLLM({"ChatAction": [_action(action="reply", question="hi", reply="Hello!")]})
+    _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "hi", 7, 5, "")
+    asked = next(p for k, p in llm.calls if k == "ChatAction")
+    assert "Not stored (say so plainly" in asked and "The chat is read only" in asked and "- overview:" in asked
+
+
+def test_empty_list_for_title_words_asks_whether_they_are_a_category():
+    ca = import_graph_module("modules.services.graphs.event_database.chat_action")
+    qb = import_graph_module("modules.services.graphs.event_database.query_builder")
+    empty = {"rows": [], "note": None}
+    line = ca.observation(qb.QuerySpec(subject="tasks", text="technical", status="overdue"), empty)
+    assert "'technical'" in line and "category" in line and "milestone" in line
+    assert ca.observation(qb.QuerySpec(subject="tasks", status="overdue"), empty) == "The spec ran and returned no rows."
+
+
+def test_model_written_list_cut_by_the_row_cap_states_the_real_total(monkeypatch, tmp_path, db):
+    bot = _bot(monkeypatch, tmp_path, db, FakeLLM({}))
+    mod = import_graph_module("modules.services.graphs.event_database.event_sql")
+    monkeypatch.setattr(mod, "MAX_ROWS", 1)
+    checked = guard.check_sql(GOOD, project_id=7, allowed_tables=bot.tables, max_rows=1)
+    from types import SimpleNamespace
+    query = SimpleNamespace(statement=checked["sql"], result=bot.database._execute(checked["sql"]))
+    every = len(bot.database._execute(GOOD))
+    assert len(query.result) == 1 < every
+    state = {}
+    bot._count_behind_limit(state, checked, query)
+    assert state["tool_total"] == every and f"{every} rows match in all" in state["tool_note"]
+    # the model's own LIMIT is what the user asked for ("top 2"): nothing is added
+    own = guard.check_sql(GOOD + " LIMIT 1", project_id=7, allowed_tables=bot.tables, max_rows=1)
+    state = {}
+    bot._count_behind_limit(state, own, query)
+    assert state == {}
+    # a count that fails leaves the list and says it may be cut
+    monkeypatch.setattr(bot.database, "_execute", lambda *a, **k: 1 / 0)
+    state = {}
+    bot._count_behind_limit(state, checked, query)
+    assert "may not be complete" in state["tool_note"] and "tool_total" not in state

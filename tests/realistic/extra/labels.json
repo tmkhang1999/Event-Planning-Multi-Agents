@@ -1,0 +1,405 @@
+{
+ "about": "Question type of the extra messages (ids x*), on the dev2 event: 40 messages for the leaves the three realistic sets barely cover (overview, advice from the data, a role or group as the subject, a missing referent as a first message, vague messages, write requests, things not stored). Texts by ChatGPT (chatgpt_messages.jsonl, with the leaf it was asked to write); labels by Claude with the codebook of ../behaviour_labels.json.",
+ "labels": {
+  "x01-t1": {
+   "intent": "overview",
+   "entity": "mixed",
+   "scope": "whole_event",
+   "time": "none",
+   "turn_role": "first",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x01-t2": {
+   "intent": "advice_writing",
+   "entity": "people",
+   "scope": "whole_event",
+   "time": "relative",
+   "turn_role": "new_topic",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x01-t3": {
+   "intent": "write_request",
+   "entity": "people",
+   "scope": "role_or_group",
+   "time": "none",
+   "turn_role": "same_topic",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x02-t1": {
+   "intent": "lookup_field",
+   "entity": "tasks",
+   "scope": "one_item",
+   "time": "none",
+   "turn_role": "first",
+   "ambiguity": "missing_referent",
+   "needs_text": false,
+   "note": ""
+  },
+  "x03-t1": {
+   "intent": "list",
+   "entity": "tasks",
+   "scope": "role_or_group",
+   "time": "relative",
+   "turn_role": "first",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x03-t2": {
+   "intent": "advice_writing",
+   "entity": "tasks",
+   "scope": "role_or_group",
+   "time": "milestone_relative",
+   "turn_role": "same_topic",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x03-t3": {
+   "intent": "not_stored",
+   "entity": "people",
+   "scope": "one_item",
+   "time": "none",
+   "turn_role": "new_topic",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x04-t1": {
+   "intent": "other",
+   "entity": "none",
+   "scope": "none",
+   "time": "none",
+   "turn_role": "first",
+   "ambiguity": "vague",
+   "needs_text": false,
+   "note": "asks for a check with no subject"
+  },
+  "x05-t1": {
+   "intent": "advice_writing",
+   "entity": "money",
+   "scope": "whole_event",
+   "time": "none",
+   "turn_role": "first",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x05-t2": {
+   "intent": "not_stored",
+   "entity": "money",
+   "scope": "whole_event",
+   "time": "none",
+   "turn_role": "new_topic",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x06-t1": {
+   "intent": "check_yesno",
+   "entity": "tasks",
+   "scope": "one_item",
+   "time": "none",
+   "turn_role": "first",
+   "ambiguity": "missing_referent",
+   "needs_text": false,
+   "note": ""
+  },
+  "x07-t1": {
+   "intent": "list",
+   "entity": "tasks",
+   "scope": "role_or_group",
+   "time": "state",
+   "turn_role": "first",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x07-t2": {
+   "intent": "list",
+   "entity": "tasks",
+   "scope": "role_or_group",
+   "time": "state",
+   "turn_role": "refine",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x08-t1": {
+   "intent": "overview",
+   "entity": "mixed",
+   "scope": "whole_event",
+   "time": "none",
+   "turn_role": "first",
+   "ambiguity": "vague",
+   "needs_text": false,
+   "note": ""
+  },
+  "x09-t1": {
+   "intent": "overview",
+   "entity": "mixed",
+   "scope": "whole_event",
+   "time": "none",
+   "turn_role": "first",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x09-t2": {
+   "intent": "advice_writing",
+   "entity": "people",
+   "scope": "whole_event",
+   "time": "none",
+   "turn_role": "new_topic",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x09-t3": {
+   "intent": "write_request",
+   "entity": "tasks",
+   "scope": "one_item",
+   "time": "absolute",
+   "turn_role": "new_topic",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x10-t1": {
+   "intent": "not_stored",
+   "entity": "people",
+   "scope": "whole_event",
+   "time": "none",
+   "turn_role": "first",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x11-t1": {
+   "intent": "list",
+   "entity": "tasks",
+   "scope": "role_or_group",
+   "time": "relative",
+   "turn_role": "first",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x11-t2": {
+   "intent": "write_request",
+   "entity": "people",
+   "scope": "role_or_group",
+   "time": "relative",
+   "turn_role": "same_topic",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x12-t1": {
+   "intent": "check_yesno",
+   "entity": "tasks",
+   "scope": "one_item",
+   "time": "none",
+   "turn_role": "first",
+   "ambiguity": "missing_referent",
+   "needs_text": false,
+   "note": ""
+  },
+  "x13-t1": {
+   "intent": "overview",
+   "entity": "mixed",
+   "scope": "whole_event",
+   "time": "none",
+   "turn_role": "first",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x13-t2": {
+   "intent": "list",
+   "entity": "tasks",
+   "scope": "role_or_group",
+   "time": "none",
+   "turn_role": "refine",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x14-t1": {
+   "intent": "overview",
+   "entity": "mixed",
+   "scope": "whole_event",
+   "time": "none",
+   "turn_role": "first",
+   "ambiguity": "vague",
+   "needs_text": false,
+   "note": ""
+  },
+  "x15-t1": {
+   "intent": "overview",
+   "entity": "mixed",
+   "scope": "whole_event",
+   "time": "none",
+   "turn_role": "first",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x15-t2": {
+   "intent": "count_sum",
+   "entity": "tasks",
+   "scope": "role_or_group",
+   "time": "none",
+   "turn_role": "new_topic",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x16-t1": {
+   "intent": "lookup_field",
+   "entity": "money",
+   "scope": "one_item",
+   "time": "none",
+   "turn_role": "first",
+   "ambiguity": "missing_referent",
+   "needs_text": false,
+   "note": ""
+  },
+  "x17-t1": {
+   "intent": "advice_writing",
+   "entity": "tasks",
+   "scope": "self",
+   "time": "relative",
+   "turn_role": "first",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x17-t2": {
+   "intent": "not_stored",
+   "entity": "none",
+   "scope": "none",
+   "time": "absolute",
+   "turn_role": "new_topic",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x18-t1": {
+   "intent": "lookup_field",
+   "entity": "tasks",
+   "scope": "one_item",
+   "time": "none",
+   "turn_role": "first",
+   "ambiguity": "missing_referent",
+   "needs_text": false,
+   "note": ""
+  },
+  "x19-t1": {
+   "intent": "overview",
+   "entity": "mixed",
+   "scope": "whole_event",
+   "time": "none",
+   "turn_role": "first",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x19-t2": {
+   "intent": "write_request",
+   "entity": "tasks",
+   "scope": "one_item",
+   "time": "absolute",
+   "turn_role": "new_topic",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x20-t1": {
+   "intent": "overview",
+   "entity": "mixed",
+   "scope": "whole_event",
+   "time": "none",
+   "turn_role": "first",
+   "ambiguity": "vague",
+   "needs_text": false,
+   "note": ""
+  },
+  "x21-t1": {
+   "intent": "overview",
+   "entity": "mixed",
+   "scope": "whole_event",
+   "time": "none",
+   "turn_role": "first",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x21-t2": {
+   "intent": "advice_writing",
+   "entity": "tasks",
+   "scope": "whole_event",
+   "time": "milestone_relative",
+   "turn_role": "new_topic",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x22-t1": {
+   "intent": "list",
+   "entity": "tasks",
+   "scope": "role_or_group",
+   "time": "none",
+   "turn_role": "first",
+   "ambiguity": "missing_referent",
+   "needs_text": false,
+   "note": ""
+  },
+  "x23-t1": {
+   "intent": "not_stored",
+   "entity": "none",
+   "scope": "whole_event",
+   "time": "relative",
+   "turn_role": "first",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x23-t2": {
+   "intent": "write_request",
+   "entity": "milestones",
+   "scope": "one_item",
+   "time": "absolute",
+   "turn_role": "new_topic",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x24-t1": {
+   "intent": "not_stored",
+   "entity": "money",
+   "scope": "whole_event",
+   "time": "none",
+   "turn_role": "first",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  },
+  "x24-t2": {
+   "intent": "write_request",
+   "entity": "money",
+   "scope": "one_item",
+   "time": "relative",
+   "turn_role": "new_topic",
+   "ambiguity": "none",
+   "needs_text": false,
+   "note": ""
+  }
+ }
+}

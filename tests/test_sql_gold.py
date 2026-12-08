@@ -44,6 +44,17 @@ def rows_match(expected, rows) -> tuple[bool, str]:
     return True, ""
 
 
+def count_named(expected, rows) -> bool:
+    """The reference is one row holding a count, and the result lists that many rows by title: the chat
+    answers a small count with the rows themselves (query_builder.SMALL_COUNT)."""
+    rows = [list(r.values()) if isinstance(r, dict) else list(r) for r in rows or []]
+    if len(expected or []) != 1 or not rows or len(rows) > 10:
+        return False
+    if not all(r and isinstance(r[0], str) and r[0].strip() for r in rows):
+        return False
+    return _norm(len(rows)) in [_norm(v) for v in expected[0] if isinstance(v, (int, float)) and not isinstance(v, bool)]
+
+
 def matches_case(case, rows) -> tuple[bool, str]:
     """rows_match against 'expect', or against any answer listed in 'expect_any'."""
     reasons = []
@@ -59,6 +70,8 @@ def test_rows_match():
     assert rows_match([["Venue", 100]], [{"t": "venue", "b": 100.0, "extra": 1}])[0]
     assert not rows_match([["Venue"]], [{"t": "Venue"}, {"t": "Catering"}])[0]
     assert not rows_match([["A"], ["A"]], [{"t": "A"}, {"t": "B"}])[0]
+    assert count_named([[2]], [{"t": "A"}, {"t": "B"}]) and not count_named([[3]], [{"t": "A"}, {"t": "B"}])
+    assert not count_named([[1]], [{"n": 1}])
 
 
 @pytest.fixture(scope="module")

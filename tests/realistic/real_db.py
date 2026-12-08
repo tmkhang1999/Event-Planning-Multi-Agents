@@ -1,7 +1,11 @@
-"""Fake PlanZ DB from the ChatGPT dataset (data/dataset.json): project 7 is the wedding, project 8 a decoy.
+"""Fake PlanZ DB from a ChatGPT-made dataset: project 7 is the event, project 8 a decoy.
 
 make_real_db(path) -> (db, people) where people maps "First Last" -> user id. Run from the repo root.
+REAL_DATA picks the dataset: unset or "dev" = data/dataset.json (wedding, dev set),
+"heldout" = heldout/data/dataset2.json (company year-end party, held-out set), "dev2" =
+dev2/data/dataset3.json (two-day tech conference, second dev set), or a path to a JSON file.
 """
+import os
 import json
 import sqlite3
 import sys
@@ -13,7 +17,16 @@ sys.path[:0] = [str(REPO), str(REPO / "tests")]
 from fake_planz import SCHEMA, MySQLOnSQLite, _register  # noqa: E402
 from sqlalchemy import create_engine, event  # noqa: E402
 
-DATA = HERE / "data" / "dataset.json"
+DATASETS = {"dev": HERE / "data" / "dataset.json", "heldout": HERE / "heldout" / "data" / "dataset2.json",
+            "dev2": HERE / "dev2" / "data" / "dataset3.json"}
+
+
+def data_path():
+    key = os.getenv("REAL_DATA", "dev")
+    path = DATASETS.get(key, Path(key))
+    if not path.is_file():
+        raise FileNotFoundError(f"REAL_DATA={key!r}: no dataset at {path}")
+    return path
 STATUS = {"todo": 1, "in_progress": 2, "done": 3}
 PRIORITY = {"low": 1, "medium": 2, "high": 3}
 OWNER_ID = 99  # the agency owner: can chat, has no tasks
@@ -24,7 +37,7 @@ def _dt(d):
 
 
 def make_real_db(path):
-    a = json.loads(DATA.read_text(encoding="utf-8"))
+    a = json.loads(data_path().read_text(encoding="utf-8"))
     con = sqlite3.connect(str(path))
     con.executescript(SCHEMA)
     p = a["project"]
@@ -75,10 +88,12 @@ INSERT INTO planz_settings VALUES ('currency_symbol', '$');
     return MySQLOnSQLite(engine), people
 
 
-def load_messages():
+def load_messages(files=None):
+    """Messages of the dev set (data/chat1..5.jsonl), or of the given JSONL files."""
+    files = files or [HERE / "data" / f"chat{i}.jsonl" for i in range(1, 6)]
     rows = []
-    for i in range(1, 6):
-        for line in (HERE / "data" / f"chat{i}.jsonl").read_text(encoding="utf-8").splitlines():
+    for f in files:
+        for line in Path(f).read_text(encoding="utf-8").splitlines():
             if line.strip():
                 rows.append(json.loads(line))
     return rows

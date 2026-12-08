@@ -35,3 +35,18 @@ def test_unknown_when_nothing_to_go_on():
 def test_instruction_names_the_language():
     assert "Vietnamese" in language_instruction("vi") and "English" in language_instruction("en")
     assert language_instruction("vi").isascii()
+
+
+@pytest.mark.parametrize("text,expect", [
+    # chat about tasks and money typed without accents: "the", "a", "to" are Vietnamese here
+    ("10tr la coc hay thanh toan het r a", "vi"),
+    ("the chi minh lo a", "vi"),
+    ("ha gui chua e", "vi"),
+    ("Minh xong viec chua b", "vi"),
+    ("the venue in Da Nang is booked", "en"),
+    ("show me the tasks due next week", "en"),
+    ("anything else?", "en"),
+    ("ok", None),
+])
+def test_detect_language_in_chat(text, expect):
+    assert detect_language(text) == expect

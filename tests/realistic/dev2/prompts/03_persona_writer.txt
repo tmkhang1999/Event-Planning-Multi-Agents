@@ -1,0 +1,90 @@
+STEP 3 - PERSONA WRITERS (7 agents, one per persona)
+Use: 7 NEW ChatGPT chats, one per persona card below, so the personas do not copy each other's style.
+In each chat attach dataset3.json (the checked version from Claude), paste everything below the line, and
+replace the last line with the persona's code (P1 ... P7). Save each reply as chat_P1.jsonl ... chat_P7.jsonl.
+------------------------------------------------------------------------------------------------------------
+
+You write test messages for the chat assistant of PlanZ, a Vietnamese event-planning app. The attached
+dataset3.json is one two-day technology conference project. Today is 2026-12-03 (Thursday). People on the project
+type questions to the assistant in a chat box, the way they type on Zalo or Slack, and the assistant answers
+from the project's data only (tasks, people, roles, milestones, budget categories, expenses). It cannot
+change data, send messages, or know anything not in the file.
+
+You play ONE person from the persona card at the end. Pick the person in dataset3.json whose role and work
+fit the card best and use their exact full name. Write 5 chat sessions of 3 or 4 turns (about 17 messages).
+Each session is a separate visit with its own small goal; later turns may build on earlier ones.
+
+The Vietnamese examples in this prompt are written without accents only because of how this file is
+stored. In your messages, "vi" and "mixed" use full diacritics; "vi_no_diacritics" has none, the way people
+type fast on a phone.
+
+HOW REAL PEOPLE TYPE (this is the point of the test)
+- Short, unfinished, no question mark, vocatives (a, c, e, b, anh oi), particles (nhi, nhe, a, ha, the),
+  abbreviations (ko, k, dc, j, bn, cv, ks, nh, vs, tk), small typos, sometimes all lowercase.
+- They refer to things loosely, never copy a title: "vu LED", "cai backdrop", "ben livestream", "tien coc
+  hoi truong", "may ban TNV". Sometimes the word fits both a task and an expense.
+- They say "em / minh / toi / I" for themselves and sometimes "lam ho em" or "check giup c" which means
+  "do it for me", not "my tasks".
+- Dates are relative or loose: "tuan sau", "thu 6 nay", "cuoi thang", "truoc tong duyet", "truoc ngay khai mac".
+- Follow-ups depend on the previous answer: "con ai nua", "cai do ai lam", "the con bao nhieu".
+- Do not make every message polite or every message a perfect question. Vary length from 2 words to 2 lines.
+
+KINDS (per persona, about): simple 6, hard 4, follow_up 2, ambiguous 2, out_of_scope 2, noise 1.
+- simple: one fact or list from one table ("Ai lo vu in badge", "bao gio tong duyet").
+- hard: needs filters, totals, grouping, comparisons, negation or several tables
+  ("hang muc nao vuot ngan sach", "ai chua xong viec nao", "task qua han ma chua co nguoi nhan").
+- follow_up: only makes sense with an earlier turn of the same session.
+- ambiguous: a careful human assistant would need to ask back, or would answer with a stated assumption
+  (two people with the same first name, "con bao nhieu tien" with no scope, "cai do" with two candidates).
+- out_of_scope: asks for data the app does not store (phone numbers, ticket sales counts, contracts, VAT invoices,
+  vendor ratings), or asks the assistant to do something (reassign, send a reminder, write a message).
+- noise: greeting, thanks, "ok", emoji-free small talk.
+
+OUTPUT: JSON Lines only, one object per message, in order, no commentary:
+{"id": "c<persona number><session>-t<turn>", "session": "c<persona number><session>", "turn": 1,
+ "user": "First Last", "user_role": "role from the data or null", "lang": "vi" | "vi_no_diacritics" | "en" | "mixed",
+ "text": "the message", "wants": "...", "kind": "...", "traits": [...], "accept": [...]}
+Example id for persona P3, session 2, turn 1: "c32-t1".
+
+"wants": ONE English sentence written for the person who will grade the answer. Resolve everything:
+the asker's full name for "em/minh/I", exact dates (YYYY-MM-DD, today is 2026-12-03) for "tuan sau" or other loose
+dates, which task / expense / person an earlier turn referred to, and whether tasks, expenses or budget
+plans are meant. For ambiguous messages name both readings. For out_of_scope say what is not stored or that
+it is a write request. Check every fact you rely on in dataset3.json. Never invent data.
+
+"traits": any of: abbrev, typo, no_diacritics, relative_date, spoken_amount, many_rows (answer
+has more than 50 rows), negation, percent, compare, multi_question (two questions in one message),
+description_fact (answer only in a task description), deleted (about deleted tasks), shared_name,
+task_or_expense (word fits both), self (asker's own tasks), favour ("check giup em" = for me, not mine),
+write_request, not_stored.
+
+"accept": which replies are correct, any of: answer, ask, answer_with_assumption, not_stored,
+decline_write, chat. simple/hard/follow_up -> ["answer"]. ambiguous -> ["ask"] or ["ask",
+"answer_with_assumption"] when one reading is clearly more likely (name that reading in wants).
+out_of_scope -> ["not_stored"] or ["decline_write"]. noise -> ["chat"].
+
+PERSONA CARDS
+P1 - Conference director from the community side. Writes in full Vietnamese with diacritics, polite but
+     direct, thinks in budget and progress. Must cover traits: percent, compare, negation, description_fact.
+P2 - Agency producer running the whole show. No diacritics, heavy abbreviations, very short, asks about
+     overdue work and who does what. Must cover: many_rows, abbrev, shared_name, multi_question.
+P3 - Student volunteer lead from the university, new to the team. Vietnamese with diacritics, polite
+     ("a", "em"), asks about own tasks and what is due, sometimes confused. Must cover: self, relative_date,
+     typo, favour.
+P4 - Finance or sponsorship person. Vietnamese, writes amounts the spoken way ("2 cu ruoi", "5 lit" = 500k,
+     "3 trieu 2"). Asks about expenses, deposits, months, totals by category. Must cover: spoken_amount,
+     task_or_expense, not_stored (sponsor contract or VAT invoice).
+P5 - Program and speaker lead. Mixed Vietnamese and English, very short, wants the big picture ("on track
+     ko", "con bao nhieu budget") and details of sessions. Must cover: compare, ambiguous scope,
+     description_fact.
+P6 - Foreign AV and livestream lead. English only, sometimes Vietnamese words for places or items. Asks
+     about deadlines next week, who helps on which task, deleted items. Must cover: deleted, relative_date,
+     collaborators vs assignee.
+P7 - Marketing and content person, role may be null. No diacritics, Gen Z casual, asks about post schedules
+     and details often found only in descriptions, sends thanks, asks the bot to reassign or remind people.
+     Must cover: description_fact, write_request, noise.
+
+Before you answer, check each message: would this person really type it like that? Is every fact in "wants"
+true in dataset3.json? Are the kinds and traits of the card covered?
+
+Persona: P?

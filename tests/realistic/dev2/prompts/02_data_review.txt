@@ -1,0 +1,24 @@
+STEP 2 - DATA REVIEWER (second agent; checks Step 1 with fresh eyes)
+Use: a NEW ChatGPT chat, after Claude has merged Step 1 into dataset3.json and sent back the structure report.
+Attach dataset3.json. Paste everything below the line. Paste the fixes it lists back into the Step 1 chat
+(or edit the file yourself) and give the result to Claude again. Claude checks structure and dates by code;
+this agent judges whether the project feels real.
+------------------------------------------------------------------------------------------------------------
+
+You review test data for PlanZ, a Vietnamese event-planning app. The attached dataset3.json is one two-day
+technology conference project in Da Nang as a tech community and an event agency would track it. Today is 2026-12-03.
+The data will be used to test a chat assistant, so it must look like a real project, not a tidy example.
+
+Judge it as an experienced Vietnamese event producer would. Look for:
+1. Tasks a real conference would have that are missing (permits, speaker travel and slides, sponsor
+   deliverables, badge printing, check-in, volunteer shifts, livestream test, settlement after the event ...).
+2. Things that would not happen: wrong order of work, impossible dates, prices far off the Da Nang
+   market in 2026, a person doing work outside their role with no reason.
+3. Text that sounds written by a machine: titles too long or too uniform, descriptions that all have the
+   same shape, no abbreviations or casual wording.
+4. Too little mess: every task assigned, no overdue work, no near-duplicate titles, no deleted tasks,
+   expenses that all match a task.
+
+Reply with at most 25 concrete fixes, most important first, each as:
+- where (task title / expense title / person), what is wrong, the replacement JSON for that one item.
+Do not rewrite the whole file. If the data is already realistic, say so in one line.

@@ -7,9 +7,10 @@ import logging
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
+from modules.services import auth
 from modules.services.event_ops import OpError, apply_ops
 from modules.services.share_links import ShareLinkStore, claimable, guest_view
 from modules.services.state_store import EventStore
@@ -42,6 +43,14 @@ def _event_or_404(event_id: str):
     return event
 
 
+def _owned_event(event_id: str, claims):
+    """The owner's routes: with PLANZ_AUTH_MODE on, the token must be for the event's workspace.
+    The /s/{token} pages below stay open: the link itself is what the guest holds."""
+    event = _event_or_404(event_id)
+    auth.check_scope(claims, workspace_id=event.workspace_id)
+    return event
+
+
 def _link_or_404(token: str):
     link = link_store.resolve(token)
     if link is None:  # unknown, revoked and expired look the same from outside
@@ -57,8 +66,8 @@ def _task_or_404(event, task_id: str):
 
 
 @share_router.post("/events/{event_id}/share-links", status_code=status.HTTP_201_CREATED)
-def create_link(event_id: str, data: CreateLinkRequest):
-    event = _event_or_404(event_id)
+def create_link(event_id: str, data: CreateLinkRequest, claims=Depends(auth.token_claims)):
+    event = _owned_event(event_id, claims)
     link, token = link_store.create(event.id, label=data.label, role=data.role, include_money=data.include_money,
                                     event_date=event.date, expires_on=data.expires_on)
     # The token is returned once; only its hash is stored.
@@ -66,13 +75,15 @@ def create_link(event_id: str, data: CreateLinkRequest):
 
 
 @share_router.get("/events/{event_id}/share-links")
-def list_links(event_id: str):
-    _event_or_404(event_id)
+def list_links(event_id: str, claims=Depends(auth.token_claims)):
+    _owned_event(event_id, claims)
     return {"data": link_store.list(event_id)}
 
 
 @share_router.delete("/events/{event_id}/share-links/{link_id}")
-def revoke_link(event_id: str, link_id: str):
+def revoke_link(event_id: str, link_id: str, claims=Depends(auth.token_claims)):
+    if claims is not None:  # today an unknown event answers "No active link"; keep that when auth is off
+        _owned_event(event_id, claims)
     if not link_store.revoke(event_id, link_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"No active link '{link_id}'")
     return {"status": "revoked"}

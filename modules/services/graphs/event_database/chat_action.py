@@ -20,38 +20,109 @@ from utils.vn_parsing import normalize_text
 
 from .query_builder import SELF_VALUES, QuerySpec
 
-# Words showing the asker means their own tasks ("viec cua em", "minh co phai...", "my tasks"). Without one, a
-# "me" filter is dropped: on 250 realistic messages gpt-6-luna added it to whole-team questions ("co ai...",
-# "cho a so task..." = "show me", "toan bo task") and kept it from an earlier turn. "cho em" counts only at the
-# end of a message ("list task decor cho minh"); before a verb it means "show me".
-_ME = r"(?:em|minh|toi|tui|anh|a|chi|c|tao|to)"
-_SELF_CUE = re.compile(
-    rf"\b(?:cua|giao cho|danh cho|phan cho|cung|voi) {_ME}\b"
-    rf"|\bcho {_ME}\s*(?:nhe|nha|nhi|voi|a|ak|di|ko|k|khong)?\s*\??$"
-    rf"|\b{_ME} (?:con |da |dang |co viec|co task|co phai|co nam|co trong|co duoc|con viec|phai|can lam|phu trach"
-    r"|dung ten|lam cung|phoi hop|ho tro|duoc giao|tham gia)"
-    r"|\b(?:my|mine|i'm|i am|i have|i need|am i|do i|with me|involving me|assigned to me)\b")
+# Whose rows. The action step sets person 'me' too often ("check ho c" = a favour asked) and, asked for its
+# evidence inside the same 27-field answer, leaves the evidence empty; asked again to "quote or remove", it
+# removes filters the user did ask for. So a "me" filter is settled by ONE small question of its own
+# (WHOSE_PROMPT), neutral and with nothing else to decide. On two events that kept 34 of 35 filters the user
+# asked for and none they did not; cue patterns kept 27 and added 6, the quote check kept 25 and added 2.
+WHOSE_PROMPT = """A user of an event-planning app sent a message. Decide whose tasks or rows the message asks about.
+
+- own: the message itself says the user asks about their OWN tasks or rows (what they must do, what is assigned to them, what they help with, tasks they are or are not responsible for).
+- continues_previous: the message names no owner and only narrows or continues the previous question ("only the overdue ones", "and next week?").
+- not_own: it asks about the whole event, a team, another person or one item; or the pronoun only addresses the assistant or asks a favour ("check for me", "show me", "giup em", "ho c", "cho a xem", a final "e"/"a" particle); or "nha minh" / "our" meaning the family or the whole event.
+
+Vietnamese users call themselves em, minh, toi, tui, anh (a), chi (c), and address the assistant the same way.
+
+When the answer is own, also say which part the user plays on those tasks:
+- any (the default): "my tasks", "what do I have to do", "what am I on", "tasks with my name", "ben minh", "viec cua em". It covers the tasks they lead and the tasks they help on.
+- assignee: only when the message says they lead it: "I am responsible for", "assigned to me", "giao cho minh", "em phu trach", "minh chiu trach nhiem".
+- collaborator: only when it says they help: "tasks I help on", "I support", "em ho tro", "em lam cung", "can em phu".
+When the message sets one part aside to ask for the other ("besides what I lead, what do I help on"), give the part it asks FOR. When it asks for both ("my late tasks, the ones I help on too", "ca viec ho tro nua"), the part is any.
+- not_assignee: tasks that are not theirs to lead ("which tasks are not mine").
+
+The user asking: {user}
+Previous message of the user: {previous}
+Message: {message}"""
+
+
+class WhoseRows(BaseModel):
+    words: str = Field(description="The words of the message that decide it, copied as written; empty if none.")
+    scope: Literal["own", "continues_previous", "not_own"]
+    # The spec's own person_part was "assignee" for a plain "what am I on" too often; this answer replaces it.
+    part: Literal["any", "assignee", "collaborator", "not_assignee"] | None = "any"
+
+
+def keeps_self(scope: str | None, previous_asked_self: bool) -> str:
+    """What becomes of a "me" filter after the small question: "own" (the message asks for the asker's rows),
+    "continued" (it continues a turn that did), "unchecked" (the question could not be asked: the model's
+    filter stands) or "dropped"."""
+    if scope is None:
+        return "unchecked"
+    if scope == "own":
+        return "own"
+    return "continued" if scope == "continues_previous" and previous_asked_self else "dropped"
+
 
 ACTION_PROMPT = """You are the assistant inside an event-planning app. The user chats about ONE event and you can
 read its tasks, people, budgets, expenses and milestones (read only: you cannot change anything).
 
 For each message choose one action:
-- query: the message asks for this event's data and the spec below can express it. Fill spec.
-- sql: it asks for this event's data but the spec cannot express it (a comparison of two periods, a
-  percentage, arithmetic across categories, a what-if). Another system writes SQL.
+- lookup: the message is about ONE thing in this event (a task, a payment, a milestone, a budget category):
+  one of its fields (deadline, status, who does it or helps, whether it still exists), a fact written in its
+  notes (a time, a quantity, a place, a name, who provides what, what was changed), or a yes/no about it
+  ("has the cake been ordered?"). Put in find the thing asked about in a few words, with what earlier turns
+  say it is ("it", "that one", "cai nay" = the item the previous answer showed). Code searches titles and
+  notes by words and by meaning, and the answer is read from the items found: you need no exact title and
+  no spec.
+- query: the message asks for the rows that fit filters (a person, a status, dates, a category, a milestone,
+  an amount), for a count, a sum or a ranking, or for facts of the event itself. Fill spec.
+  When the answer needs TWO figures set against each other (this month against last month, what was spent
+  against the budget, done out of all as a percentage, two counts side by side, one set added to another,
+  the days between two deadlines), it is still query: fill spec with the first and spec2 with the second,
+  each a full spec of its own (a period, a status or a category differs between them). Code runs both and
+  computes the difference, the percentage, the sum and the days between; you compute nothing.
+- sql: it asks for this event's data but neither one spec nor two can express it (three or more figures,
+  arithmetic across several categories, a what-if, a condition between two columns). Another system writes
+  SQL. When only a PART of the request is beyond the spec, still fill spec with what applies and write the
+  missing part in spec.unsupported: code sends it to SQL with those filters.
 - clarify: you cannot tell what the user means even with the conversation (e.g. a first name two people
-  share, "it" with nothing earlier to refer to). Put a short question in reply.
-- reply: greetings, thanks, complaints, or anything that is not a question about this event's data:
-  requests to change data, writing help, advice, things the app does not store (guest RSVPs, weather,
-  vendor phone numbers). Put a short, polite answer in reply. Never invent data.
+  share, "it" with nothing earlier to refer to). Put a short question in reply. Also clarify when the message
+  names no item and nothing earlier does ("has it been paid?", "why are some not done?" as a first message),
+  or when a word fits two different things in this event's data ("extra costs": overspending or the
+  expenses titled as extras; "money left" for a part of the event that has no budget of its own). Do not
+  clarify what one reading of the data answers plainly.
+- overview: the message asks how the event as a whole is going, for a summary or a status report, what
+  needs attention, what is at risk, or what to do next ("tinh hinh chung sao roi", "co gi can lo khong",
+  "nen uu tien gi truoc", "give me a status update"). Code computes the event's figures and the points that
+  need attention, and the answer or advice is written from them: you need no spec. A question about one
+  number ("how many tasks are overdue", "% done") is query, not overview. The same question about a PART of
+  the event ("what should I do first this week", "anything at risk before the rehearsal", "who should I
+  chase in the catering team", "anything there to pull forward") is overview too: also fill spec with
+  subject tasks and the filters of that part (person, me, milestone, category, dates; continue the
+  previous spec when it is about the items shown before). Leave spec null for the whole event.
+- reply: greetings, thanks, complaints, or anything that is not a question about this event's data. Set
+  reply_kind: not_stored when it asks for something the app does not store (see "Not stored" below),
+  decline_write when it asks you to change data or to act (see "It cannot" below), chat for the rest
+  (small talk, writing help, general advice not about this event). For not_stored and decline_write put
+  the thing asked for in about, in the user's words; code writes the reply. For chat put a short, polite
+  answer in reply. Never invent data.
 
-Facts about one task (a time, a quantity, a note, who provides what, what was changed) are written in that
-task's description: use query with subject tasks and text = words of that task's title; the answer shows its
-description. Facts about the event itself (venue, guest count, dates) come from subject event.
+One thing or many: "when is the cake tasting due", "who helps with the seating plan", "is the fireworks task
+still there", "dat in bao nhieu thiep" (a quantity written in a task, even right after a money question) are
+lookup. A fact asked without naming its task ("what time does the band arrive") is lookup too: find = "band
+arrival time". "which tasks are overdue", "my tasks this week", "how many tasks are done" are query. Facts
+about the event itself (venue, guest count, dates) are query with subject event.
 
-Set only the filters the message or the previous spec states. Do not add person, status or dates on your
-own: "em/minh" alone in a question about a task's facts does not mean "tasks assigned to me", and a question
-about one task never needs status open.
+Money: "how much did X cost", "how much extra", "paid how much" about a thing bought or a change is a
+question about expenses (subject expenses, text = words of X), not about the task with that name.
+
+Whose rows: set person 'me' only when words of this message say the user asks about their OWN tasks or rows
+("viec cua em", "minh con viec gi", "my tasks", "am I on"), and copy those words into person_words; or when
+the previous spec has person 'me' and this message continues that question. A pronoun that addresses you or
+asks a favour ("ho c", "giup em", "dum a", "cho a xem" = show me, "check for me") is not such words, and
+neither is "em/minh" in a question about one item's facts.
+
+Set only the filters the message or the previous spec states. Do not add person, status or dates on your own.
 
 Dates: a day without a month ("hom 18 voi 19", "deadline ngay 10") is the next such day from today. A
 milestone used as a date ("ngay cuoi", "hom an hoi", "sau dam cuoi") is that milestone's date listed under
@@ -59,7 +130,7 @@ Milestones. Do not ask back for a month or a date you can read this way.
 
 Follow-ups: a short message ("con cua Minh?", "ai lam?", "liet ke ra", "the con thang truoc?") continues the
 previous turn. Start from the previous spec, change only what the new message changes, and keep its filters
-(milestone, category, dates, status). "ai lam?" after one task = people on that task.
+(milestone, category, dates, status). "ai lam?" after one task = lookup of that task.
 
 Always fill question: the user's request as one stand-alone sentence in the user's own language, with names,
 dates and filters from earlier turns written out.
@@ -74,13 +145,23 @@ Previous spec: {spec}
 Items the previous answer showed: {shown}
 
 The user asking: {user}
-Message: {message}"""
+Message: {message}{grounding}"""
 
 
 class ChatAction(BaseModel):
-    action: Literal["query", "sql", "clarify", "reply"]
+    action: Literal["lookup", "query", "overview", "sql", "clarify", "reply"]
     question: str = Field(description="The request as one stand-alone sentence in the user's language.")
+    find: str | None = Field("", description=(
+        "For lookup: the one thing asked about, in a few words, named as earlier turns name it."))
     spec: QuerySpec | None = Field(None, description="Filled when action is query; null otherwise.")
+    spec2: QuerySpec | None = Field(None, description=(
+        "For query, only when the answer needs a second figure or set to compare with, add to or divide by "
+        "the first: its full spec. Null for every other message."))
+    reply_kind: Literal["chat", "not_stored", "decline_write"] | None = Field("chat", description=(
+        "For reply: not_stored (the app does not hold it), decline_write (a request to change data or to act), "
+        "chat (anything else)."))
+    about: str | None = Field("", description=(
+        "For reply with not_stored or decline_write: what the user asked for, in a few of their own words."))
     topic: Literal["tasks", "budget", "other"] | None = Field("other", description="For sql: what it is about.")
     reply: str | None = Field("", description="For clarify and reply: the message to the user.")
     person_because: str | None = Field("", description=(
@@ -88,13 +169,24 @@ class ChatAction(BaseModel):
         "message or the conversation that tell which one (e.g. 'ben chup anh'). Empty if nothing does."))
 
 
-def state_text(history: str, last_state: dict, user: str, message: str) -> str:
+class LookupAnswer(BaseModel):
+    """The answer to a question about one item, read from the candidates the search found."""
+    used: list[int] = Field(default_factory=list, description=(
+        "Numbers of the candidates the answer is taken from; empty when none holds the answer."))
+    found: bool = Field(True, description="False when the event's data does not record what was asked.")
+    others: list[int] | None = Field(default_factory=list, description=(
+        "Numbers of other candidates the user's words fit as well as the one used and that would give a "
+        "different answer. Empty when the words point to one item, which is the usual case."))
+    answer: str = Field(description="The answer as HTML in <p> tags, in the user's language.")
+
+
+def state_text(history: str, last_state: dict, user: str, message: str, grounding: str = "") -> str:
     spec = last_state.get("spec")
     shown = last_state.get("shown") or []
     return STATE_TEMPLATE.format(history=history.strip() or "(none: this is the first message)",
                                  spec=json.dumps(spec, ensure_ascii=False) if spec else "(none)",
                                  shown="; ".join(shown) if shown else "(none)", user=user or "unknown",
-                                 message=message)
+                                 message=message, grounding=f"\n\n{grounding}" if grounding else "")
 
 
 def observation(spec: QuerySpec, result: dict) -> str | None:
@@ -107,28 +199,103 @@ def observation(spec: QuerySpec, result: dict) -> str | None:
     if note and "could be" not in note:
         return f"The spec could not run: {note}"
     if not note and spec.measure == "list" and not result.get("rows"):
+        if spec.subject == "tasks" and spec.text.strip():
+            # Words for a kind of work put in text ("the tech side") find no title; said as a fact, "you have
+            # no such tasks" is wrong. The model gets one chance to read them as a category, role or milestone.
+            return (f"The spec ran and returned no rows: no task that fits the other filters has "
+                    f"'{spec.text.strip()}' in its title or notes. If those words name a kind of work, an area "
+                    "or a team rather than one task (\"the catering side\", \"logistics\", \"ben am thanh\"), "
+                    "they are a category, a role or a milestone: use the one from the lists that covers them "
+                    "instead of text, and write in question which one you took. If they do name a task, return "
+                    "the same spec.")
         return "The spec ran and returned no rows."
     return None
 
 
-def asks_about_self(message: str) -> bool:
-    """True when the message says the asker means their own tasks (see _SELF_CUE)."""
-    return bool(_SELF_CUE.search(normalize_text(message or "")))
+def is_self(person: str | None, asker: str | None = None) -> bool:
+    """The spec's person is the user asking: 'me', or their own full name (told not to add "me", the model
+    wrote the name instead)."""
+    person = (person or "").strip()
+    return person.lower() in SELF_VALUES or (bool(asker) and normalize_text(person) == normalize_text(asker))
 
 
-def drop_unasked_self(spec: QuerySpec, message: str, previous_asked_self: bool,
-                      asker: str | None = None) -> QuerySpec | None:
-    """The spec without a "me" filter that neither this message nor the previous one asked for; None if kept.
+def without_self(spec: QuerySpec) -> QuerySpec:
+    return spec.model_copy(update={"person": "", "person_words": "", "person_part": "any"})
 
-    "me" includes the asker's own full name: told not to add "me", the model wrote the name instead.
-    """
-    person = (spec.person or "").strip()
-    is_asker = bool(asker) and normalize_text(person) == normalize_text(asker)
-    if person.lower() not in SELF_VALUES and not is_asker:
+
+# Words a user may call themselves by. They decide nothing: a task spec without a person and a message with
+# one of them only makes code ask the small question (WHOSE_PROMPT), and the model's answer decides.
+_FIRST_PERSON = frozenset("i me my mine myself im toi tui minh em anh chi tao".split())
+
+
+def needs_sql(action) -> bool:
+    """A query or overview whose spec says what it cannot express: code routes it to text-to-SQL."""
+    if action.action not in ("query", "overview") or action.spec is None:
+        return False
+    specs = [action.spec] + ([action.spec2] if action.action == "query" and action.spec2 is not None else [])
+    return any(re.sub(r"[^a-z]", "", (s.unsupported or "").lower()) not in ("", "none", "null", "na", "no")
+               for s in specs)
+
+
+def sql_context(message: str, last: dict, spec: QuerySpec | None, people: dict, uid, own: str | None = None,
+                second: QuerySpec | None = None) -> str:
+    """What the SQL writer needs beyond the stand-alone question: the user's own words, the previous question
+    and its filters, the filters read from this message, who is asking and the ids of the people named.
+    The stand-alone rewording alone lost "my late tasks too" and the scope of the turn before."""
+    last = last or {}
+    lines = [f"- The user's own words: {message.strip()[:400]}"]
+    if last.get("question"):
+        lines.append(f"- Previous question in this chat: {str(last['question'])[:300]}")
+    if last.get("spec"):
+        lines.append("- Filters of the previous answer (a follow-up keeps them unless it changes them): "
+                     + json.dumps(last["spec"], ensure_ascii=False))
+    if spec is not None:
+        fields = spec.model_dump(exclude_defaults=True)
+        fields.pop("person_words", None)
+        missing = fields.pop("unsupported", "")
+        if fields:
+            lines.append("- Filters read from this message: " + json.dumps(fields, ensure_ascii=False))
+        if missing:
+            lines.append(f"- What those filters cannot express and the SQL must do: {missing}")
+    if second is not None:
+        fields = second.model_dump(exclude_defaults=True)
+        fields.pop("person_words", None)
+        lines.append("- The answer also needs a second figure or set, with these filters: "
+                     + json.dumps(fields, ensure_ascii=False))
+    if uid is not None:
+        lines.append(f"- The person asking is {people.get(uid) or 'a team member'} (user id {uid}); 'me' in a filter is them.")
+        if own:
+            part = {"any": "the tasks they are assigned to or collaborate on", "assignee": "the tasks assigned to them",
+                    "collaborator": "the tasks they only collaborate on",
+                    "not_assignee": "tasks that are not assigned to them"}.get(own, "their tasks")
+            lines.append(f"- The message asks about their own rows: {part}.")
+    if people and len(people) <= 60:
+        lines.append("- User ids: " + "; ".join(f"{i} = {n}" for i, n in people.items()))
+    return "\n".join(lines)
+
+
+def overview_scope(spec: QuerySpec | None) -> QuerySpec | None:
+    """The spec of an overview about a part of the event, as a list of that part's open tasks; None when the
+    spec names no part (the whole event's overview answers)."""
+    if spec is None or spec.subject != "tasks":
         return None
-    if asks_about_self(message) or previous_asked_self:
+    if not any(str(getattr(spec, f) or "").strip() for f in ("person", "role", "milestone", "category", "text",
+                                                               "date_from", "date_to")):
         return None
-    return spec.model_copy(update={"person": "", "person_part": "any"})
+    return spec.model_copy(update={"measure": "list", "group_by": "", "limit": 0, "order": "",
+                                   "status": "open" if spec.status in ("any", "done", "deleted") else spec.status})
+
+
+def says_self(message: str) -> bool:
+    return bool(_FIRST_PERSON & set(re.findall(r"[a-z0-9]+", normalize_text(message or ""))))
+
+
+def may_miss_self(spec: QuerySpec | None, message: str) -> bool:
+    """A list or count of tasks with no person, team or "nobody assigned" filter, from a message that has a
+    first-person word: the spec may have lost "my" ("check ho minh task overdue ben minh")."""
+    return (spec is not None and spec.subject == "tasks" and not (spec.person or "").strip()
+            and not (spec.role or "").strip() and spec.missing != "assignee"
+            and spec.group_by not in ("person", "collaborator") and says_self(message))
 
 
 def _words(text: str) -> list:

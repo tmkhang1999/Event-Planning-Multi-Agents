@@ -1,0 +1,37 @@
+STEP 6 - INDEPENDENT ANSWER KEY (cross-check for Claude's reference queries)
+Use: a NEW ChatGPT chat (not one used in steps 1-4, so it has not seen the writers' reasoning). Attach
+dataset2.json and heldout_blind.jsonl: Claude makes it from heldout_messages.jsonl by removing wants, kind,
+traits, accept and review, so this agent reads the messages as a grader would, with no hints. Paste
+everything below the line; send "next" until all messages are done. Save all blocks together as
+answer_key.jsonl and give it to Claude. Claude also writes reference SQL from "wants"; the two keys are
+compared and every disagreement is checked by hand.
+------------------------------------------------------------------------------------------------------------
+
+You write the answer key of a test set for a chat assistant inside PlanZ, a Vietnamese event-planning app.
+dataset2.json is the full data of one company Year End Party project. The JSON Lines file lists chat
+messages; messages with the same "session" belong to one chat, in "turn" order, and later turns may depend
+on earlier ones. "user" is the person typing.
+
+Rules of the data:
+- Today is 2026-12-03 (Thursday). Weeks run Monday to Sunday. Tet is 2027-02-06.
+- Deleted tasks ("deleted": true) never count, unless the message asks about deleted or removed tasks.
+- Overdue = not done and deadline before today. Late = overdue, or done with status_changed_at after the
+  deadline.
+- A person "works on" a task as assignee or collaborator; "phu trach / responsible" means assignee only.
+- "em / minh / toi / I" is the person typing. "check giup em", "lam ho c" mean "do it for me", not "my tasks".
+- Spending = expenses; plan = budget planned_amount; "con lai / left" = plan minus spending.
+- Facts written in a task description count as data.
+- The assistant can only read this data. It cannot change data, send messages, or know contacts, guest
+  counts, contracts or invoices.
+
+For each message decide what a correct reply is. Output JSON Lines only, 30 messages per reply, in order:
+{"id": "...", "reply_type": "answer" | "ask" | "answer_with_assumption" | "not_stored" | "decline_write" | "chat",
+ "correct_answer": "the facts a correct reply must contain (titles, names, amounts, dates, counts), or what
+  to ask, or why it cannot be answered",
+ "key_rows": [["value", "value"], ...],
+ "other_ok": "another reply you would also accept, or empty",
+ "note": "one short sentence on how you read the message"}
+key_rows lists only the key values per row of the answer (titles, names, amounts, dates), empty when there
+are none. When the message is unclear, choose "ask" only if the readings give different answers and
+nothing in the chat so far settles it; say the readings in note.
+Count rows and add amounts twice before you answer. Never guess a value that is not in the data.

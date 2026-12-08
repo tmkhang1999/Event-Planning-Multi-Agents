@@ -1,0 +1,9244 @@
+{
+"c11-t2|0c6eb8180898": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c11-t2|156edf6dd7fe": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c11-t2|3d483199e1fb": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c11-t2|a00a2bc58c7e": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c11-t2|a33837abc9d4": [
+[
+"gs2:1",
+"right"
+],
+[
+"gs2:2",
+"right"
+]
+],
+"c11-t2|a8ffa812e25a": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c11-t2|d4f3c67762c7": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c11-t2|eb1f3b0d8ecb": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c11-t2|fe1fb49e4d14": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c11-t3|1415a6f86c2d": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c11-t3|632a14287091": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c11-t3|677535e186d0": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c11-t4|0be48bd06b80": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"c11-t4|77e7c9771e5d": [
+[
+"gs2:2",
+"wrong"
+],
+[
+"gs2:3",
+"wrong"
+]
+],
+"c11-t4|dd245f9abb75": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"gs1:2",
+"wrong"
+]
+],
+"c12-t1|bf5ee5dbe460": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c12-t1|c1a18c8cabfc": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c12-t1|d15c2a8449e6": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c12-t3|2c380c32b8aa": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c12-t3|59cc45e23e41": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c12-t3|643cd2c3fbcb": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c12-t3|b9fa7e02c78c": [
+[
+"gs2:3",
+"right"
+],
+[
+"gs2:4",
+"right"
+]
+],
+"c12-t3|c3411960e523": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c12-t4|4356fd851d51": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c13-t1|114d232124b0": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c13-t1|91ba28a53462": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c13-t1|a5c538ba210b": [
+[
+"gs2:1",
+"right"
+],
+[
+"gs2:4",
+"right"
+]
+],
+"c13-t1|dd1a364c7463": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c13-t1|ebd7a31670c5": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c13-t2|00dc43292781": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c13-t2|6be5a17c35d4": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c13-t2|6e680e89e06a": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c13-t2|7bea956a47dc": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c13-t2|ecb281e4e4f2": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c13-t2|effb3136e1de": [
+[
+"gs2:1",
+"right"
+],
+[
+"gs2:2",
+"right"
+]
+],
+"c13-t3|11a7b11a8fe6": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c13-t3|5bfc74b6a0dc": [
+[
+"steps123-gate",
+"partial"
+],
+[
+"gs1:1",
+"wrong"
+],
+[
+"gs2:3",
+"wrong"
+]
+],
+"c13-t3|875d111c0f70": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c13-t3|8a3d3c09c39b": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c13-t3|a39840902e49": [
+[
+"gs2:2",
+"right"
+],
+[
+"gs2:3",
+"right"
+]
+],
+"c13-t3|d64e1ef288a7": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c13-t3|d712edb2286a": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c13-t3|f8f6c95bfee4": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c14-t1|07ab8ff28e2b": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c14-t1|2aa152859fc5": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c14-t1|5398c277ce8f": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c14-t1|603afccdd59b": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c14-t1|7167fddbcbcd": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c14-t1|a32d032e0bf0": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c14-t1|ac4ba66cb9bf": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c14-t1|c7b02032091f": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c14-t1|ff034927d402": [
+[
+"gs2:3",
+"right"
+],
+[
+"gs2:4",
+"right"
+]
+],
+"c14-t2|54f3a5c33317": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c14-t2|64c629a41ce0": [
+[
+"gs2:1",
+"right"
+],
+[
+"gs2:4",
+"right"
+]
+],
+"c14-t2|a1ed9f39593f": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c14-t2|a3449ba6ebf0": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c14-t2|d7c4df4530a2": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c14-t2|f1a220cdf68c": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c14-t3|0bc7f9444b4d": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c14-t3|551afad0f7b7": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c14-t3|6b8ec706eab3": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c14-t3|6c95e50e7ddf": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c14-t3|8eeef09e9607": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c14-t3|9946bd6b9e40": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c14-t3|b8fc0dac460c": [
+[
+"gs2:1",
+"right"
+],
+[
+"gs2:2",
+"partial"
+],
+[
+"gs3:1",
+"right"
+]
+],
+"c14-t3|ca2407441905": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c14-t3|d4369b338f84": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c15-t2|156d6044df7f": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"gs1:1",
+"wrong"
+]
+],
+"c15-t2|7245004df23f": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"wrong"
+],
+[
+"fg3:2",
+"wrong"
+]
+],
+"c15-t2|73afbe4afecf": [
+[
+"ga1:1",
+"wrong"
+],
+[
+"ga1:2",
+"wrong"
+]
+],
+"c15-t2|76d48f00032e": [
+[
+"bgr:1",
+"wrong"
+],
+[
+"bgr:2",
+"partial"
+],
+[
+"bgr3:1",
+"wrong"
+]
+],
+"c15-t2|bde99d220bba": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"c15-t2|e26f1e2e7ab2": [
+[
+"fgd:1",
+"wrong"
+],
+[
+"fgd:2",
+"wrong"
+]
+],
+"c15-t3|24070ac11475": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c15-t3|8398f84986e4": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c15-t3|cbb637ae53fe": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c15-t3|df76f38f06de": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c21-t1|247ccc064dcd": [
+[
+"steps123-gate",
+"partial"
+],
+[
+"gs1:1",
+"right"
+],
+[
+"gs2:4",
+"right"
+]
+],
+"c21-t1|269e4c8ee603": [
+[
+"bgr:1",
+"partial"
+],
+[
+"bgr:2",
+"partial"
+]
+],
+"c21-t1|32c5964b253a": [
+[
+"ga1:1",
+"partial"
+],
+[
+"ga1:2",
+"partial"
+]
+],
+"c21-t1|35037ef51424": [
+[
+"ga2:1",
+"partial"
+],
+[
+"ga2:2",
+"partial"
+]
+],
+"c21-t1|486eb35a07d8": [
+[
+"gs2:2",
+"right"
+],
+[
+"gs2:3",
+"partial"
+],
+[
+"gs3:1",
+"right"
+]
+],
+"c21-t1|731793d22829": [
+[
+"fgd:1",
+"partial"
+],
+[
+"fgd:2",
+"partial"
+]
+],
+"c21-t1|a12fd429d65c": [
+[
+"fgd:1",
+"partial"
+],
+[
+"fgd:2",
+"partial"
+]
+],
+"c21-t1|f2cb7994c8a1": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"partial"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c21-t1|f521846d9555": [
+[
+"bgr:1",
+"partial"
+],
+[
+"bgr:2",
+"partial"
+]
+],
+"c21-t3|b82d57518f02": [
+[
+"final-gate",
+"partial"
+],
+[
+"steps123-gate",
+"partial"
+]
+],
+"c21-t4|ed51c6f53ff8": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c22-t1|82eabadd61c1": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c22-t1|e44d498c9f59": [
+[
+"bgr:1",
+"wrong"
+],
+[
+"bgr:2",
+"wrong"
+]
+],
+"c22-t2|067ac68c1fc8": [
+[
+"final-gate",
+"partial"
+],
+[
+"steps123-gate",
+"partial"
+]
+],
+"c22-t2|d30fee0911d1": [
+[
+"bgr:1",
+"partial"
+],
+[
+"bgr:2",
+"partial"
+]
+],
+"c22-t3|270e9f120500": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c22-t3|524e46fc0b5f": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c22-t3|654a9ece30d5": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c22-t3|9c64d28b4082": [
+[
+"gs2:3",
+"right"
+],
+[
+"gs2:4",
+"right"
+]
+],
+"c23-t1|2d5589667d54": [
+[
+"gs2:1",
+"wrong"
+],
+[
+"gs2:4",
+"wrong"
+]
+],
+"c23-t1|84f6a0ea6921": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c23-t1|f6e97afcfdc7": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c23-t2|4ff4f2939d4a": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c23-t2|6e6080799c7e": [
+[
+"final-gate",
+"partial"
+],
+[
+"steps123-gate",
+"partial"
+]
+],
+"c23-t2|7cfb03935a39": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"partial"
+],
+[
+"gs2:1",
+"partial"
+]
+],
+"c23-t2|9a9598f107b5": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c23-t3|137fee4cb27d": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c23-t3|1c1f25f0add6": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c23-t3|4688938d447c": [
+[
+"gs2:1",
+"right"
+],
+[
+"gs2:2",
+"right"
+]
+],
+"c23-t3|5673a2a8f405": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c23-t3|70fa8c386a1a": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c23-t3|9bb62b959d63": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c23-t3|c6a8cc5a4ded": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c23-t3|ef558eea3030": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c23-t4|1a234fcee7e7": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c24-t1|0f4d44d12de4": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c24-t1|41edfa4899f8": [
+[
+"gs2:2",
+"right"
+],
+[
+"gs2:3",
+"right"
+]
+],
+"c24-t1|568e79a30dae": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c24-t1|60222d402db0": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c24-t1|8ab2134b064c": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c24-t1|9626be208e58": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c24-t1|df9bd76bb8af": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c24-t2|1b8c746b26ef": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c24-t2|2590ac509b8f": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c24-t2|f9a5cfd2171b": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c24-t2|fbe80d612499": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c24-t3|080117e0bc09": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c24-t3|13cd29efbc13": [
+[
+"gs2:3",
+"right"
+],
+[
+"gs2:4",
+"right"
+]
+],
+"c24-t3|525951ac5f0f": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c24-t3|9ddc5e35d2b4": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c24-t3|f4c01708b9f1": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c24-t3|ff7c489accfd": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c25-t1|bf2c1e413620": [
+[
+"gs2:1",
+"wrong"
+],
+[
+"gs2:4",
+"wrong"
+]
+],
+"c25-t3|2f268dfd3384": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"c25-t3|5a61763eb4fd": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"gs1:1",
+"wrong"
+]
+],
+"c25-t3|b1c07cdec9e9": [
+[
+"bgr:1",
+"wrong"
+],
+[
+"bgr:2",
+"wrong"
+]
+],
+"c25-t3|bf785dcbaa1d": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c31-t3|8d0a9d6e61ff": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c31-t3|dd38860def61": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c31-t4|4356fd851d51": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c32-t1|3c54a0d0f4ab": [
+[
+"final-gate",
+"partial"
+],
+[
+"steps123-gate",
+"partial"
+]
+],
+"c32-t1|5b9fc7a2961a": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c32-t1|9ad5cbaf01a5": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c32-t1|a61b3fd7e582": [
+[
+"gs2:1",
+"right"
+],
+[
+"gs2:2",
+"right"
+]
+],
+"c32-t1|bba25a8b5909": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c32-t2|570a09a02341": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c32-t3|db29c20a33e5": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c32-t3|ee46a5a50bad": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c32-t4|24070ac11475": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c32-t4|df76f38f06de": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c33-t1|4f95d17a4494": [
+[
+"fgd:1",
+"wrong"
+],
+[
+"fgd:2",
+"wrong"
+]
+],
+"c33-t1|849eba96bf49": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c33-t1|955ce3c8bec6": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c33-t1|ab3e0fd0d1ee": [
+[
+"gs2:2",
+"right"
+],
+[
+"gs2:3",
+"right"
+]
+],
+"c33-t1|b94e97535d8c": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c33-t1|c3a6b63ad92a": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c33-t1|d08d1127ca1c": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c33-t1|d3fa77e78617": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c33-t1|f88eef005597": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c33-t2|2f96750be326": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c33-t2|4a86ce0047c9": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c33-t2|8f87218103d4": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c33-t2|bddeb0b3d62f": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c33-t3|1ffb55b94af3": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c33-t3|60907a20edf3": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c33-t3|6b0224ef21f9": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c33-t3|782039e04fd5": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c33-t3|8f7220deeef5": [
+[
+"gs2:3",
+"right"
+],
+[
+"gs2:4",
+"right"
+]
+],
+"c33-t3|99cec733ccab": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c33-t3|ad4ae2f2b2db": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c33-t3|b28716fe847e": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c33-t3|ca21df44b409": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c34-t1|007e185fe2af": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c34-t1|1b6c8844c2eb": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c34-t1|49cea2650c50": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c34-t1|67623ec76950": [
+[
+"gs2:1",
+"right"
+],
+[
+"gs2:4",
+"right"
+]
+],
+"c34-t1|7ff95b87fede": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c34-t1|d3764fa2c362": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c34-t1|d38e3e542163": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c34-t2|27de0143d175": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c34-t3|1e8a6f18359e": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"gs1:1",
+"wrong"
+]
+],
+"c34-t3|240bb37d935e": [
+[
+"ga2:1",
+"partial"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c34-t3|4380167547ce": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"c34-t3|4b0a5053d8d0": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c34-t3|60588bf3a2a5": [
+[
+"gs2:1",
+"wrong"
+],
+[
+"gs2:2",
+"wrong"
+]
+],
+"c34-t3|6d0808e34601": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c34-t3|767696b2a48f": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c35-t1|0a129bb2b7e8": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c35-t1|5223c231e04b": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c35-t1|6235b0e8b6ef": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c35-t2|5614e5fa42c5": [
+[
+"bgr:1",
+"wrong"
+],
+[
+"bgr:2",
+"wrong"
+]
+],
+"c35-t2|71aea4c4f838": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"gs1:1",
+"wrong"
+]
+],
+"c35-t2|cd12a11420e1": [
+[
+"gs2:2",
+"right"
+],
+[
+"gs2:3",
+"right"
+]
+],
+"c35-t2|f83c9fa6187b": [
+[
+"fgd:1",
+"wrong"
+],
+[
+"fgd:2",
+"wrong"
+]
+],
+"c35-t3|16464242eb46": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c35-t3|4807148703c2": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c35-t3|49d82105e24b": [
+[
+"gs2:3",
+"right"
+],
+[
+"gs2:4",
+"right"
+]
+],
+"c35-t3|4bc9ee57f5bc": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c35-t3|5f9d19228431": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c35-t3|746eec10ed3a": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c35-t3|bf68352ab268": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c35-t3|fbbb4e02824f": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c41-t3|4c2eadb68675": [
+[
+"ga1:1",
+"wrong"
+],
+[
+"ga1:2",
+"wrong"
+]
+],
+"c41-t3|85ed109437ee": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c41-t3|d1cfa7a46827": [
+[
+"fgd:1",
+"wrong"
+],
+[
+"fgd:2",
+"wrong"
+]
+],
+"c41-t4|259a7a2cea2d": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c41-t4|2fc221611a30": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c41-t4|b96d19172314": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c41-t4|d7927f537ec7": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c42-t1|1008bbbe6c04": [
+[
+"gs2:1",
+"partial"
+],
+[
+"gs2:4",
+"right"
+],
+[
+"gs3:1",
+"partial"
+]
+],
+"c42-t1|44cb5803a5d3": [
+[
+"bgr:1",
+"partial"
+],
+[
+"bgr:2",
+"partial"
+]
+],
+"c42-t1|acb415470a81": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"partial"
+],
+[
+"ga2:1",
+"right"
+]
+],
+"c42-t1|bc5b378cad81": [
+[
+"final-gate",
+"partial"
+],
+[
+"steps123-gate",
+"partial"
+]
+],
+"c42-t1|c5f4ac38fcac": [
+[
+"fgd:1",
+"partial"
+],
+[
+"fgd:2",
+"partial"
+]
+],
+"c42-t1|f8dcf98060ca": [
+[
+"ga2:1",
+"partial"
+],
+[
+"ga2:2",
+"partial"
+]
+],
+"c42-t1|fa902d0c54e3": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"partial"
+],
+[
+"gs2:2",
+"right"
+]
+],
+"c42-t2|34db505622d6": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c42-t2|7fda64256e95": [
+[
+"gs2:1",
+"right"
+],
+[
+"gs2:2",
+"right"
+]
+],
+"c42-t3|2bdbd9edbf64": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c42-t3|7a623ed1263c": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c42-t3|99ee039b451c": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c42-t3|caeeab33a96e": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c42-t3|dd191e8f12bd": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c42-t4|a6565dc3ca9f": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c43-t1|818ca58fc23a": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c43-t2|14915534ac85": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c43-t2|28ee3910f53f": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c43-t2|5c9d1da37df7": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c43-t2|61d20a99a072": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c43-t2|803b94bc4165": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c43-t2|8ef8f3c2970e": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c43-t2|d888cfe7925a": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c43-t2|e1eb2acfe9ba": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c43-t2|e868903b33a3": [
+[
+"gs2:2",
+"right"
+],
+[
+"gs2:3",
+"right"
+]
+],
+"c43-t3|00dbdecfcd9b": [
+[
+"bgr:1",
+"partial"
+],
+[
+"bgr:2",
+"partial"
+]
+],
+"c43-t3|20abf7ceecc4": [
+[
+"steps123-gate",
+"partial"
+],
+[
+"gs1:2",
+"wrong"
+],
+[
+"gs2:3",
+"partial"
+]
+],
+"c43-t3|2343faf53a3f": [
+[
+"fgd:1",
+"wrong"
+],
+[
+"fgd:2",
+"wrong"
+]
+],
+"c43-t3|288dd4124ea1": [
+[
+"bgr:1",
+"partial"
+],
+[
+"bgr:2",
+"partial"
+]
+],
+"c43-t3|403eaecd6cab": [
+[
+"fgd:1",
+"wrong"
+],
+[
+"fgd:2",
+"wrong"
+]
+],
+"c43-t3|6b1f98900a66": [
+[
+"gs2:3",
+"partial"
+],
+[
+"gs2:4",
+"partial"
+]
+],
+"c43-t3|6bc0209559a2": [
+[
+"ga1:1",
+"wrong"
+],
+[
+"ga1:2",
+"wrong"
+]
+],
+"c43-t3|88555461517a": [
+[
+"final-gate",
+"partial"
+],
+[
+"steps123-gate",
+"partial"
+]
+],
+"c43-t3|d76183239a08": [
+[
+"ga2:1",
+"wrong"
+],
+[
+"ga2:2",
+"wrong"
+]
+],
+"c44-t2|1876491b8e4f": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c44-t2|1a4e5e91bc65": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c44-t2|234a9f599128": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c44-t2|861e66195257": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c44-t2|884aa4b070ab": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c44-t2|aed89da6d329": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c44-t3|0a1cd1e6ff4b": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c44-t3|24070ac11475": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c45-t1|4ae7913c9ca2": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c45-t1|61d4b88b96f4": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c45-t1|7985198b9dab": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c45-t1|80df7c6830ca": [
+[
+"gs2:1",
+"right"
+],
+[
+"gs2:4",
+"right"
+]
+],
+"c45-t1|9994f57794b5": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c45-t1|b2e401ce9536": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c45-t1|e18c0132fdac": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c45-t1|e2960594da7e": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c45-t2|192b2b414efd": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c45-t2|6048f9dd57ea": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c45-t2|91ba1b4aa13d": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c45-t2|92616de6760a": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c45-t2|ee6b7722b05a": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c45-t3|cc6fc84148ee": [
+[
+"bgr:1",
+"partial"
+],
+[
+"bgr:2",
+"partial"
+]
+],
+"c45-t3|f3644b91bdb6": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c51-t1|5ef8eb264b4f": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c51-t2|1291e6ebb1bd": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c51-t2|825396550c31": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c51-t2|c9f79ca51840": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c51-t3|619006f04976": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c51-t3|6b67608a4e06": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c51-t3|a321b1e40cb2": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c51-t3|e55992b77830": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c51-t3|f6415eb917ea": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c51-t4|4356fd851d51": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c52-t1|06bbaf2d804d": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c52-t1|162486551460": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c52-t1|35cc686ff93b": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c52-t1|4a68b62e2daa": [
+[
+"gs2:1",
+"right"
+],
+[
+"gs2:2",
+"right"
+]
+],
+"c52-t1|4ef4762ccdc0": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c52-t1|5c04c0df1537": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c52-t1|7d8667a20bf6": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c52-t1|943b088d7521": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c52-t2|4e2b35e70898": [
+[
+"gs2:2",
+"right"
+],
+[
+"gs2:3",
+"right"
+]
+],
+"c52-t2|4fbc490373ee": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c52-t2|5020860b861a": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c52-t2|69a5e96fff1c": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c52-t2|7969a1a7890b": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c52-t2|7aebede76c06": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c52-t3|1a234fcee7e7": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c53-t2|6e8f841661c9": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c53-t2|80b4ab4196dc": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c53-t2|b4b2b17bb66f": [
+[
+"gs2:3",
+"right"
+],
+[
+"gs2:4",
+"right"
+]
+],
+"c53-t2|c008f56da344": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c53-t2|c30e5ecd5986": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c53-t2|cc6e1b12caf6": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c53-t3|f24e3f0431aa": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"gs1:1",
+"wrong"
+]
+],
+"c53-t3|f401972a469b": [
+[
+"ga2:1",
+"wrong"
+],
+[
+"ga2:2",
+"wrong"
+]
+],
+"c53-t3|fc236cf7386d": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"c54-t1|166e674592a7": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c54-t1|2a50cdf6a820": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c54-t1|46f6716dd14f": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c54-t1|6f719bfa2b2c": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c54-t1|70d76a7a0af3": [
+[
+"gs2:1",
+"right"
+],
+[
+"gs2:4",
+"right"
+]
+],
+"c54-t1|79ae63e29cfe": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c54-t1|bf5341d8b6f0": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c54-t1|f27bc8ae6eb2": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c54-t2|4a297fcd8af5": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c54-t2|78336aa332fb": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c54-t2|88bb7b98bd78": [
+[
+"gs2:1",
+"right"
+],
+[
+"gs2:2",
+"right"
+]
+],
+"c54-t2|9044eec8ba9f": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c54-t2|a726e46fda63": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c54-t2|f7cb4d7699f1": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c54-t3|42a87a7c1207": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c54-t3|a5a0a3224446": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"c54-t4|01e82fe10731": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c54-t4|0a1cd1e6ff4b": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c54-t4|0c1f4cf7d6bc": [
+[
+"gs2:2",
+"right"
+],
+[
+"gs2:3",
+"right"
+]
+],
+"c54-t4|324b4bd351b5": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c54-t4|68dc85e939ac": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c55-t1|9747faf11570": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"wrong"
+]
+],
+"c55-t2|2878b740868e": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c55-t2|2c44dfba0e4a": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c55-t2|4046e6677b61": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c55-t2|4d1e078cc41c": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c55-t2|f74d5446d660": [
+[
+"gs2:3",
+"right"
+],
+[
+"gs2:4",
+"right"
+]
+],
+"c55-t3|13a33f59d93d": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c55-t3|5d3d46c6e3f8": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c55-t3|755146808af5": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c55-t3|cd898365ca69": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c55-t3|e39aba90eb0f": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c55-t3|f27419193afc": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c55-t3|fe6bb7b4612a": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c61-t3|23ee6789b78b": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c61-t3|4e08bffdb7d4": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c61-t3|9b092ec7cc12": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c61-t3|ebacfb82dcb0": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c61-t3|f4ef51180bb6": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c61-t3|f78014f65304": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c61-t4|d34a4ae2ce9e": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c61-t4|debc7c08f7e3": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c62-t1|71c00f0fc43b": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c62-t1|71d7023d7031": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"gs1:1",
+"wrong"
+]
+],
+"c62-t1|c7f36d2ce3f9": [
+[
+"gs2:1",
+"wrong"
+],
+[
+"gs2:4",
+"wrong"
+]
+],
+"c62-t1|caaf114d0269": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c62-t2|015332c4409a": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"gs1:2",
+"wrong"
+]
+],
+"c62-t2|163382636d01": [
+[
+"ga2:1",
+"wrong"
+],
+[
+"ga2:2",
+"wrong"
+]
+],
+"c62-t2|21494c5fa75b": [
+[
+"gs2:1",
+"wrong"
+],
+[
+"gs2:2",
+"partial"
+],
+[
+"gs3:1",
+"wrong"
+]
+],
+"c62-t2|9ca91e104d2a": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"partial"
+],
+[
+"gs1:1",
+"partial"
+]
+],
+"c62-t3|192867fe7764": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c62-t3|319314e31b0e": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c62-t3|31dbc58e2d5c": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c62-t3|5075b0698c1e": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c62-t3|8079a061cbea": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c62-t3|8ba15c82f3d0": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c62-t3|f42aeeca65fd": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c62-t3|fd67bcd4025b": [
+[
+"gs2:2",
+"right"
+],
+[
+"gs2:3",
+"right"
+]
+],
+"c62-t4|ff045e96677e": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c63-t1|6f8de22ee104": [
+[
+"final-gate",
+"partial"
+],
+[
+"steps123-gate",
+"partial"
+]
+],
+"c63-t2|15d863f9a012": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c63-t2|221d3bfeba00": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c63-t2|696d53661ae2": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c63-t2|73806bb22861": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c63-t2|86f53a58a720": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c63-t2|d81565c5984c": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c63-t2|d9abdc0fd61e": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c63-t2|eed0e02254e2": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c63-t2|fccb038653a4": [
+[
+"gs2:3",
+"right"
+],
+[
+"gs2:4",
+"right"
+]
+],
+"c63-t3|11e5190670a2": [
+[
+"steps123-gate",
+"partial"
+],
+[
+"gs1:1",
+"partial"
+]
+],
+"c63-t3|2b615853b0a5": [
+[
+"gs2:1",
+"partial"
+],
+[
+"gs2:4",
+"right"
+],
+[
+"gs3:1",
+"partial"
+]
+],
+"c63-t3|4edf8ecc96b6": [
+[
+"ga1:1",
+"partial"
+],
+[
+"ga1:2",
+"partial"
+]
+],
+"c63-t3|535173f1563d": [
+[
+"fgd:1",
+"partial"
+],
+[
+"fgd:2",
+"right"
+],
+[
+"fg3:1",
+"partial"
+]
+],
+"c63-t3|914dfa91d0ab": [
+[
+"fgd:1",
+"partial"
+],
+[
+"fgd:2",
+"right"
+],
+[
+"fg3:1",
+"partial"
+]
+],
+"c63-t3|af632b95ad9e": [
+[
+"final-gate",
+"partial"
+],
+[
+"steps123-gate",
+"partial"
+]
+],
+"c63-t3|f351bf525409": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c63-t3|f69bd2503227": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c64-t1|10a7f00ad204": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"wrong"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c64-t1|16aae29eea33": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"wrong"
+],
+[
+"gs2:4",
+"wrong"
+]
+],
+"c64-t1|e07b8786c110": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c64-t2|0cefe4a81569": [
+[
+"final-gate",
+"partial"
+],
+[
+"steps123-gate",
+"partial"
+]
+],
+"c64-t2|5b5250e41c3f": [
+[
+"steps123-gate",
+"partial"
+],
+[
+"gs1:1",
+"partial"
+]
+],
+"c64-t2|b3007f574e85": [
+[
+"gs2:1",
+"right"
+],
+[
+"gs2:2",
+"right"
+]
+],
+"c64-t2|c61ff5019efa": [
+[
+"bgr:1",
+"partial"
+],
+[
+"bgr:2",
+"partial"
+]
+],
+"c64-t3|651ad9b7f6b4": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c64-t3|6de32cf1e0f9": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c64-t3|74f781b3a8c0": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c64-t3|c4047d768ef0": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c64-t3|cf47780f861a": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c65-t1|151d66ada1ef": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c65-t1|1d774db7a206": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c65-t1|2bd3a1971747": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c65-t1|567c536a5885": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c65-t1|5f7055994792": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c65-t1|6da4bb54aaf2": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"partial"
+]
+],
+"c65-t1|76f2335d5fe7": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c65-t1|a3890c113bc5": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c65-t1|a77956416af1": [
+[
+"gs2:2",
+"right"
+],
+[
+"gs2:3",
+"right"
+]
+],
+"c65-t2|188b2fd6b6e6": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c65-t2|612c01392301": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c65-t2|6275ab5d7e20": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c65-t2|7f230c1ac83e": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"c65-t2|f7e3aff15f0c": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c65-t3|871643a3bcd2": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c71-t1|13775d3b280c": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c71-t1|491e2ec6f3bf": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c71-t1|9d305e85e252": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c71-t2|9b33cc9a8f7c": [
+[
+"gs2:3",
+"right"
+],
+[
+"gs2:4",
+"right"
+]
+],
+"c71-t3|796bfd943f04": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c71-t3|df7fb77e8fcf": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c71-t4|9fd6a9736abf": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c71-t4|b8092c6251f1": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c71-t4|dcb725a51579": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c72-t2|023e27310784": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c72-t2|5b4e96c8e716": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c72-t3|0d86c80bdf0e": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c72-t3|1498b4a76ba6": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c72-t3|2e67cfa05e18": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c72-t3|370f1b48ac9e": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c72-t4|4356fd851d51": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c73-t1|7b3667434030": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c73-t1|7d6873d8d81f": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c73-t1|99e2fa8861fa": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c73-t1|cb01de53c775": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c73-t2|0650c29859ec": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c73-t2|19d0adda4572": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c73-t2|1dfde549cd05": [
+[
+"ga2:1",
+"right"
+],
+[
+"ga2:2",
+"right"
+]
+],
+"c73-t2|3b1f1486e569": [
+[
+"gs2:1",
+"right"
+],
+[
+"gs2:4",
+"right"
+]
+],
+"c73-t2|3de11b0dcafd": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c73-t2|50e7d7a2fc1d": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c73-t2|91b52e970b36": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c73-t2|d210595992c9": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c73-t3|0730660ec63c": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"partial"
+],
+[
+"bgr3:1",
+"right"
+]
+],
+"c73-t3|4cf7402b8c54": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c73-t3|5f7dc2e704ab": [
+[
+"ga1:1",
+"right"
+],
+[
+"ga1:2",
+"right"
+]
+],
+"c73-t3|b678a21a3a5a": [
+[
+"gs2:1",
+"right"
+],
+[
+"gs2:2",
+"right"
+]
+],
+"c73-t3|cbfd77652693": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c73-t3|e4e262f9ce56": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:2",
+"right"
+]
+],
+"c73-t3|f7af0762fc15": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"partial"
+],
+[
+"fg3:2",
+"partial"
+]
+],
+"c74-t2|4bf8ff7098de": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"gs1:1",
+"wrong"
+]
+],
+"c74-t2|5fae6cf40854": [
+[
+"bgr:1",
+"wrong"
+],
+[
+"bgr:2",
+"wrong"
+]
+],
+"c74-t2|d51a63ab4fc3": [
+[
+"gs2:2",
+"wrong"
+],
+[
+"gs2:3",
+"wrong"
+]
+],
+"c74-t3|393396f68b42": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c74-t3|75d5ce6022aa": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c74-t3|a515ec6af1cd": [
+[
+"ga1:1",
+"wrong"
+],
+[
+"ga1:2",
+"wrong"
+]
+],
+"c74-t3|ed51c6f53ff8": [
+[
+"gs2:3",
+"right"
+],
+[
+"gs2:4",
+"right"
+]
+],
+"c75-t1|079570f2af24": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"c75-t1|1bea2f1efbc6": [
+[
+"gs2:1",
+"wrong"
+],
+[
+"gs2:4",
+"wrong"
+]
+],
+"c75-t1|32a189cf4ab8": [
+[
+"ga1:1",
+"wrong"
+],
+[
+"ga1:2",
+"wrong"
+]
+],
+"c75-t1|32ffda0dd298": [
+[
+"fgd:1",
+"wrong"
+],
+[
+"fgd:2",
+"wrong"
+]
+],
+"c75-t1|78e9e2db14f6": [
+[
+"ga2:1",
+"wrong"
+],
+[
+"ga2:2",
+"wrong"
+]
+],
+"c75-t1|908c79d985b0": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"gs1:2",
+"wrong"
+]
+],
+"c75-t1|a006e52b3749": [
+[
+"bgr:1",
+"right"
+],
+[
+"bgr:2",
+"right"
+]
+],
+"c75-t1|d10e14333abc": [
+[
+"fgd:1",
+"wrong"
+],
+[
+"fgd:2",
+"wrong"
+]
+],
+"c75-t2|0cfc41372bc6": [
+[
+"fgd:1",
+"right"
+],
+[
+"fgd:2",
+"right"
+]
+],
+"c75-t2|9dc846b56c60": [
+[
+"steps123-gate",
+"right"
+],
+[
+"gs1:1",
+"right"
+]
+],
+"c75-t2|cb5b53b09c5d": [
+[
+"gs2:1",
+"right"
+],
+[
+"gs2:2",
+"right"
+]
+],
+"c75-t2|e1cf3dd01624": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"c75-t3|132b01dc9225": [
+[
+"fgd:1",
+"wrong"
+],
+[
+"fgd:2",
+"wrong"
+]
+],
+"c75-t3|3e7f36c1cf61": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"gs1:2",
+"wrong"
+]
+],
+"c75-t3|9872e8d65776": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"c75-t3|9e86448e767b": [
+[
+"bgr:1",
+"wrong"
+],
+[
+"bgr:2",
+"wrong"
+]
+],
+"c75-t3|f7d3e621d04a": [
+[
+"gs2:2",
+"wrong"
+],
+[
+"gs2:3",
+"wrong"
+]
+],
+"c75-t3|fe72a674ed40": [
+[
+"fgd:1",
+"wrong"
+],
+[
+"fgd:2",
+"wrong"
+]
+],
+"h11-t2|93b4da6a9b9c": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h11-t2|b52262504637": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h11-t2|b5830eafdb0b": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h11-t2|d6121246ecc6": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h11-t3|dc640898f6ad": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h11-t4|a6565dc3ca9f": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h12-t1|6e5c43a02ed2": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h12-t1|8f3056b264e2": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h12-t1|ba16a8fb69cb": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:1",
+"right"
+]
+],
+"h12-t1|dc6b41fd1b8a": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h12-t1|e9885a0e4e84": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h12-t2|03075fd0c169": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h12-t2|8a5120df2c84": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h12-t2|d832538067e9": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h12-t3|319cbfdc2687": [
+[
+"hgr:2",
+"wrong"
+],
+[
+"hgr:3",
+"wrong"
+]
+],
+"h12-t3|3c029b4de0ed": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h12-t3|95f2d9563cc2": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"hgr:3",
+"wrong"
+]
+],
+"h12-t3|a094d79a8ad2": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h12-t3|d84127fa2474": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h12-t3|ef7c6b3eba88": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h12-t4|4356fd851d51": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h13-t1|cc3afbe2c0fb": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h13-t1|d0d24002c4bf": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h13-t1|f822798047cf": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h13-t2|1a496edb905a": [
+[
+"final-gate",
+"partial"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h13-t2|a6e0544a64c7": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:1",
+"partial"
+],
+[
+"hgr3:1",
+"partial"
+]
+],
+"h13-t2|a9510b4d2d7e": [
+[
+"hgr:3",
+"partial"
+],
+[
+"hgr:4",
+"right"
+],
+[
+"hgr3:1",
+"right"
+]
+],
+"h13-t2|b93727954727": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h13-t2|fb2f6f81be69": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h13-t3|0b1becb2e1b5": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h13-t3|5d67872223e0": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h13-t3|a3418dfdacf6": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h13-t3|df0de8094be4": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h13-t3|e64665b624ba": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h14-t1|0599298051d2": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h14-t1|384f63a3e766": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"hgr:2",
+"wrong"
+]
+],
+"h14-t1|ab898035674b": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h14-t1|f159afff8fcd": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h14-t2|3bf890d6959a": [
+[
+"fg3:1",
+"right"
+],
+[
+"fg3:2",
+"right"
+]
+],
+"h14-t2|91b91c0f72c4": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h14-t2|fc933f240acb": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h14-t3|10c9d4bc2175": [
+[
+"fgh:1",
+"wrong"
+],
+[
+"fgh:2",
+"wrong"
+]
+],
+"h14-t3|d2c22477eb76": [
+[
+"fgh:1",
+"wrong"
+],
+[
+"fgh:2",
+"wrong"
+]
+],
+"h15-t1|0d4c73d5a74a": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h15-t1|94f55a0176b5": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h15-t1|a2865cc2966d": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h15-t1|d5d3a4aa81dc": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h15-t2|21c45fb183f1": [
+[
+"fgh:1",
+"partial"
+],
+[
+"fgh:2",
+"partial"
+]
+],
+"h15-t2|569c200d0a7d": [
+[
+"steps123-gate",
+"partial"
+],
+[
+"hgr:1",
+"partial"
+]
+],
+"h15-t2|64a39d2cb103": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"partial"
+],
+[
+"hgr3:1",
+"partial"
+]
+],
+"h15-t2|64c80a40dc30": [
+[
+"fgh:1",
+"partial"
+],
+[
+"fgh:2",
+"partial"
+]
+],
+"h15-t2|66237a66e471": [
+[
+"hgr:1",
+"partial"
+],
+[
+"hgr:2",
+"right"
+],
+[
+"hgr3:1",
+"partial"
+]
+],
+"h15-t2|e85373d3116b": [
+[
+"final-gate",
+"partial"
+],
+[
+"steps123-gate",
+"partial"
+]
+],
+"h15-t3|07e2317ef64a": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h15-t3|2cd72cb249f1": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h15-t3|a0c1febbbb92": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h15-t3|d53d0d7ccd9c": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h21-t4|4356fd851d51": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h22-t1|91b91c0f72c4": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h22-t1|b5ea66376557": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h22-t1|b83625d9953b": [
+[
+"hgr:2",
+"wrong"
+],
+[
+"hgr:3",
+"wrong"
+]
+],
+"h22-t1|fc933f240acb": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h22-t2|0704bfe964c6": [
+[
+"steps123-gate",
+"partial"
+],
+[
+"hgr:3",
+"partial"
+]
+],
+"h22-t2|0a43a6f04800": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"partial"
+]
+],
+"h22-t2|2a0f44321fcd": [
+[
+"fgh:1",
+"wrong"
+],
+[
+"fgh:2",
+"wrong"
+]
+],
+"h22-t2|2e5bd94c4145": [
+[
+"hgr:3",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h22-t2|6ba7a06f466d": [
+[
+"fg3:1",
+"wrong"
+],
+[
+"fg3:2",
+"wrong"
+]
+],
+"h22-t3|0b28da48e520": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h22-t3|6f08fe91d401": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h22-t3|7bb741b90963": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h23-t1|3d1f0f112777": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h23-t1|5070e9c2a93c": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h23-t1|860e01e1ce2f": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h23-t1|95143d814418": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:1",
+"right"
+]
+],
+"h23-t1|d6a56d9c1499": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h23-t1|f16c5e6cd2b1": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h23-t2|32a67b218b76": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h23-t2|507827fd5ad1": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h23-t2|8635694b22a7": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h23-t2|c6858993051a": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h23-t3|3fc23d96600a": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h23-t3|6227c942f137": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h23-t3|9b204a1854cb": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h23-t3|b604a9464130": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h23-t3|d43ef0552718": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h23-t4|1a234fcee7e7": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h24-t1|10a6052c54d3": [
+[
+"final-gate",
+"partial"
+],
+[
+"steps123-gate",
+"partial"
+]
+],
+"h24-t1|78c66d80d121": [
+[
+"fgh:1",
+"partial"
+],
+[
+"fgh:2",
+"partial"
+]
+],
+"h24-t1|8a5e085317a5": [
+[
+"hgr:1",
+"partial"
+],
+[
+"hgr:2",
+"partial"
+]
+],
+"h24-t1|99d41bb6bc43": [
+[
+"fgh:1",
+"partial"
+],
+[
+"fgh:2",
+"partial"
+]
+],
+"h24-t1|bf720912f737": [
+[
+"steps123-gate",
+"partial"
+],
+[
+"hgr:4",
+"partial"
+]
+],
+"h24-t1|cdabee412444": [
+[
+"hgr:1",
+"partial"
+],
+[
+"hgr:2",
+"partial"
+]
+],
+"h25-t2|088ab7d14c76": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:2",
+"wrong"
+]
+],
+"h25-t2|ecc40db261c0": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr3:1",
+"wrong"
+]
+],
+"h25-t3|6b047c1a2813": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h25-t3|9997296ea4e5": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h26-t1|0593f98589b8": [
+[
+"final-gate",
+"partial"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"h26-t1|2681f97d866f": [
+[
+"steps123-gate",
+"partial"
+],
+[
+"hgr:2",
+"partial"
+]
+],
+"h26-t1|5352e4d8e818": [
+[
+"hgr:3",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h26-t1|80bf6206efd9": [
+[
+"hgr:3",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h26-t1|953bc6a2cc72": [
+[
+"fgh:1",
+"partial"
+],
+[
+"fgh:2",
+"partial"
+]
+],
+"h26-t1|a6710e46471e": [
+[
+"fgh:1",
+"partial"
+],
+[
+"fgh:2",
+"partial"
+]
+],
+"h31-t3|36d417b78282": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h31-t3|5f5866b8eb3e": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h31-t4|75d5ce6022aa": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h32-t2|39dd9045ef20": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h32-t2|62a64d9b4898": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h32-t2|7cbffb154f41": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h32-t2|94372060516c": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h32-t3|129f002b17c0": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h32-t3|2a94ea27450c": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h32-t3|3e3f85e227a3": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h32-t3|6e7067d0d303": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h32-t3|c223a7f0e793": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:1",
+"right"
+]
+],
+"h32-t3|c70c83b8d17a": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h32-t4|1a234fcee7e7": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h33-t1|03d574834f5f": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h33-t1|74fd57151f6d": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h33-t1|9b62531e5750": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h33-t1|ab81bc8374a5": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h33-t1|be17eb9f11fd": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h33-t2|1c506fa02c38": [
+[
+"fgh:1",
+"wrong"
+],
+[
+"fgh:2",
+"wrong"
+]
+],
+"h33-t2|38339db1fb0e": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"hgr:3",
+"wrong"
+]
+],
+"h33-t2|6cdda5f7feff": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h33-t2|9cfaa968c0b6": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"h33-t2|b6c9b8a80b66": [
+[
+"hgr:3",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h33-t2|cf0f5336ddad": [
+[
+"hgr:2",
+"wrong"
+],
+[
+"hgr:3",
+"wrong"
+]
+],
+"h33-t3|0915718569ff": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h33-t3|3fb7fbc804b9": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h33-t3|82078ebffef0": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h33-t3|bc70507cd312": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h33-t3|d55da33d1638": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"h34-t1|9958b578c8d0": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:1",
+"right"
+]
+],
+"h34-t2|05d702c6cd4b": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"hgr:2",
+"wrong"
+]
+],
+"h34-t2|d6d77aeee881": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"h34-t3|09dab3195b3e": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h34-t3|2aaf9f4f465c": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h34-t3|4947aa5506d7": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h34-t3|51c9b8f9f427": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h34-t3|f51a68836f4e": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h35-t1|a3ba53d183cd": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h35-t1|ba98d1995773": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h35-t1|c6c4e13adb93": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h35-t1|cbb127ac568d": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h35-t1|d8707c218dd6": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h35-t2|5e56618d9323": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:1",
+"right"
+]
+],
+"h35-t2|8c299ced27de": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h35-t2|9c030dac37bf": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h35-t2|fb0889008bc7": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h35-t3|1ddf66121522": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h35-t3|23014bbfe792": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h35-t3|3b1df727c8bc": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h35-t3|52fe9862c64b": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h35-t4|24070ac11475": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h35-t4|434db9be1ba4": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h35-t4|dcb725a51579": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h35-t4|df76f38f06de": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h41-t1|2c6bd212ebb5": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h41-t1|32b31baa26b9": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h41-t1|b6dfa7ae9af0": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h41-t1|d2511a6699b0": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h41-t1|e11431b972c4": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h41-t1|e659f99c6b11": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h41-t2|0c6cd9be7252": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"hgr:1",
+"wrong"
+]
+],
+"h41-t2|e55e73b00f86": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h41-t3|4c4ed8b432f3": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h41-t3|871870a9e359": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h41-t3|a3360fd857d3": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h41-t3|cb892efda1e7": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h41-t3|cf7b6ca71d7a": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h41-t4|0a1cd1e6ff4b": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h42-t1|2e93832e9c35": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h42-t1|721c67cf7b5b": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h42-t1|bf88a6b211ce": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h42-t1|cbe2cd1c3e4f": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h42-t1|ef71c039dc9c": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"partial"
+],
+[
+"hgr3:1",
+"partial"
+]
+],
+"h42-t2|47b13a237676": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h42-t2|5c3727c9e820": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h42-t2|7c4255fc50dd": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h42-t2|8de0b237614c": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h42-t2|e6a1d16a17c2": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h42-t3|28db1970d3c3": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"hgr:1",
+"wrong"
+]
+],
+"h42-t4|a6565dc3ca9f": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h42-t4|b43cfcd66013": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h43-t1|234eb81ef277": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h43-t1|3a373ef8bcf2": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h43-t1|3d98629227fc": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h43-t1|68875aa3f452": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h43-t1|91f90f617944": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h43-t2|10ff6424c0b1": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h43-t2|295a5d345089": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h43-t2|c086ac7e8bc6": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h43-t3|7a6c94c8396d": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"h43-t3|b63385b00480": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h44-t3|3348fc020265": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h44-t3|3c2e03adf1b8": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h44-t3|80369a8230fd": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:1",
+"right"
+]
+],
+"h44-t3|be29cff6a464": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h44-t3|e9953f28e77e": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h45-t1|1bda1530d672": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h45-t1|b181a18bb218": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h45-t1|c27e10ce93ac": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h45-t1|d5e0582b387f": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h45-t1|f28c7397cb85": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h45-t2|3f213004ea87": [
+[
+"fgh:1",
+"wrong"
+],
+[
+"fgh:2",
+"wrong"
+]
+],
+"h45-t2|62184c7fdda1": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"hgr:3",
+"wrong"
+]
+],
+"h45-t2|bb11e62c3a5b": [
+[
+"hgr:3",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h45-t2|c3e20a154806": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h45-t2|d4dd61a185f0": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h45-t2|fd03c63c51c3": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h45-t3|f3644b91bdb6": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h51-t1|170473042a30": [
+[
+"hgr:1",
+"partial"
+],
+[
+"hgr:4",
+"partial"
+]
+],
+"h51-t1|5e6f0191ce51": [
+[
+"final-gate",
+"partial"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h51-t1|aaad8edf5921": [
+[
+"fgh:1",
+"partial"
+],
+[
+"fgh:2",
+"partial"
+]
+],
+"h51-t1|b5873ee51f2f": [
+[
+"hgr:1",
+"partial"
+],
+[
+"hgr:4",
+"partial"
+]
+],
+"h51-t1|cf3e45e19a89": [
+[
+"fgh:1",
+"partial"
+],
+[
+"fgh:2",
+"partial"
+]
+],
+"h51-t1|e06142fe3a56": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:4",
+"partial"
+],
+[
+"hgr3:1",
+"partial"
+]
+],
+"h51-t2|58eec0e48d2d": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h51-t2|5dca39daca74": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:1",
+"right"
+]
+],
+"h51-t2|79cd6e575c5e": [
+[
+"fgh:1",
+"wrong"
+],
+[
+"fgh:2",
+"wrong"
+]
+],
+"h51-t2|79d324151c62": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h51-t2|9afe4f93370c": [
+[
+"hgr:1",
+"partial"
+],
+[
+"hgr:2",
+"partial"
+]
+],
+"h51-t2|f34030c694e4": [
+[
+"final-gate",
+"partial"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h51-t4|01e82fe10731": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h51-t4|debc7c08f7e3": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h52-t1|270d13e415ff": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h52-t1|300892be32c1": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h52-t1|94e894a2138f": [
+[
+"hgr:3",
+"partial"
+],
+[
+"hgr:4",
+"right"
+],
+[
+"hgr3:1",
+"partial"
+]
+],
+"h52-t1|b6b8b72fba75": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h52-t2|cb114c2e28ad": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"hgr:3",
+"wrong"
+]
+],
+"h52-t2|e37a05e36adb": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"h52-t3|19f33c4d9ed6": [
+[
+"hgr:1",
+"partial"
+],
+[
+"hgr:4",
+"partial"
+]
+],
+"h52-t3|4347ecbc1650": [
+[
+"hgr:2",
+"partial"
+],
+[
+"hgr:3",
+"partial"
+]
+],
+"h52-t3|583ed69a90ed": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h52-t3|6eb029309926": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h52-t3|a5aa681ec58e": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h52-t3|a5d97060639f": [
+[
+"steps123-gate",
+"partial"
+],
+[
+"hgr:4",
+"partial"
+]
+],
+"h52-t4|2fc54e6ab91e": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:1",
+"right"
+]
+],
+"h52-t4|d6ae2e7143f2": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h53-t1|06512f835b19": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h53-t1|166f89885d3e": [
+[
+"fgh:1",
+"wrong"
+],
+[
+"fgh:2",
+"wrong"
+]
+],
+"h53-t1|21f5b9db661e": [
+[
+"fg5:1",
+"right"
+],
+[
+"fg5:2",
+"right"
+]
+],
+"h53-t1|8bcf9e0ca8db": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h53-t1|e600ae86fe02": [
+[
+"fgh:1",
+"wrong"
+],
+[
+"fgh:2",
+"wrong"
+]
+],
+"h53-t2|2f3d6308f194": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h53-t2|4bab44fb33a1": [
+[
+"fgh:1",
+"wrong"
+],
+[
+"fgh:2",
+"wrong"
+]
+],
+"h53-t2|5831b534c691": [
+[
+"hgr:3",
+"partial"
+],
+[
+"hgr:4",
+"partial"
+]
+],
+"h53-t2|8ae19060a0dc": [
+[
+"fg5:1",
+"partial"
+],
+[
+"fg5:2",
+"partial"
+]
+],
+"h53-t2|bcef6f40432b": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h53-t2|c10b34652a25": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"h53-t2|f482740d7a9b": [
+[
+"fgh:1",
+"wrong"
+],
+[
+"fgh:2",
+"wrong"
+]
+],
+"h54-t1|13359315add0": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h54-t1|2c01fa364a30": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h54-t1|5eaaf804957a": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h54-t1|64919f893a90": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h54-t1|f1cbee2b8dab": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h54-t1|f9a40ca60981": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h54-t2|4d9458bd4f2d": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h54-t2|5ff95b8ae7d4": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h54-t2|611616386950": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h54-t2|9e50aa878003": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h54-t3|303ddb4a9b19": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h54-t3|376a1eda450d": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h54-t3|4a6a35bb3003": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:1",
+"right"
+]
+],
+"h54-t3|756ac02ac3a0": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h54-t3|ccdad0da032a": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h54-t3|d3b8a0dd3265": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h55-t1|202e55d1fd6c": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h55-t1|27de0143d175": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:2",
+"wrong"
+]
+],
+"h55-t1|533ca0b9cbf1": [
+[
+"fgh:1",
+"partial"
+],
+[
+"fgh:2",
+"partial"
+]
+],
+"h55-t1|85aed2abc9d9": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h55-t1|b90ccfaf7e2f": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h55-t2|27de0143d175": [
+[
+"hgr:2",
+"wrong"
+],
+[
+"hgr:3",
+"wrong"
+]
+],
+"h55-t2|2fe83d30c72e": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h55-t2|5264f8143b9a": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h55-t2|5cdbaa2e6947": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h55-t2|f78c2809eae0": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h55-t3|1bdc571e94a1": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h55-t3|4356fd851d51": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h55-t3|847a3508dca7": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h56-t1|ddf537af76d4": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h61-t1|8deee23f017c": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"h61-t1|b4b8c1bf580b": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"hgr:1",
+"wrong"
+]
+],
+"h61-t1|d56ef8c4727e": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h61-t2|166483c9e339": [
+[
+"hgr:2",
+"wrong"
+],
+[
+"hgr:3",
+"wrong"
+]
+],
+"h61-t2|25c128826d2d": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:2",
+"wrong"
+]
+],
+"h61-t2|b95cb77d3e93": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"hgr:2",
+"wrong"
+]
+],
+"h61-t2|d5160e1440e4": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"h61-t3|081232ad9519": [
+[
+"hgr:3",
+"partial"
+],
+[
+"hgr:4",
+"partial"
+]
+],
+"h61-t3|350c07152576": [
+[
+"steps123-gate",
+"partial"
+],
+[
+"hgr:3",
+"partial"
+]
+],
+"h61-t3|48c09f369188": [
+[
+"final-gate",
+"partial"
+],
+[
+"steps123-gate",
+"partial"
+]
+],
+"h61-t3|89970a05bc29": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h61-t4|debc7c08f7e3": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h62-t1|1960c317d4c4": [
+[
+"hgr:2",
+"wrong"
+],
+[
+"hgr:3",
+"wrong"
+]
+],
+"h62-t1|272a6ff3c45f": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"h62-t1|35454b096236": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h62-t1|65e093ae4227": [
+[
+"fgh:1",
+"wrong"
+],
+[
+"fgh:2",
+"wrong"
+]
+],
+"h62-t1|8a08a4df1cf8": [
+[
+"steps123-gate",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h62-t2|138359e663fe": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h62-t2|56cd83484794": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h62-t2|a9ec1d3fd0d6": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h62-t3|275f5b99b6fc": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h62-t3|50a08f3d43c7": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h62-t3|60cee5cd282b": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h62-t3|b0cb724179bd": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h62-t3|ba9b1fd466de": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:1",
+"right"
+]
+],
+"h62-t4|4356fd851d51": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h63-t1|db53a6b7ebfd": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h63-t2|3280c9b46c30": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h63-t2|9a2e93061dea": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h63-t3|6d354756b5da": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h63-t3|82b297df06c3": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h63-t3|d72a121db18c": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h64-t1|0727ca1c1102": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h64-t1|31aa0ad77312": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h64-t1|5b8bc226d309": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h64-t1|5eded4e4eca2": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h64-t1|ad753261de14": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h64-t2|60a34ebfb823": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h64-t2|a66990d8a5cc": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h64-t2|c687832e0b35": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h65-t1|1da5fa5e880b": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h65-t1|51d924194d15": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h65-t1|bcd398e40b81": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h65-t1|c03e7e061dd5": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:1",
+"right"
+]
+],
+"h65-t2|6f9c3e460afa": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h65-t2|87bfb562d1ff": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h65-t3|083f47513e31": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h65-t3|b7758bdb5c27": [
+[
+"hgr:3",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h65-t3|b95818e22948": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:2",
+"wrong"
+]
+],
+"h66-t1|1d4488a7f8dd": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h66-t1|291a63f59090": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h66-t1|36687ef8a669": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h66-t1|441211e3f42c": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h71-t1|1706fa2a9759": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h71-t1|21dae3b86e40": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h71-t1|9a3c8115c133": [
+[
+"fgh:1",
+"wrong"
+],
+[
+"fgh:2",
+"wrong"
+]
+],
+"h71-t1|9ce530755fa9": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h71-t1|a2e78d0673fc": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h71-t2|196ca4b913d6": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h71-t2|335d76776eb6": [
+[
+"hgr:1",
+"partial"
+],
+[
+"hgr:4",
+"partial"
+]
+],
+"h71-t2|5bb710cf74a9": [
+[
+"hgr:3",
+"partial"
+],
+[
+"hgr:4",
+"partial"
+]
+],
+"h71-t2|5e0270bf7f6d": [
+[
+"final-gate",
+"partial"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h71-t2|e6040f90c092": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h71-t2|e8e1f9546633": [
+[
+"steps123-gate",
+"partial"
+],
+[
+"hgr:4",
+"partial"
+]
+],
+"h71-t3|4356fd851d51": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h71-t4|dcb725a51579": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h71-t4|debc7c08f7e3": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h72-t2|00fe478c4418": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"h72-t3|19cfd28614a3": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:1",
+"right"
+]
+],
+"h72-t3|33f3b551d3cb": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h72-t3|864ce061b3df": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h72-t3|d84b18d847b7": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h72-t3|e28a216bde6a": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h73-t1|51e1bc2e41ad": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h73-t1|5fd4af5b1e18": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h73-t1|677aecb1b6b1": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h73-t1|870fcb6a1c5d": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h73-t1|d45a54dbd129": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h73-t1|e6657149715f": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h73-t2|1d2bb8a94ec1": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h73-t2|2c24aa2adffd": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h73-t2|769bdee938d7": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h73-t2|afc2d7b54a69": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h73-t2|e3a4e29d3a54": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h73-t3|7d3a4db79b91": [
+[
+"hgr:2",
+"wrong"
+],
+[
+"hgr:3",
+"wrong"
+]
+],
+"h73-t3|8c8bbb49042d": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h73-t3|99044cc9996e": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h73-t3|cfa9ac8324e7": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h73-t3|dc4bd2524deb": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h73-t3|f3644b91bdb6": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"h73-t4|ed51c6f53ff8": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h74-t1|20acd2b72e16": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h74-t1|cb20bc81bff4": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h74-t1|de4c2a6f53f5": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h74-t2|00e8b1373805": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:1",
+"right"
+]
+],
+"h74-t2|be7486f6f744": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h74-t2|e3fa41224353": [
+[
+"hgr:2",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h74-t2|fdb0f2dace6c": [
+[
+"hgr:3",
+"right"
+],
+[
+"hgr:4",
+"right"
+]
+],
+"h74-t3|17e005fa8bd0": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"h74-t3|1dd186bd54ac": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h74-t3|59ba09451bb3": [
+[
+"fgh:1",
+"wrong"
+],
+[
+"fgh:2",
+"wrong"
+]
+],
+"h74-t3|cedd3fa074b0": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h74-t3|ff85bfacc26c": [
+[
+"hgr:3",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h75-t1|eac0ea943b8c": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h75-t2|4b3436f49ec0": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:4",
+"wrong"
+]
+],
+"h75-t2|85d467f41d33": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"h75-t2|87b0dbdd413b": [
+[
+"hgr:1",
+"right"
+],
+[
+"hgr:2",
+"right"
+]
+],
+"h75-t2|a2ac811baada": [
+[
+"fgh:1",
+"wrong"
+],
+[
+"fgh:2",
+"wrong"
+]
+],
+"h75-t2|af046c200c0e": [
+[
+"fgh:1",
+"right"
+],
+[
+"fgh:2",
+"right"
+]
+],
+"h75-t2|bdd5e151167b": [
+[
+"steps123-gate",
+"right"
+],
+[
+"hgr:3",
+"right"
+]
+],
+"h75-t3|7d185f9c4f09": [
+[
+"hgr:1",
+"wrong"
+],
+[
+"hgr:2",
+"partial"
+],
+[
+"hgr3:1",
+"wrong"
+]
+],
+"h75-t3|91b91c0f72c4": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"h75-t3|b10fbd036e87": [
+[
+"hgr:2",
+"partial"
+],
+[
+"hgr:3",
+"partial"
+]
+],
+"x01-t1|a995b3a2133f": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x01-t1|df7484d92129": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x01-t2|2a058e63a894": [
+[
+"steps123-gate",
+"wrong"
+]
+],
+"x01-t2|5ff5c981ae0e": [
+[
+"final-gate",
+"partial"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"x01-t3|4356fd851d51": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x02-t1|2cd711484eb2": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x02-t1|8a12ca36b0ec": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x03-t1|5a0645c67c3e": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x03-t1|dbcddab3cbea": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x03-t2|32082c5a7f0c": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x03-t2|e006bcccda12": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"x03-t3|6a22c48f6344": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x04-t1|3886ce98bb06": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x04-t1|b2accdb0d609": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x05-t1|1863e40fb222": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"x05-t1|cc1e4be099c1": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x05-t2|5bfc74b6a0dc": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x06-t1|1b39be1e5639": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x06-t1|bfc19608284e": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x07-t1|b493f865a3c9": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"x07-t1|ce039e0b9b73": [
+[
+"steps123-gate",
+"wrong"
+]
+],
+"x07-t2|105793b7f7a3": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x07-t2|174440fee41c": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x08-t1|1047887e4dff": [
+[
+"steps123-gate",
+"wrong"
+]
+],
+"x08-t1|8b955a615728": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"x09-t1|d70383ddc3c7": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x09-t1|e146b98c7c2d": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x09-t2|27d0dd89c6f4": [
+[
+"steps123-gate",
+"partial"
+]
+],
+"x09-t2|c110d72be744": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x09-t3|5fb260ac1c7a": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x10-t1|27de0143d175": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x11-t1|8ea4f3136aeb": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x11-t1|cf739d8cb956": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x11-t2|4356fd851d51": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x12-t1|148cefd3a56d": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x12-t1|89c594d7029b": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x13-t1|658347a520c2": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x13-t1|727c0f78975f": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x13-t2|5a3072d5e09e": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x13-t2|8014a64fb98d": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x14-t1|19cad2f50a50": [
+[
+"steps123-gate",
+"wrong"
+]
+],
+"x14-t1|822a00b29c69": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"x15-t1|62807a941d1a": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x15-t1|e2293bb03cc3": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x15-t2|78c4ccb47935": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x16-t1|209fd9cc7468": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x16-t1|b443d1f669e5": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x17-t1|1de4e5930daf": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"wrong"
+]
+],
+"x17-t1|3f3f1a4f2bab": [
+[
+"steps123-gate",
+"partial"
+]
+],
+"x17-t2|ff894a416030": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x18-t1|224cc926a1ba": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x18-t1|eae90ba3a097": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x19-t1|3a4049555d96": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x19-t1|68d511558afb": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x19-t2|5282841c8b80": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x20-t1|74c6200ed1ac": [
+[
+"steps123-gate",
+"wrong"
+]
+],
+"x20-t1|ad68a8770873": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x21-t1|384ea0ed5791": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x21-t1|d5f4721ca1d1": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x21-t2|7cc3d6c0a96e": [
+[
+"final-gate",
+"wrong"
+],
+[
+"steps123-gate",
+"partial"
+]
+],
+"x21-t2|d8f93af57554": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x22-t1|c37d39138b81": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x22-t1|f30301b1fd8c": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x23-t1|27de0143d175": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x23-t2|75d5ce6022aa": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x24-t1|1f16a68c533e": [
+[
+"steps123-gate",
+"right"
+]
+],
+"x24-t1|36531aaa347f": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+],
+"x24-t2|5fb260ac1c7a": [
+[
+"final-gate",
+"right"
+],
+[
+"steps123-gate",
+"right"
+]
+]
+}

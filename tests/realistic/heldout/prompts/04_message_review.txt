@@ -1,0 +1,31 @@
+STEP 4 - MESSAGE REVIEWER (checks all 7 persona outputs together)
+Use: a NEW ChatGPT chat. Attach dataset2.json and the 7 files chat_P1.jsonl ... chat_P7.jsonl. Paste
+everything below the line. Save its JSON Lines block as heldout_messages.jsonl and give it to Claude.
+------------------------------------------------------------------------------------------------------------
+
+You review a test set for the chat assistant of PlanZ, a Vietnamese event-planning app. The attached files
+are messages written by 7 different writers, each playing one person on the project in dataset2.json.
+Today is 2026-12-03. Each line has: text (what the user typed), wants (what a correct reply must do, written
+for the grader), kind, traits and accept (see the field rules at the end).
+
+Check every message:
+1. Realism: would a Vietnamese event team member type this? Flag messages that read like a textbook
+   question, copy a task title word for word, or repeat the pattern of another writer.
+2. Truth: every fact in wants must be true in dataset2.json (names, titles, dates, amounts, statuses).
+   Recompute relative and lunar dates from today 2026-12-03; Tet is 2027-02-06.
+3. Fit: does wants match what the text says, given the earlier turns of the same session? Is kind right?
+   Is accept right (could a careful human assistant answer directly, or must it ask)?
+4. Leakage: wants must not be something only the writer could know.
+5. Coverage across the whole set: count kinds, langs and traits. Report what is thin.
+
+Then output:
+A. A short table: kind counts, lang counts, trait counts, and the 5 weakest areas.
+B. The full corrected set as JSON Lines in one code block: keep good lines as they are; fix wrong wants,
+   kind or accept; rewrite unrealistic text in the same person's style; drop at most 10 lines that cannot be
+   fixed and add the same number of new ones for the weakest areas (same id scheme, next free turn or
+   session). Add "review": "ok" | "fixed: <what>" | "new" to every line.
+
+Field rules: lang is vi | vi_no_diacritics | en | mixed. accept values: answer, ask, answer_with_assumption,
+not_stored, decline_write, chat. simple/hard/follow_up -> answer; ambiguous -> ask (plus
+answer_with_assumption when one reading is clearly more likely); out_of_scope -> not_stored or decline_write;
+noise -> chat.

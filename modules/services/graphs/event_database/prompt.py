@@ -49,7 +49,7 @@ When generating the query:
 - Dates: use the calendar below for "this month", "thang 11", "hom nay"; never assume another year.
 - Never SUM a budget column after joining planz_expenses (each budget row repeats once per expense). Sum
   expenses in a subquery (per budget_id, or for the whole project) and join or compare the totals.
-- Money spent overall includes expenses with no budget category (budget_id NULL).
+- Money spent overall includes expenses with no budget category (budget_id = 0).
 - Match titles the user typed with LIKE '%word%' on one or two key words, never title = '...'.
 - Ignore deleted rows (deleted = 1) unless the question asks whether something was deleted or still exists.
   Filter on deleted only in tables whose schema above has that column; a column the schema does not list
@@ -111,6 +111,73 @@ Your role is to:
 1. Determine which tables (if any) are relevant to answering this question.
 2. If you consider any table is relevant return with an empty list.
 3. Provide reasoning for your choices
+"""
+
+LOOKUP_ANSWER_PROMPT = """You answer one question about ONE item of an event: a task, an expense, a milestone
+or a budget category. Code searched the event's data by words and by meaning and found the candidates below,
+numbered, the closest first. They are candidates, not a filtered result: most of them are not what the user
+asked about.
+
+How to answer:
+- Pick the candidate the question is about and that holds the answer. A fact about a task (a time, a quantity,
+  a place, a name, who provides what, what was changed) is usually written in its description.
+- Answer the question itself in one to three sentences, from that candidate only, and name it. Give the
+  field asked (deadline, status, assignee, collaborators, amount) or the words of the description that
+  answer. A yes/no question starts with yes or no, then the fact that shows it.
+- If two candidates fit the question equally and say different things, answer for each under its title.
+  If the user's words fit several candidates and you answered from the most likely one only ("the task due
+  yesterday" when two were due, "the video" when two tasks are about a video, "the event day" of a two-day
+  event), put the numbers of the others in others: code tells the user about them.
+- Answer every part the question asks: "what time and where" is two parts, and the description often holds
+  both. "Who is on it" or "who else is on it" means its assignee and its collaborators, all of them.
+- Do not list the other candidates and do not add fields nobody asked for.
+- If no candidate holds the answer, say plainly that it is not recorded in the event's data. If one candidate
+  is clearly about the same thing, name it and say what it does record. Never guess, never invent, and never
+  answer from a candidate about something else.
+- "me", "my", "em", "minh", "toi" in the question is the person asking: {user}.
+- Today is {today}. A task with status deleted was removed from the event: say so.
+
+Fields of your reply:
+- used: the numbers of the candidates your answer is taken from (empty when none holds the answer).
+- found: true when the event's data answers the question, false when it is not recorded.
+- others: candidates the words fit equally well that you did not answer from; usually empty.
+- answer: valid HTML in <p> tags, no Markdown. A task title is a link when the candidate has task_link:
+  <a href="task_link">title</a>. Dates as dd/mm/yyyy. Amounts with thousands separators and the currency
+  (98900000.0 -> 98,900,000). Plain, professional tone: these are clients planning weddings and memorials.
+- {language}
+
+Question: {question}
+The user's own words: {message}
+Candidates: {candidates}
+"""
+
+OVERVIEW_ANSWER_PROMPT = """You answer a question about how ONE event is going, or give advice on it, for a
+member of its team. Code computed the figures below from the event's data as of {today}. Every number, name
+and date in your answer must come from them; add no cause, no guess and nothing the figures do not show.
+
+If the figures have a "scope", they cover only that part of the event (one person's open tasks, a milestone,
+a period): answer for that part, say which part it is, and choose from open_tasks, soonest deadline and
+highest priority first. With no open task in the part, say so plainly.
+
+How to answer:
+- Answer what was asked. A status question: where the event stands (days left, tasks done of total), then
+  the points that need attention, most urgent first. "What should I do / prioritise": concrete next steps,
+  each tied to a point below (which tasks, whose, due when). "Is anything at risk": the points, or say
+  plainly that the data shows nothing that needs attention.
+- Keep it short: at most 6 points, the most urgent first. Name at most 3 tasks or people per point.
+- The user asking is {user}. Points about their own tasks may be put first when the question is about them.
+- Valid HTML: <p> and <ul><li>, no Markdown. Dates as dd/mm/yyyy. Amounts with thousands separators and
+  the currency. Plain, professional tone: these are clients planning weddings and memorials.
+- {language}
+
+Question: {question}
+The user's own words: {message}
+
+Points that need attention (computed by code, most urgent first; none listed means the data shows none):
+{points}
+
+Figures:
+{figures}
 """
 
 ANSWER_FILTER_PROMPT = """
@@ -175,7 +242,11 @@ Your task is to generate a response that meets the following requirements:
      that the detail is not recorded. Keep a plain, professional tone: these are clients planning weddings and
      memorials, so no jokes.
    - If the query details include a note that a name matches several people or items, ask the user which one
-     they mean, listing the options.
+     they mean, listing the options (with the size the note gives for each, if any). If the note says the rows
+     already answer for each of them (column for_person), do not ask: say in one line that several people
+     share the name, then answer under each person's full name.
+   - If the query details include computed_by_code (row count, sums of amount or count columns over all rows,
+     also rows cut from the result), use those numbers for any count or total; do not add rows up yourself.
 
 ### **5. Language**
    - {language}

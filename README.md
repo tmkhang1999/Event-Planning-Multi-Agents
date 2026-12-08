@@ -124,9 +124,40 @@ docker build -t event-planning-multi-agents .
 docker run --env-file .env -p 8000:8000 event-planning-multi-agents
 ```
 
-`GET /healthcheck` confirms the service is up and lists each router. Routers load one by one, so if OpenAI or MySQL is unavailable the template planner (`/templates`, `/dates/*`, `/events`) still serves, and the health check reports `DEGRADED` with the reason for each router that did not load.
+The image installs `requirements-lock.txt`, the versions CI tests. `docker-compose.yml` needs `PLANZ_IMAGE_TAG` (a version or a git sha, never `latest`) and stops with a message when it is missing; its health check is a Python one-liner, since the slim image has no `curl`. The SQL agent's log (`sql_agent.log`) is written to `PLANZ_LOG_DIR`: `/app/logs` in the image, which compose mounts from `./app-logs`; `stdout` prints it instead; unset, it stays in the working directory. If the directory cannot be written (a mounted folder owned by another user), the log goes to stdout and the reason is logged.
+
+`GET /healthcheck` confirms the service is up and lists each router, the auth mode (never the secret) and the state of each few-shot example index. Routers load one by one, so if MySQL is unavailable the template planner (`/templates`, `/dates/*`, `/events`) still serves, and the health check reports `DEGRADED` with the reason for each router that did not load.
+
+Start-up calls no model. The few-shot example indexes (FAISS) are built on first use, not at import: before, importing the agents made about seven embedding calls, and a missing key or a dead network took a router down or hung the start. If an index cannot be built, or a question cannot be embedded, the prompt goes out without examples, the reason is logged and shown under `examples` in `/healthcheck`, and the build is tried again five minutes later. Embedding calls give up after `PLANZ_EMBED_TIMEOUT` seconds (default `30`) with `PLANZ_LLM_MAX_RETRIES` retries.
 
 Plans and `/try` details are saved per `conversation_id` in SQLite, so they survive a restart. The file is `app-data/state.sqlite` unless `PLANZ_STATE_DB` points elsewhere; with Docker, mount `app-data` as a volume (as in `docker-compose.yml`). If SQLite cannot open, the service logs an error and falls back to memory.
+
+### Access control and limits
+
+All of this is set by environment variables and read by `modules/services/auth.py` and `modules/services/limits.py`. With nothing set the API behaves as before, except for the size, rate and time limits, which have defaults.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `PLANZ_AUTH_MODE` | `off` | `off`: no check. `warn`: every missing, invalid or mismatched token is logged and the request goes through (use it to see what `enforce` would refuse). `enforce`: 401 for a missing, expired or badly signed token, 403 for a token of another project, user or workspace. Any other value counts as `enforce`. |
+| `PLANZ_AUTH_SECRET` | unset | Shared secret that signs the tokens (32+ random characters). With `enforce` and no secret, protected routes answer 503. |
+| `PLANZ_CORS_ORIGINS` | unset (any origin) | Comma-separated origins a browser may call from, e.g. `https://app.planz.vn,http://localhost:3000`. |
+| `PLANZ_MAX_MESSAGE_CHARS` | `4000` | Longest chat message, `/try` brief, command or question. Read at start-up. |
+| `PLANZ_MAX_PAYLOAD_CHARS` | `20000` | Longest JSON document sent as text (`/schedule`, `/description`, `/dependency`, `/budget_category`). Read at start-up. |
+| `PLANZ_MAX_DESCRIPTION_TASKS` | `60` | Most tasks one `/description` request may ask steps for (each is one model call). |
+| `PLANZ_RATE_LIMIT_PER_MIN` | `60` | Requests per caller per minute on the routes that call a model (`/chat`, `/report`, `/chat/feedback`, the planner routes, `/events/{id}/ask`, `/events/{id}/commands`). `0` turns it off. |
+| `PLANZ_REQUEST_TIMEOUT_S` | `300` | Seconds before a request is answered 504. `0` turns it off. |
+
+**Tokens.** The token is a standard JWT signed with HS256, sent as `Authorization: Bearer <token>`. Its payload is `{"project_id": 7, "user_id": 3, "workspace_id": "default", "exp": <unix seconds>}`; any JWT library can sign it with the shared secret. `/chat`, `/report` and `/chat/feedback` require the body's `project_id` and `user_id` to equal the token's. The template planner (`/events`, `/workspaces/{id}/events`, share-link management) requires the event's workspace to equal the token's `workspace_id`. The planner routes (`/try`, `/schedule`, `/description`, `/dependency`, `/budget_category`) and the routes that read no stored data (`/templates`, `/dates/*`, `/budget/check`) need any valid token. A claim the token does not carry grants nothing. Still open: `/healthcheck` and the guest pages `/s/{token}`, where the link is the credential. `/traces` and `/reminders/run` stay behind their own switches (`PLANZ_TRACE_ADMIN`, `PLANZ_JOBS_API`): a project's token does not open them, and with `PLANZ_JOBS_API=1` any valid token can run the reminder job.
+
+A token for local testing (reads `PLANZ_AUTH_SECRET` from the environment or `.env`):
+
+```bash
+python -m modules.services.auth --project-id 7 --user-id 3 --workspace-id default --ttl 3600
+```
+
+**Limits.** A request that is too long gets 422 (or 413 for `/try` and for too many `/description` tasks) with the limit in the message; a caller over the rate limit gets 429 with `Retry-After`. The caller is the user of a verified token, else the `user_id` in the body, else the client address. The count lives in the process's memory, which fits the single worker the app runs with; several workers would each count on their own. The deadline bounds how long a caller waits, not how long the server works: a handler runs on a worker thread that cannot be stopped from outside, so after the 504 the work goes on until its own model timeouts (`PLANZ_LLM_TIMEOUT`) end it and its answer is dropped. `/report` accepts only digits as `project_id`, because the weekly report puts the id into its SQL text.
+
+**Database user.** `PLANZ_USER` should be a MySQL user with `SELECT` only on the `planz_*` tables: the app never writes to that database, and the checks on model-written SQL are then a second line of defence, not the only one. The connection pool tests a connection before using it and replaces connections older than `PLANZ_DB_POOL_RECYCLE_S` seconds (default `1800`), so a connection MySQL closed overnight does not fail the first chat of the morning.
 
 ## Reliability rules
 
@@ -138,8 +169,13 @@ The LLM drafts; plain code checks anything that involves numbers or state.
 - **Far under budget**: a plan that uses less than `PLANZ_UNDER_BUDGET_SHARE` of the budget (default 0.3) usually has tasks left at 0, not a frugal plan (gemma4 once planned 1,150 USD of a 15,000 USD offsite). `Budget check` keeps `within_budget` and adds `warning: far_under_budget`, the share used and the number of unpriced tasks. The model then gets one round, with the exact room left and the unpriced tasks, to price them; code keeps the round only if it raises the total, stays within budget, lowers no line and keeps every row (`Budget fit` status `priced_after_revision`). On that offsite the round gave 7,950 USD.
 - **Budget loop**: when a generated schedule is over budget, the model gets the exact overage and every costed line (largest first) and returns edits that may only lower or remove lines. Code applies them and re-totals; a round that does not lower the total is discarded. After `PLANZ_BUDGET_ROUNDS` rounds (default 2, max 5) a plan still over budget is left as is, and `Budget fit` lists the largest lines to consider cutting; nothing is cut automatically. Cuts of 70% or more on one line are flagged as possibly unrealistic. User edits are never revised.
 - **Fixed queries first** (`/chat`): the model picks one of nine fixed queries in `chat_tools.py` (budget summary, budget per category, over budget, expenses, task counts, task lists, milestones, event info, members) and fills a few fields (status, person, category, milestone); code matches names against this project's data, binds every value as a parameter and runs SQL written by hand. Code also checks the model's fields: a field the question never mentions is dropped (a name must appear in the question; `late` needs a word such as "late", "tre" or "qua han"; a final "khong" is a question, not a negation). If the question needs something the chosen query cannot do (a milestone filter on tasks, a name the project does not have), text-to-SQL answers instead. Plain "Minh" is a name; only "minh" with its accent, "toi" or "me" mean the user asking. `PLANZ_CHAT_TOOLS=off` turns this off for comparisons.
-- **SQL from the model** (`/chat`): when no fixed query fits, before a query reaches the database, code parses it with sqlglot and runs it only if it is one SELECT (CTEs allowed), reads only the configured `planz_*` tables, calls no function such as `SLEEP` or `LOAD_FILE`, and filters on this chat's project id (and no other; a filter inside an `OR` does not count). A `LIMIT 50` is added when the query has none. A query that fails a check or the database goes back to the model with the exact reason, up to 3 times; then the user gets a plain error. When a query runs but returns 0 rows, code checks the names it filters on (`first_name`, `last_name`, `title`): if a name does not exist in this project, the model gets the closest real values for one more try ("Lan" -> "Lan Anh"). Only this project's values are looked up. The project id must be a positive integer, and the lookups for names and budget titles use bound parameters. Tables without a `project_id` column (users, currency, settings) can still be joined across projects, so the MySQL user should also be read-only.
+- **SQL from the model** (`/chat`): when no fixed query fits, before a query reaches the database, code parses it with sqlglot and runs it only if it is one SELECT (CTEs allowed), reads only the configured `planz_*` tables, calls no function such as `SLEEP` or `LOAD_FILE`, and filters on this chat's project id (and no other; a filter inside an `OR` does not count). A `LIMIT 50` is added when the query has none; when that limit cuts the list, code counts every matching row and the answer states the real total and that the first 50 are shown. A query that fails a check or the database goes back to the model with the exact reason, up to 3 times; then the user gets a plain error. When a query runs but returns 0 rows, code checks the names it filters on (`first_name`, `last_name`, `title`): if a name does not exist in this project, the model gets the closest real values for one more try ("Lan" -> "Lan Anh"). Only this project's values are looked up. The project id must be a positive integer, and the lookups for names and budget titles use bound parameters. Tables without a `project_id` column (users, currency, settings) can still be joined across projects, so the MySQL user should also be read-only.
+- **What the message points to** (`/chat`, `event_database/grounding.py`): before the model decides, code looks up the words of the message in this event's own data and adds what it finds to the prompt: people by first name (two people who share one are both listed), titles of tasks, expenses, milestones and budget categories, dates ("tuan sau", "hom 18", a milestone used as a date) and amounts ("10tr" with the expenses of that amount). A match on one common word is shown as such ("only the word 'x' matches"), a one-letter word never matches, and a word typed with accents must match with the same accents. A name or an amount that several rows share is settled by the earlier turn when exactly one of them was its subject. The model still decides; it no longer has to recall 150 titles from a long list.
+- **Checks after the decision** (`/chat`, `event_database/checks.py`): code compares what the model chose with what the message says, and the model gets one line per finding and decides again (at most two revisions of a spec, one of the action; it may keep its choice). Findings: small talk treated as a data question, a question back that the earlier turn already settles, a money question answered from the task list, a time in the message with no date filter, a clearly named item missing from the result, and a word with a fixed meaning whose field is empty (`FIELD_CUES`: "chua assign" = `missing`, "khong phai toi phu trach" = `not_assignee`, "bo ... ra" = not expressible, use SQL). A test keeps `FIELD_CUES` and `NO_CUE` equal to the spec's fields. Rules that fired on right answers in a dry run on the dev logs were dropped and are noted in the code. Counts and sums of a result are computed in code (`computed_by_code`) and the answer copies them.
+- **Ask or answer** (`/chat`): when a message has more than one reading, code applies one rule, aiming for replies that are reliable, fast and comfortable. (1) The message or the earlier turn settles it (a follow-up that names nothing new, a name or an amount the turn before was about, a shared first name followed by words of one person's role such as "Linh ben nhan su" or "Linh agency"): answer, and the reply opens with the reading taken ("Minh hieu cau nay la: ...") so one message corrects it. (2) A few candidates and a short answer (a first name up to 3 people share with up to 10 rows together, an amount up to 4 expenses have): answer for each in one reply. (3) Otherwise: one short question that names the options, with the number of rows behind each name. A reading is never taken without being shown. Limits: `ASSUME_MAX_PEOPLE`, `ASSUME_MAX_ROWS` in `checks.py`.
 - **Chat history**: `/chat` keeps the last 50 turns per `conversation_id` in the state DB (`chat_turns` table), so a restart keeps the conversation. Follow-ups ("only the late ones") are rewritten into full questions using the last 5 turns, as short plain text; the first turn skips that model call.
+- **Requests are bounded**: every text field has a maximum length, `/description` refuses more tasks than `PLANZ_MAX_DESCRIPTION_TASKS` before calling the model and runs at most 8 calls at a time, each caller has a per-minute budget, and a request that is not done after `PLANZ_REQUEST_TIMEOUT_S` is answered 504 (see "Access control and limits").
+- **No model at start-up**: example indexes are built on the first request that needs them; a failure means a prompt without examples and a logged reason, not a router that did not load.
 - **Edits** are typed `update`, `insert` or `delete` operations on numbered rows. `insert` at `-1` appends a task. The header and Total rows are protected. Editing a conversation with no saved plan returns HTTP 409.
 - **Multi-turn intake**: `/try` merges each turn into the details from earlier turns of the same `conversation_id`.
 - **Intake decided in code**: the `/try` form (a `Command` line plus one question per detail) is unchanged, and the response adds an `intake` block computed in code. It names the matching template (keywords in each template's `intake` block; the longest match wins), each detail's state (`filled`, `missing`, `unreadable` with the reason, or `ambiguous` with the solar and lunar options), the required details still missing in order (`next_slot`), `ready`, the template's assumptions and the budget floor check. Required details come from the template (wedding: date, guests, budget) or default to date and guests. Guest counts given as tables ("30 mam") are not converted, since a table seats 6 to 10 people depending on the region. Code also checks the model's form and puts back any value the user gave that the model changed.
@@ -211,6 +247,12 @@ client.post("/schedule", json={"conversation_id": "user123",
                                "message": '{"Additional information": "Bo dong in thiep, them thue MC 1tr5"}'})
 ```
 
+```python
+# Rate a chat answer: /chat returns conversation_id and trace_id
+client.post("/chat/feedback", json={"conversation_id": "user123", "trace_id": 412, "rating": "down",
+                                    "comment": "sai han chot", "project_id": "1", "user_id": 66})
+```
+
 Request formats for every endpoint are in `modules/routers/models.py`.
 
 ## Traces and error analysis
@@ -219,9 +261,15 @@ Every model step (chat resolve / classify / generate query / answer, plus each q
 
 The table lives in `PLANZ_TRACE_DB` (default: the state DB). `PLANZ_TRACES=off` stops recording; if SQLite cannot be opened, recording turns itself off and `/traces` says why. Traces contain user text and event data: keep the file private and do not commit it.
 
+**Tokens and cost.** Every chat model built in `llm.py` carries a callback that adds the prompt and completion tokens of each call to the trace span it runs in, so a trace row also has `llm_calls`, `prompt_tokens`, `completion_tokens` and `cost_usd`. Prices come from `PLANZ_LLM_PRICES`, USD per million tokens as `model=input/output`, comma-separated (`gpt-6-luna=0.10/0.40,gemma4:12b=0/0`; the numbers here are an example, take the real ones from the provider's price page). A dated model name uses the price of its family; a model with no price is counted in tokens and its cost stays empty, as does the cost of a step that mixes priced and unpriced calls. Cached-input discounts are not applied, so the figure is an upper estimate. `GET /traces/usage?days=7` sums calls, tokens and cost per workflow and model. Model calls made outside a trace span (`/description`, `/dependency`, `/budget_category`) are not counted.
+
+**Feedback.** `/chat` returns `trace_id` (the newest trace the turn wrote; `null` when traces are off) next to `conversation_id`. `POST /chat/feedback` stores `rating` (`up` or `down`) and an optional `comment` against either id; `GET /traces/feedback` lists them with counts. A rating that cannot be saved answers 503 instead of being dropped.
+
+**Retention.** Traces older than `PLANZ_TRACE_RETENTION_DAYS` days (default `90`, `0` keeps them for ever) are deleted, at most once a day, when a new trace is recorded. Feedback rows are kept.
+
 Weekly loop (about 30 minutes):
 
-1. Set `PLANZ_TRACE_ADMIN=1` (the review API is off by default because it has no login yet).
+1. Set `PLANZ_TRACE_ADMIN=1` (the review API is off by default: traces hold every project's text, so a project token does not open it).
 2. `GET /traces/sample?n=30&workflow=schedule` returns unreviewed traces at random; `GET /traces?outcome=rejected` lists what users turned down.
 3. For each one, `POST /traces/{id}/review` with a short `failure_type` (`"ok"` if nothing is wrong) and a note.
 4. `GET /traces/failure-types` counts the labels. Turn the top ones into `tests/failure_set.json` cases and, where possible, a code check, not a longer prompt.
@@ -250,28 +298,119 @@ python3 tests/realistic/grade_dump.py out.json 0 40            # the rest, print
 python3 tests/realistic/grade_summary.py out.json grades.json  # totals by kind, language and query path
 ```
 
-Results (Dec 2026, in `results/`): old flow 20%, query builder 37% (both graded by gpt-5.4), action flow 52% on gpt-4o-mini and 79% on gpt-6-luna, then 82% on gpt-6-luna after the "me" guard, milestone dates and the deleted-column rule (`action-gpt6luna-v3.json`; graded by Claude, which agreed with gpt-5.4 on 89% of a calibration subset; answers whose rows did not change kept their earlier grade). With code asking back on shared first names and the "me" check on model-written SQL, it stayed at 82% (`action-gpt6luna-v4.json`): questions with two people of one name went from 58% to 68%, and the rest moved within run-to-run noise.
+Results (Dec 2026, in `results/`): old flow 20%, query builder 37% (both graded by gpt-5.4), action flow 52% on gpt-4o-mini and 79% on gpt-6-luna, then 82% on gpt-6-luna after the "me" guard, milestone dates and the deleted-column rule (`action-gpt6luna-v3.json`; graded by Claude, which agreed with gpt-5.4 on 89% of a calibration subset; answers whose rows did not change kept their earlier grade). With grounding and the checks in code: 89% on these 250 messages (223 and 224 in two runs; `harness-gpt6luna-dev-run1.json`, `-run2.json`) and 68% on the held-out event below, up from 60% for the code before (`heldout-gpt6luna-before.json`, `heldout-gpt6luna-harness.json`). With the ask-or-answer rule on top: 218 and 221 on the dev set and 69% on the held-out event (`askrule-gpt6luna-dev-run1.json`, `-run2.json`, `heldout-gpt6luna-askrule.json`), the same within noise. Two runs of the same code differ on about 6% of messages, so a version is judged on two runs. With code asking back on shared first names and the "me" check on model-written SQL, it stayed at 82% (`action-gpt6luna-v4.json`): questions with two people of one name went from 58% to 68%, and the rest moved within run-to-run noise.
+
+#### Grading that can be repeated
+
+Two runs of the same code are right on 102 and 104 of 119 messages, but 8 messages (7%) are right in one run and not in the other, and the action step gives another action for 8% of messages from the same prompt. Two graders agree on 93% of answers. So a gate keeps grades by (message id, answer text), gives every answer two graders and a third when they disagree, and runs a version more than once:
+
+```bash
+venv/bin/python tests/realistic/rows_ok.py run.json                         # rows that match count as right (builder and SQL paths)
+venv/bin/python tests/realistic/grade_store.py todo /tmp/g 4 run.json ...   # sheets and grader prompts for answers still missing a grade
+venv/bin/python tests/realistic/grade_store.py merge /tmp/g 4               # add the graders' files to results/grades/store.json
+venv/bin/python tests/realistic/grade_store.py report tests/realistic/behaviour_labels.json base.json run1.json run2.json
+STAGE_SAMPLE=2 venv/bin/python tests/realistic/stage_eval.py route r2.json  # the action step again, cached apart
+venv/bin/python tests/realistic/stage_eval.py stability r1.json r2.json r3.json
+```
+
+A change counts only when its gain is larger than the difference between two runs of the same code. `E2E_SHARD=k/n` splits a run by session over n processes (`e2e_real.py join` puts the parts together), and `tests/realistic/run_table.py` prints accuracy, speed, tokens and cost of every saved run (the table in `PROGRESS.md`, "Numbers for reports").
+
+#### Scores per stage
+
+Each `/chat` result carries a `trace` (first and final action, the spec, whether an observation forced a revision, the path that made the answer, the grounding lines the model saw). `e2e_real.py summary` uses it to score three stages apart, so a change can be traced to the step it fixed or broke: the decision (path against the reply types the message accepts), the rows (against the reference), and the reply (the judge's grade and the reply type it saw).
+
+```bash
+venv/bin/python tests/realistic/e2e_real.py para tests/realistic/data/refs.json tests/realistic/heldout/paraphrases.jsonl para.json
+venv/bin/python tests/realistic/e2e_real.py robust out.json para.json   # same grade on a message and its rewording?
+```
+
+`heldout/paraphrases.jsonl` rewords 30 dev messages (same meaning, other words). An answer that is right only for the original wording is fitted to the words.
+
+#### One stage at a time
+
+`tests/realistic/stage_eval.py` scores a stage alone, so a change is measured where it acts and not through a full paid run. It needs `behaviour_labels.json` (what each message asks for) and `gold_specs.json` (for 129 list, count and ranking questions of dev and dev2: the query spec that returns the reference rows, or the reason no spec can).
+
+```bash
+REAL_DATA=dev2 venv/bin/python tests/realistic/stage_eval.py build              # gold spec in, reference rows out (no API)
+REAL_DATA=dev2 venv/bin/python tests/realistic/stage_eval.py find               # is the task behind the answer found? (embeddings cached)
+REAL_DATA=dev2 venv/bin/python tests/realistic/stage_eval.py find out.json      # the same with the action step's wording from a route run
+REAL_DATA=dev2 venv/bin/python tests/realistic/stage_eval.py route out.json     # the action step alone (about 0.07 USD; cached by prompt)
+venv/bin/python tests/realistic/stage_eval.py compare before.json after.json    # two route runs, message by message
+```
+
+`route` replays the earlier turns of each session from a logged full run, so two versions are scored on the same conversations, and it caches the model's answers by prompt: a rerun with the same prompt costs nothing. `compare` prints what was gained and lost with a sign test, so a difference of a few messages is not read as a gain. `tests/test_gold_specs.py` runs the `build` stage in the offline suite.
+
+#### Held-out set
+
+`tests/realistic/heldout/` is a second event the chat code and prompts were not tuned on until 2026-12-07, when its failures were read and fixed (it is a tuning set since; see PROGRESS.md): a company year-end party (`data/dataset2.json`: 250 tasks, 18 people with two shared first names, deleted tasks, descriptions that hold facts) and 120 messages in 38 sessions by 7 personas (`heldout_messages.jsonl`). A number for an event the chat has never seen now needs a new event made the same way; keep that one for measuring, not for finding things to fix.
+
+- Every message has `accept`: the reply types that count as right (`answer`, `answer_with_assumption`, `ask`, `not_stored`, `decline_write`, `chat`).
+- Two keys, written apart: `answer_key.jsonl` from the message alone (no hints), and `refs.json` from reference SQL (`ref_sql.jsonl`) written from `wants` and run on the database. `compare_keys.py` lists where they differ. It flags 32 of 120; read by hand, these are extra detail in one key (a total row, a second related task) or a second fair reading, and no number was in conflict. Where the keys read a message differently (mostly "my tasks": assignee only, or also tasks the person helps on) the second reading is `alt_sql`, and `accept` was widened on 7 messages.
+- All of it was written in ChatGPT (prompts in `heldout/prompts/`, steps 1 to 7), so it cost no API calls. `check_messages.py` validates a message file.
+
+```bash
+REAL_DATA=heldout venv/bin/python tests/realistic/gen_refs.py from-sql tests/realistic/heldout/refs.json \
+    tests/realistic/heldout/ref_sql.jsonl tests/realistic/heldout/heldout_messages.jsonl   # rebuild refs, no API
+REAL_DATA=heldout venv/bin/python tests/realistic/e2e_real.py run tests/realistic/heldout/refs.json out.json
+```
+
+#### Second dev set
+
+`tests/realistic/dev2/` is a third event, used for tuning: a two-day tech conference in Da Nang 16 days before it opens (`data/dataset3.json`: 257 tasks, 22 people with two shared first names, 72 expenses) and 119 messages in 35 sessions by 7 personas (`dev2_messages.jsonl`). The first dev event is small (55 tasks, 9 people), so a rule that only works on a small event could not be seen there; this set is the size of the held-out event and may be read freely, which keeps the held-out set for measuring.
+
+- Data and messages were written in ChatGPT with the prompts in `dev2/prompts/` (the held-out prompts with another event and other persona cards). The reference SQL (`ref_sql.jsonl`) was written from `wants` by Claude and run on the database until each query returned what `wants` says; there is no blind answer key here.
+
+```bash
+REAL_DATA=dev2 venv/bin/python tests/realistic/gen_refs.py from-sql tests/realistic/dev2/refs.json \
+    tests/realistic/dev2/ref_sql.jsonl tests/realistic/dev2/dev2_messages.jsonl   # rebuild refs, no API
+REAL_DATA=dev2 venv/bin/python tests/realistic/e2e_real.py run tests/realistic/dev2/refs.json out.json
+```
+
+#### Question types
+
+`tests/realistic/behaviour_labels.json` labels every message of the three sets with what the user wants: intent (a stored field of one item, a fact in a task's notes, a list, a number, a ranking, a comparison, a request to change data, something the app does not store, small talk), whose rows, time, the role of the turn and whether the message is unclear. The codebook is in the file. The labels give the share of each kind of question and its score (table in `PROGRESS.md`), and they are the answer key for scoring the action step alone. Held-out labels are for counting only.
+
+#### Lookup by meaning
+
+Word match misses a task whose words differ from the question's (another language, a synonym, a fact kept in the notes under an unrelated title). `semantic.py` keeps one embedding per task (title and notes), cached in memory per project and refreshed only for rows whose text changed, and adds the three nearest tasks to what the action step sees. It uses the embedding model of `modules/services/llm.py`. A failure is logged and the chat goes on with word match alone; `PLANZ_CHAT_SEMANTIC=0` turns the lookup off (the tests do).
+
+#### Find then read
+
+A question about one item (one of its fields, a fact in its notes, a yes/no about it) is the `lookup` action: the model names the thing in a few words (`find`) and writes no spec. Code then searches (`grounding.search_items`): clear word matches first, then the items the previous answer showed, then the rows nearest in meaning, for tasks, expenses, milestones and budget categories, under the user's words and the model's naming of the thing. `query_builder.item_details` reads the full rows of up to 12 candidates and a short answer step (`LOOKUP_ANSWER_PROMPT`) answers from the one that holds the answer, names it, and says "not recorded" when none does. The items it used are returned as `rows` and kept for the next turn; the trace has `path: lookup` with the candidates, the items used and `found`. When the search finds nothing or the answer step fails, text-to-SQL takes the question and the reason is logged. Lists, counts and rankings stay with the query spec.
+
+#### Whose rows
+
+"Check ho c" asks a favour; "viec cua c" asks for the user's own tasks. The action step sets a "me" filter for both, so every "me" filter in a spec is settled by one small question of its own (`chat_action.WHOSE_PROMPT`: own / continues the previous question / not own), asked with the user's previous message and nothing else to decide. The filter stays for "own", and for a follow-up of a turn that was about the user's rows; otherwise code removes it. It is asked at most once per turn, only when a spec or the SQL keeps the asker's rows, and a failed call keeps the model's filter and logs why. The same answer says which part the user plays on those tasks (`part`: any, assignee, collaborator, not_assignee) and that replaces the spec's `person_part`: with reasoning the action step wrote "assignee" for a plain "what am I on" and lost the tasks the user helps on. A task spec with no person, from a message with a first-person word, is asked about too, and the filter is added when the answer is "own" (the word only triggers the question). The trace says what happened (`self`: own, continued, dropped, unchecked or added). A plain count of 1 to 10 tasks or expenses is answered with the rows themselves (`query_builder.SMALL_COUNT`), so "any overdue task nobody took?" names the two tasks. Asking the action step for its evidence inside the same answer, or asking it a second time to "quote the words or remove the filter", lost filters the user had asked for (numbers in `PROGRESS.md`).
+
+#### What the chat stores, what it cannot do, and the overview
+
+`capabilities.py` holds as data what the app stores for an event, what it does not (phone numbers, guest lists, invoices, weather) and what the chat cannot do (it is read only). The action step reads that table in its prompt and only decides the kind of reply (`reply_kind`: not_stored, decline_write or chat); for the first two, code sends the fixed sentence from `capabilities.reply`, so the reply is the same on every run and never holds a guessed fact. "How is the event going", "what needs attention" and "what should I do first" are the `overview` action: `overview.event_overview` computes the figures with a fixed set of queries, `attention_points` orders what is late, overspent or coming up, and one call writes the answer or the advice from those figures only. If that call fails the points are sent as a plain list; if no figure can be read, text-to-SQL answers. Text-to-SQL is chosen by code as well as by the model: a spec that says what it cannot express (`unsupported`) is sent there whatever the action label (`chat_action.needs_sql`), and the SQL writer gets a context block (the user's words, the previous question and filters, this turn's filters, who is asking, user ids) and the data rules generated from the builder's own constants (`query_builder.DATA_RULES`). Few messages need it: the spec can name a second person on the same task (`also_person`) and a title to leave out (`not_text`), and a question that sets two figures against each other (two periods, spending against a budget, done out of all, the days between two deadlines) is two specs (`ChatAction.spec2`): code runs both and computes the difference, the percentages, the sum and the days (`query_builder.figure`, `combine`), and the answer copies them. When a side has no single figure, text-to-SQL answers with both sets of filters. The same question about a part of the event ("what should I do first this week", "anything at risk before the rehearsal") is `overview` with a spec for that part: the builder lists its open tasks, `overview.scoped_overview` computes the same figures from them, and the answer says which part it covers (`trace.overview_scope`); a part the builder cannot place falls back to the whole event. A lookup whose words fit several items ("the task due yesterday" when two were due) answers from the most likely one and names the others in a last line written by code (`LookupAnswer.others`, `checks.other_items_line`).
 
 ## Project structure
 
 ```
 app.py                    # FastAPI entry point
 modules/
-  routers/                # chat_router (/chat, /report), trial_router, plan_router (templates, events, reminders), share_router, trace_router, models
+  routers/                # chat_router (/chat, /report), feedback_router (/chat/feedback), trial_router, plan_router (templates, events, reminders), share_router, trace_router, models
   services/
     graphs/               # event_suggestion, event_schedule, event_database agents
                           #   event_database/chat_tools.py: fixed queries tried first; sql_guard.py: checks on model-written SQL;
                           #   value_hints.py: names behind 0-row answers; memory.py: chat history
+                          #   grounding.py: what a chat message points to in the event's data; checks.py: checks on the
+                          #   model's action and spec, coverage table of the spec's fields
     tools/                # budget_category, dependency, task_description, weekly_reporter
     chain/                # summary chains
-    common.py             # shared helpers, few-shot example merging
+    common.py             # shared helpers, few-shot example merging, example indexes built on first use
+    auth.py               # signed tokens (off / warn / enforce), scope checks, CORS origins, token helper
+    limits.py             # request sizes, per-caller rate limit, request deadline
+    log_files.py          # PLANZ_LOG_DIR: where the SQL agent's log file goes
     schedule_ops.py       # totals, typed edits, budget check and due dates, in plain code
     budget_fit.py         # budget floor from template prices, revise loop for over-budget schedules
     schedule_checks.py    # schedule checks, code-only fixes, revise loop for the rest
     intake.py             # /try: event type, detail states, next required detail, form check
     share_links.py        # share links for people without an account, guest view
     reminders.py          # D-7/D-3/D-1/D-0 reminders, digest, outbox, log sender
-    trace_store.py        # one row per model step, checks, user outcomes, review labels
+    trace_store.py        # one row per model step, checks, user outcomes, review labels, tokens and cost, retention, feedback
     state_store.py        # SQLite checkpointer, /try intake store and event store
     llm.py                # builds every chat model and embedding: OpenAI or a local OpenAI-compatible server
     event_model.py        # event, sub-events, tasks, money lines, vendors, people
@@ -280,6 +419,6 @@ modules/
     command_bar.py        # text -> proposed ops (rules, then LLM fallback)
     event_queries.py      # typed queries, scoped LLM fallback for other questions
 templates/                # event-type templates (JSON)
-utils/                    # config.yml, settings, vn_parsing, vn_dates, lunar
+utils/                    # config.yml, settings, db_engine (MySQL pool settings), vn_parsing, vn_dates, lunar
 tests/                    # failure set, deterministic tests, opt-in live eval
 ```

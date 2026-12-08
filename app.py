@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from modules.services import llm
+from modules.services import auth, common, limits, llm
 from utils.config import ConfigManager
 
 logger = logging.getLogger(__name__)
@@ -17,10 +17,13 @@ config_manager = ConfigManager(os.path.join(os.path.dirname(__file__), "utils", 
 
 app = FastAPI()
 
-# Add CORS middleware
+# Added first so it sits inside CORS: its 504 then carries the CORS headers too.
+app.add_middleware(limits.DeadlineMiddleware)
+
+# PLANZ_CORS_ORIGINS lists the origins a browser may call from; unset allows any origin, as before.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allows all origins
+    allow_origins=auth.cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],  # Allows all methods
     allow_headers=["*"],  # Allows all headers
@@ -47,6 +50,7 @@ except ImportError:  # the openai package comes with langchain-openai; without i
 app.add_exception_handler(llm.FallbackFailed, model_error_handler)
 
 # Each router is loaded on its own: chat needs MySQL and OpenAI, trial needs both too, plan needs neither.
+# Feedback is its own router so a rating can still be saved while the chat router is down.
 # A router that fails to load is skipped and its reason is shown by /healthcheck.
 ROUTERS = [
     ("modules.routers.trial_router", "trial_router", "trial"),
@@ -54,6 +58,7 @@ ROUTERS = [
     ("modules.routers.plan_router", "plan_router", "plan"),
     ("modules.routers.trace_router", "trace_router", "traces"),
     ("modules.routers.share_router", "share_router", "share"),
+    ("modules.routers.feedback_router", "feedback_router", "feedback"),
 ]
 router_status = {}
 for module_name, attr, tag in ROUTERS:
@@ -77,7 +82,10 @@ async def healthcheck():
     except ValueError as e:  # a bad PLANZ_LLM_BASE_URL should show here, not only in the logs
         model = {"error": str(e)}
     return JSONResponse(status_code=200, content={"status": "OK" if healthy else "DEGRADED",
-                                                  "routers": router_status, "llm": model})
+                                                  "routers": router_status, "llm": model,
+                                                  "auth": auth.describe(),
+                                                  # Few-shot example indexes are built on first use.
+                                                  "examples": common.selector_status()})
 
 
 if __name__ == "__main__":

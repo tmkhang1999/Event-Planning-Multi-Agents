@@ -1,0 +1,1177 @@
+{
+ "about": "The query spec a perfect model would write for each list / count / ranking question of the dev and dev2 events, written by Claude and run until it returned the reference rows (stage_eval.py try-spec). spec null: no spec can express the question, 'why' names what is missing. 'doubt': the spec says what the message asks but the reference differs (row shape, ties, or a reference that looks wrong).",
+ "specs": {
+  "s001-t1": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "status": "open",
+    "milestone": "L\u1ec5 \u0103n h\u1ecfi"
+   },
+   "why": "",
+   "doubt": "Equally valid reading: 'tu gio den hom an hoi' as a date range (date_from 2026-12-03, date_to 2026-12-06 instead of milestone); it returns the same row and also prints ok."
+  },
+  "s001-t4": {
+   "spec": {
+    "subject": "expenses",
+    "measure": "total",
+    "category": "L\u1ec5 \u0103n h\u1ecfi"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s002-t2": {
+   "spec": {
+    "subject": "expenses",
+    "measure": "total",
+    "category": "Trang tr\u00ed",
+    "date_from": "2026-11-01",
+    "date_to": "2026-11-30"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s002-t3": {
+   "spec": {
+    "subject": "expenses",
+    "category": "Trang tr\u00ed",
+    "date_from": "2026-11-01",
+    "date_to": "2026-11-30"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s004-t1": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "person_part": "assignee",
+    "date_from": "2026-12-07",
+    "date_to": "2026-12-13"
+   },
+   "why": "",
+   "doubt": "person_part assignee is needed to match the main reference (1 row). The PROMPT reads 'my list' as person me with the default any; that spec returns 2 rows, which is the alt reference and also prints ok."
+  },
+  "s004-t2": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "person_part": "collaborator",
+    "date_from": "2026-12-07",
+    "date_to": "2026-12-13"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s005-t1": {
+   "spec": {
+    "subject": "tasks",
+    "date_from": "2026-12-03",
+    "date_to": "2026-12-03"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s005-t2": {
+   "spec": {
+    "subject": "tasks",
+    "status": "overdue",
+    "missing": "assignee"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s006-t1": {
+   "spec": {
+    "subject": "budgets",
+    "measure": "total"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s006-t2": {
+   "spec": {
+    "subject": "expenses",
+    "measure": "total"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s007-t1": {
+   "spec": {
+    "subject": "tasks",
+    "status": "open",
+    "milestone": "L\u1ec5 \u0103n h\u1ecfi",
+    "priority": "high"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s008-t1": {
+   "spec": {
+    "subject": "budgets",
+    "category": "Trang ph\u1ee5c & makeup"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s009-t1": {
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "status": "done_late",
+    "date_field": "completed",
+    "date_from": "2026-11-01",
+    "date_to": "2026-11-30"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s009-t2": {
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "group_by": "person",
+    "status": "overdue",
+    "order": "largest",
+    "limit": 1
+   },
+   "why": "",
+   "doubt": "Runner prints MISS: five people tie at 1 overdue task; the reference LIMIT 1 keeps the alphabetically first (An Vu Hoang), the builder keeps all ties (5 rows). The spec is the PROMPT's example for this question."
+  },
+  "s010-t1": {
+   "spec": {
+    "subject": "expenses",
+    "measure": "total",
+    "category": "Nh\u00e0 h\u00e0ng & ti\u1ec7c c\u01b0\u1edbi",
+    "text": "coc"
+   },
+   "why": "",
+   "doubt": "Prints ok against the alt reference only (113M: titles with 'coc' in the venue category, after-party room deposit included). The main reference (140M) hand-picks three titles, one without the word 'coc' ('Tien giu cho sanh cuoi'), and leaves the after-party deposit out; no spec can express that set."
+  },
+  "s011-t1": {
+   "spec": {
+    "subject": "tasks",
+    "status": "open",
+    "category": "Trang tr\u00ed"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s011-t2": {
+   "spec": {
+    "subject": "tasks",
+    "status": "open",
+    "category": "Trang tr\u00ed",
+    "date_to": "2026-12-11"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s011-t3": {
+   "spec": {
+    "subject": "budgets",
+    "category": "Trang tr\u00ed"
+   },
+   "why": "",
+   "doubt": "Runner prints MISS on sign only: the reference gives the overspend as +5,500,000, the budgets row gives remaining = -5,500,000."
+  },
+  "s011-t4": {
+   "spec": {
+    "subject": "expenses",
+    "category": "Trang tr\u00ed",
+    "order": "largest",
+    "limit": 1
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s012-t2": {
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "person": "me",
+    "person_part": "assignee",
+    "status": "open"
+   },
+   "why": "",
+   "doubt": "person_part assignee is needed to match the main reference (count 2). The PROMPT reads 'viec cua em' as person me with the default any; that spec counts 7, which is the alt reference and also prints ok."
+  },
+  "s012-t3": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "person_part": "collaborator",
+    "status": "open",
+    "date_from": "2026-12-03",
+    "date_to": "2026-12-06"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s013-t2": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "person_part": "assignee",
+    "date_from": "2026-12-20"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s015-t1": {
+   "spec": {
+    "subject": "milestones"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s015-t2": {
+   "spec": {
+    "subject": "tasks",
+    "status": "open",
+    "milestone": "After-party"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s016-t2": {
+   "spec": {
+    "subject": "budgets",
+    "category": "Thi\u1ec7p & qu\u00e0"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s017-t1": {
+   "spec": {
+    "subject": "tasks",
+    "status": "done",
+    "milestone": "L\u1ec5 \u0103n h\u1ecfi"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s018-t1": {
+   "spec": {
+    "subject": "expenses",
+    "min_amount": 20000000
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s018-t2": {
+   "spec": {
+    "subject": "expenses",
+    "missing": "category"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s018-t3": {
+   "spec": {
+    "subject": "budgets",
+    "unused": true
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s019-t1": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "date_from": "2026-12-04",
+    "date_to": "2026-12-06"
+   },
+   "why": "",
+   "doubt": "Runner prints MISS on a column only: the reference rows carry raw status_id (1), the task list shows status as text ('to do'). Same two tasks and deadlines."
+  },
+  "s019-t2": {
+   "spec": {
+    "subject": "tasks",
+    "milestone": "L\u1ec5 \u0103n h\u1ecfi",
+    "missing": "deadline"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s019-t3": {
+   "spec": {
+    "subject": "tasks",
+    "status": "in_progress",
+    "milestone": "L\u1ec5 \u0103n h\u1ecfi"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s022-t1": {
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "person": "me",
+    "person_part": "assignee",
+    "status": "open",
+    "date_from": "2026-12-03",
+    "date_to": "2026-12-18"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s023-t1": {
+   "spec": {
+    "subject": "tasks",
+    "date_field": "completed",
+    "date_from": "2026-11-01",
+    "date_to": "2026-11-30"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s023-t2": {
+   "spec": null,
+   "why": "No filter on a group's counts (people with done = 0): the PROMPT's own spec for this (tasks, count, group_by person) returns all 10 person rows with the answer row among them, not the 1 reference row.",
+   "doubt": ""
+  },
+  "s023-t3": {
+   "spec": {
+    "subject": "tasks",
+    "missing": "assignee"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s023-t4": {
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "priority": "high",
+    "missing": "assignee"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s025-t1": {
+   "spec": null,
+   "why": "Needs a percentage (spent / budget); budgets rows give budget, spent and remaining only.",
+   "doubt": ""
+  },
+  "s025-t2": {
+   "spec": {
+    "subject": "expenses",
+    "text": "coc tiec cuoi",
+    "order": "latest",
+    "limit": 1
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s027-t2": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "category": "Trang tr\u00ed"
+   },
+   "why": "",
+   "doubt": "Runner prints MISS on a column only: the reference row carries raw status_id (1), the task list shows status as text ('to do'). Same task, deadline and description."
+  },
+  "s029-t2": {
+   "spec": {
+    "subject": "budgets",
+    "measure": "total"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s030-t1": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "date_from": "2026-12-20"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s030-t3": {
+   "spec": {
+    "subject": "budgets",
+    "category": "\u00c2m thanh & MC"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s031-t1": {
+   "spec": {
+    "subject": "tasks",
+    "missing": "milestone"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s031-t2": {
+   "spec": {
+    "subject": "tasks",
+    "date_from": "2026-12-18",
+    "date_to": "2026-12-19"
+   },
+   "why": "",
+   "doubt": "The reference also filters unfinished tasks (status open); the message does not say it and the rows are the same with or without, so status is left out."
+  },
+  "s032-t1": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "status": "open",
+    "date_from": "2026-12-03",
+    "date_to": "2026-12-03"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s032-t2": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "status": "overdue"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s032-t3": {
+   "spec": {
+    "subject": "tasks",
+    "person": "Khang Tr\u1ea7n Qu\u1ed1c",
+    "status": "overdue"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s035-t2": {
+   "spec": {
+    "subject": "tasks",
+    "missing": "assignee",
+    "date_from": "2026-12-07",
+    "date_to": "2026-12-13"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s036-t1": {
+   "spec": {
+    "subject": "expenses",
+    "measure": "total",
+    "category": "\u1ea2nh & video"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s037-t1": {
+   "spec": null,
+   "why": "No field for how late a finished task was (done at least 3 days after its deadline); done_late returns 5 tasks, the reference 4.",
+   "doubt": ""
+  },
+  "s039-t1": {
+   "spec": {
+    "subject": "expenses",
+    "category": "Trang tr\u00ed",
+    "date_from": "2026-11-20"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s039-t2": {
+   "spec": null,
+   "why": "A percentage: the sum of two expenses divided by one category's budget.",
+   "doubt": ""
+  },
+  "s041-t2": {
+   "spec": {
+    "subject": "tasks",
+    "category": "Nh\u00e0 h\u00e0ng & ti\u1ec7c c\u01b0\u1edbi",
+    "person": "me",
+    "person_part": "not_assignee",
+    "date_from": "2026-12-03",
+    "date_to": "2026-12-18"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s041-t3": {
+   "spec": {
+    "subject": "tasks",
+    "category": "Nh\u00e0 h\u00e0ng & ti\u1ec7c c\u01b0\u1edbi",
+    "person": "me",
+    "person_part": "collaborator",
+    "date_from": "2026-12-03",
+    "date_to": "2026-12-18"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s042-t2": {
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "group_by": "day",
+    "person": "me",
+    "person_part": "assignee",
+    "date_from": "2026-12-07",
+    "date_to": "2026-12-13"
+   },
+   "why": "",
+   "doubt": "person_part assignee is needed to print ok (reference: no shared day). With the default 'any' the builder returns the two shared days of alt_rows (12-08, 12-10), but as one row per day, so the runner cannot match alt_rows' one row per task."
+  },
+  "s044-t1": {
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "group_by": "person"
+   },
+   "why": "",
+   "doubt": "Runner prints MISS for row shape only: the reference has first and last name in two cells and no Unassigned row; the builder returns one name cell plus an Unassigned row (10 rows vs 9). Checked by hand: done / in progress / to do are equal for all 9 people."
+  },
+  "s044-t3": {
+   "spec": {
+    "subject": "tasks",
+    "person": "H\u01b0\u01a1ng \u0110\u1ed7 Mai",
+    "person_part": "assignee"
+   },
+   "why": "",
+   "doubt": "Runner prints MISS for row shape only: the reference rows carry the numeric status_id (3, 1, 1), the builder returns status names. Checked by hand: the same 3 tasks and deadlines."
+  },
+  "s046-t2": {
+   "spec": null,
+   "why": "Two counts with different filters in one message (open tasks due 12-03..12-06, and all overdue tasks); one spec is one filter set.",
+   "doubt": ""
+  },
+  "s046-t3": {
+   "spec": {
+    "subject": "tasks",
+    "milestone": "L\u1ec5 \u0103n h\u1ecfi",
+    "status": "open"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s046-t4": {
+   "spec": {
+    "subject": "tasks",
+    "milestone": "L\u1ec5 \u0103n h\u1ecfi",
+    "status": "open",
+    "priority": "high",
+    "missing": "collaborators"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s048-t1": {
+   "spec": {
+    "subject": "expenses",
+    "order": "largest",
+    "limit": 5
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s048-t2": {
+   "spec": {
+    "subject": "expenses",
+    "measure": "count",
+    "max_amount": 5000000
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s048-t3": {
+   "spec": {
+    "subject": "expenses",
+    "date_from": "2026-12-01"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s049-t1": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "status": "open",
+    "order": "soonest",
+    "limit": 1
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s049-t2": {
+   "spec": {
+    "subject": "tasks",
+    "date_from": "2026-12-10",
+    "date_to": "2026-12-10"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s049-t3": {
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "person": "me",
+    "person_part": "assignee",
+    "date_from": "2026-12-10",
+    "date_to": "2026-12-10"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s054-t1": {
+   "spec": {
+    "subject": "tasks",
+    "status": "open",
+    "date_field": "created",
+    "date_from": "2026-09-01",
+    "date_to": "2026-10-31"
+   },
+   "why": "",
+   "doubt": "Reference looks wrong: its SQL filters the deadline, not the creation date the message and 'wants' ask for, and returns 0 rows. By created date two open tasks qualify (Ch\u1ed1t menu ch\u00ednh th\u1ee9c v\u1edbi nh\u00e0 h\u00e0ng, created 2026-10-26; Thanh to\u00e1n ph\u1ea7n c\u00f2n l\u1ea1i cho kh\u00e1ch s\u1ea1n, created 2026-09-29), so the runner prints MISS. Dropping date_field reproduces the reference's 0 rows."
+  },
+  "s054-t2": {
+   "spec": {
+    "subject": "tasks",
+    "status": "overdue",
+    "order": "soonest",
+    "limit": 1
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s054-t3": {
+   "spec": {
+    "subject": "tasks",
+    "status": "overdue",
+    "date_to": "2026-11-26"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s054-t4": {
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "status": "done_on_time"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s058-t1": {
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "group_by": "person",
+    "order": "largest",
+    "limit": 1
+   },
+   "why": "",
+   "doubt": "Runner prints MISS for row shape only: the reference has ['Khang', 'Tr\u1ea7n Qu\u1ed1c', 8], the builder ['Khang Tr\u1ea7n Qu\u1ed1c', 8, ...]. Same person, same count."
+  },
+  "s058-t2": {
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "status": "todo",
+    "date_from": "2026-12-19",
+    "date_to": "2026-12-19"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s060-t2": {
+   "spec": {
+    "subject": "tasks",
+    "status": "open",
+    "date_from": "2026-12-20"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s061-t1": {
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "missing": "deadline"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s061-t2": {
+   "spec": null,
+   "why": "Two missing fields at once (no deadline AND no assignee); 'missing' holds one value.",
+   "doubt": ""
+  },
+  "s064-t1": {
+   "spec": {
+    "subject": "tasks",
+    "measure": "count"
+   },
+   "why": "",
+   "doubt": "ok only through alt_rows [late 11, total 52], which the count row holds; the primary reference is the rate itself (21.15), and no spec computes a percentage. Treat as null if the rate must be in the rows."
+  },
+  "s064-t2": {
+   "spec": {
+    "subject": "expenses",
+    "measure": "count",
+    "group_by": "month",
+    "date_from": "2026-09-01",
+    "order": "largest",
+    "limit": 1
+   },
+   "why": "",
+   "doubt": "Runner prints MISS because of the builder, not the spec: grouped expenses ignore limit and always sort by total amount, never by number of expenses, so all 4 months come back. 2026-11 (13 expenses) is the first row only because it also has the largest total."
+  },
+  "s064-t3": {
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "status": "deleted"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s065-t1": {
+   "spec": {
+    "subject": "tasks",
+    "missing": "category"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s065-t2": {
+   "spec": {
+    "subject": "tasks",
+    "missing": "category",
+    "milestone": "L\u1ec5 c\u01b0\u1edbi",
+    "status": "open"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s067-t2": {
+   "spec": {
+    "subject": "expenses",
+    "measure": "total",
+    "category": "\u1ea2nh & video"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s068-t2": {
+   "spec": null,
+   "why": "Two people in one filter (the asker as assignee AND H\u00e0 as collaborator); the spec has one person. person H\u00e0 + collaborator returns the same count only because every open decoration task is the asker's.",
+   "doubt": ""
+  },
+  "s069-t2": {
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "group_by": "collaborator"
+   },
+   "why": "",
+   "doubt": "Reference looks wrong: its SQL hard-codes user ids 1-8 and joins roles, so it drops H\u01b0\u01a1ng \u0110\u1ed7 Mai (id 9, no role), who helps on 6 tasks; its name column is 0 (|| read as OR). The builder returns 9 rows, so the runner prints MISS. Checked by hand: the other 8 counts are equal (21, 15, 11, 11, 7, 6, 6, 4)."
+  },
+  "s069-t3": {
+   "spec": {
+    "subject": "tasks",
+    "status": "in_progress",
+    "missing": "deadline"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s071-t1": {
+   "spec": null,
+   "why": "No field to leave one expense out (category total for November minus the after-party deposit).",
+   "doubt": ""
+  },
+  "s072-t2": {
+   "spec": {
+    "subject": "tasks",
+    "category": "\u1ea2nh & video",
+    "status": "done_late",
+    "date_field": "completed",
+    "date_from": "2026-10-01"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s076-t2": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "status": "open",
+    "priority": "high",
+    "date_to": "2026-12-14"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "s078-t1": {
+   "spec": null,
+   "why": "A percentage, over two date fields at once (deadline in November and completed in November).",
+   "doubt": ""
+  },
+  "s078-t2": {
+   "spec": {
+    "subject": "tasks",
+    "order": "latest",
+    "limit": 1
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c11-t1": {
+   "spec": {
+    "subject": "budgets",
+    "measure": "total"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c11-t2": {
+   "spec": null,
+   "why": "Needs a percentage (spent / total budget); budgets total only returns the two amounts.",
+   "doubt": ""
+  },
+  "c11-t4": {
+   "spec": {
+    "subject": "expenses",
+    "measure": "total",
+    "category": "Thu\u00ea \u0111\u1ecba \u0111i\u1ec3m | \u00c2m thanh, \u00e1nh s\u00e1ng v\u00e0 livestream | Gian h\u00e0ng v\u00e0 trang tr\u00ed | Di chuy\u1ec3n v\u00e0 l\u01b0u tr\u00fa di\u1ec5n gi\u1ea3 | F&B v\u00e0 Networking Night | Marketing v\u00e0 PR | In \u1ea5n v\u00e0 th\u1ebb \u0111eo | Qu\u00e0 t\u1eb7ng v\u00e0 b\u1ed9 kit h\u1ed9i ngh\u1ecb | T\u00ecnh nguy\u1ec7n vi\u00ean | N\u1ec1n t\u1ea3ng \u0111\u0103ng k\u00fd v\u00e0 b\u00e1n v\u00e9 | V\u1eadn chuy\u1ec3n v\u00e0 logistics | Chi ph\u00ed d\u1ef1 ph\u00f2ng"
+   },
+   "why": "No 'has a category' field (missing=category is only the opposite); expressed as the union of all 12 categories, which is exactly the set asked for.",
+   "doubt": ""
+  },
+  "c12-t1": {
+   "spec": null,
+   "why": "Needs a percentage (done / all tasks); a count only returns the two numbers.",
+   "doubt": ""
+  },
+  "c12-t2": {
+   "spec": {
+    "subject": "tasks",
+    "milestone": "T\u1ed5ng duy\u1ec7t k\u1ef9 thu\u1eadt",
+    "status": "open"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c15-t1": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "person_part": "assignee",
+    "status": "open"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c21-t1": {
+   "spec": {
+    "subject": "tasks",
+    "status": "open"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c21-t2": {
+   "spec": {
+    "subject": "tasks",
+    "status": "overdue"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c21-t3": {
+   "spec": {
+    "subject": "tasks",
+    "status": "overdue",
+    "missing": "assignee"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c22-t2": {
+   "spec": {
+    "subject": "tasks",
+    "person": "Minh V\u00f5 Nh\u1eadt",
+    "status": "overdue"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c23-t2": {
+   "spec": {
+    "subject": "tasks",
+    "person": "Trang L\u00ea Huy\u1ec1n",
+    "person_part": "assignee",
+    "status": "open",
+    "date_from": "2026-11-30",
+    "date_to": "2026-12-06"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c24-t1": {
+   "spec": null,
+   "why": "Needs a percentage (done / all tasks of the milestone); a count only returns the two numbers.",
+   "doubt": ""
+  },
+  "c24-t2": {
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "milestone": "T\u1ed5ng duy\u1ec7t k\u1ef9 thu\u1eadt",
+    "status": "open"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c25-t1": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "person_part": "assignee",
+    "date_from": "2026-12-07",
+    "date_to": "2026-12-13"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c25-t2": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "status": "overdue"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c31-t1": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "status": "open"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c31-t2": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "status": "overdue"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c32-t1": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "status": "open",
+    "date_from": "2026-12-07",
+    "date_to": "2026-12-13"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c32-t2": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "person_part": "assignee",
+    "status": "open",
+    "date_from": "2026-12-07",
+    "date_to": "2026-12-13"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c35-t2": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "date_from": "2026-12-18",
+    "date_to": "2026-12-18"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c41-t1": {
+   "spec": {
+    "subject": "expenses",
+    "measure": "total",
+    "date_from": "2026-11-01",
+    "date_to": "2026-11-30"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c41-t2": {
+   "spec": {
+    "subject": "expenses",
+    "measure": "total",
+    "group_by": "category",
+    "date_from": "2026-11-01",
+    "date_to": "2026-11-30"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c41-t3": {
+   "spec": {
+    "subject": "expenses",
+    "max_amount": 500000,
+    "date_from": "2026-11-01",
+    "date_to": "2026-11-30"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c43-t3": {
+   "spec": {
+    "subject": "budgets",
+    "measure": "total"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c44-t1": {
+   "spec": {
+    "subject": "expenses",
+    "date_from": "2026-12-03",
+    "date_to": "2026-12-03"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c51-t2": {
+   "spec": {
+    "subject": "tasks",
+    "text": "thu slide track",
+    "status": "todo"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c53-t1": {
+   "spec": {
+    "subject": "budgets",
+    "category": "Di chuy\u1ec3n v\u00e0 l\u01b0u tr\u00fa di\u1ec5n gi\u1ea3"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c55-t1": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "priority": "high",
+    "status": "overdue"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c61-t1": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "date_from": "2026-12-07",
+    "date_to": "2026-12-13"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c61-t2": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "person_part": "assignee",
+    "date_from": "2026-12-07",
+    "date_to": "2026-12-13"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c62-t1": {
+   "spec": null,
+   "why": "Needs two people on the same task (Khoa AND me); the spec has one person field.",
+   "doubt": ""
+  },
+  "c62-t2": {
+   "spec": null,
+   "why": "Needs two people on the same task (Khoa any part AND me as collaborator); the spec has one person field.",
+   "doubt": ""
+  },
+  "c63-t1": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "status": "deleted"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c64-t2": {
+   "spec": null,
+   "why": "Needs to exclude one named task (the rehearsal) from the list; the spec has no negative text filter.",
+   "doubt": ""
+  },
+  "c65-t1": {
+   "spec": {
+    "subject": "budgets",
+    "category": "\u00c2m thanh, \u00e1nh s\u00e1ng v\u00e0 livestream"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c71-t2": {
+   "spec": {
+    "subject": "tasks",
+    "text": "\u0111\u0103ng b\u00e0i",
+    "status": "open",
+    "date_from": "2026-12-07",
+    "date_to": "2026-12-13"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c72-t1": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "status": "overdue"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c74-t1": {
+   "spec": {
+    "subject": "tasks",
+    "person": "me",
+    "status": "open",
+    "date_from": "2026-12-03",
+    "date_to": "2026-12-06"
+   },
+   "why": "",
+   "doubt": ""
+  },
+  "c74-t2": {
+   "spec": {
+    "subject": "tasks",
+    "measure": "count",
+    "person": "me",
+    "status": "open",
+    "date_to": "2026-12-06"
+   },
+   "why": "",
+   "doubt": ""
+  }
+ }
+}

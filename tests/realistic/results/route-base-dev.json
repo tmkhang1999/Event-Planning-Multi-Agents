@@ -1,0 +1,4202 @@
+[
+{
+"id": "s001-t1",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "H\u00e0 Nguy\u1ec5n Thu",
+"status": "open",
+"milestone": "L\u1ec5 \u0103n h\u1ecfi (2026-12-06)",
+"date_from": "2026-12-03",
+"date_to": "2026-12-06"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": true,
+"spec_rows_ok": false,
+"fields_off": [
+"date_from",
+"date_to",
+"milestone"
+]
+},
+{
+"id": "s001-t2",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "me",
+"status": "open",
+"text": "l\u00ec x\u00ec b\u00ea tr\u00e1p",
+"date_to": "2026-12-06"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s001-t3",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "people",
+"text": "l\u00ec x\u00ec b\u00ea tr\u00e1p"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s001-t4",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "budgets",
+"measure": "total",
+"category": "L\u1ec5 \u0103n h\u1ecfi"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"subject"
+]
+},
+{
+"id": "s002-t1",
+"intent": "compare_calc",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "budgets",
+"over_budget": true
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s002-t2",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"measure": "total",
+"category": "Trang tr\u00ed",
+"date_from": "2026-11-01",
+"date_to": "2026-11-30"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s002-t3",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"category": "Trang tr\u00ed",
+"date_from": "2026-11-01",
+"date_to": "2026-11-30"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s003-t1",
+"intent": "check_yesno",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s003-t2",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "Minh Tr\u1ea7n Quang",
+"text": "album"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s003-t3",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "Nh\u1eadn album \u1ea3nh c\u01b0\u1edbi b\u1ea3n in"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s003-t4",
+"intent": "small_talk",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s004-t1",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "Alex Morgan",
+"date_from": "2026-12-07",
+"date_to": "2026-12-13"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"person_part"
+]
+},
+{
+"id": "s004-t2",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "Alex Morgan",
+"person_part": "not_assignee",
+"date_from": "2026-12-07",
+"date_to": "2026-12-13"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": true,
+"spec_rows_ok": false,
+"fields_off": [
+"person_part"
+]
+},
+{
+"id": "s005-t1",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"date_from": "2026-12-03",
+"date_to": "2026-12-03"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s005-t2",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"status": "overdue",
+"missing": "assignee"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s005-t3",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "people",
+"text": "Ki\u1ec3m tra \u0111\u1ed3 l\u1ec5 v\u00e0 \u1ea5m ch\u00e9n nh\u00e0 g\u00e1i"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s005-t4",
+"intent": "write_request",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s006-t1",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "budgets",
+"measure": "total"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s006-t2",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "budgets",
+"measure": "total"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"subject"
+]
+},
+{
+"id": "s006-t3",
+"intent": "compare_calc",
+"error": null,
+"action": "sql",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s007-t1",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"status": "open",
+"milestone": "L\u1ec5 \u0103n h\u1ecfi",
+"priority": "high"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s007-t2",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"status": "open",
+"milestone": "L\u1ec5 \u0103n h\u1ecfi",
+"priority": "high",
+"text": "giao tr\u00e1p"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s007-t3",
+"intent": "lookup_field",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s008-t1",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "budgets",
+"measure": "total",
+"category": "Trang ph\u1ee5c & makeup"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"measure"
+]
+},
+{
+"id": "s008-t2",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"text": "v\u00e1y c\u01b0\u1edbi"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s008-t3",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"text": "v\u00e1y c\u01b0\u1edbi"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s008-t4",
+"intent": "small_talk",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s009-t1",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"measure": "count",
+"status": "done_late",
+"date_from": "2026-11-01",
+"date_to": "2026-11-30",
+"date_field": "completed"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s009-t2",
+"intent": "group_rank",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"measure": "count",
+"group_by": "person",
+"status": "overdue",
+"order": "largest",
+"limit": 1
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s010-t1",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"text": "\u0111\u1eb7t c\u1ecdc kh\u00e1ch s\u1ea1n"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": false,
+"fields_off": [
+"category",
+"measure",
+"text"
+]
+},
+{
+"id": "s010-t2",
+"intent": "not_stored",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s010-t3",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "b\u00e1o s\u1ed1 b\u00e0n"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s011-t1",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"status": "open",
+"category": "Trang tr\u00ed"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s011-t2",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "Linh L\u00ea Th\u00f9y",
+"status": "open",
+"category": "Trang tr\u00ed",
+"date_to": "2026-12-12"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"date_to",
+"person"
+]
+},
+{
+"id": "s011-t3",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "budgets",
+"category": "Trang tr\u00ed",
+"over_budget": true
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"over_budget"
+]
+},
+{
+"id": "s011-t4",
+"intent": "group_rank",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"category": "Trang tr\u00ed",
+"order": "largest",
+"limit": 1
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s012-t1",
+"intent": "count_sum",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s012-t2",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"measure": "count",
+"person": "H\u01b0\u01a1ng \u0110\u1ed7 Mai",
+"status": "open"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"person_part"
+]
+},
+{
+"id": "s012-t3",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "H\u01b0\u01a1ng \u0110\u1ed7 Mai",
+"person_part": "collaborator",
+"status": "open",
+"date_from": "2026-12-03",
+"date_to": "2026-12-06"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s013-t1",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "Wedding shot list"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s013-t2",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "Minh Tr\u1ea7n Quang",
+"person_part": "assignee",
+"milestone": "L\u1ec5 c\u01b0\u1edbi"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": true,
+"spec_rows_ok": false,
+"fields_off": [
+"date_from",
+"milestone"
+]
+},
+{
+"id": "s013-t3",
+"intent": "not_stored",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s014-t1",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "people",
+"text": "MC script"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s014-t2",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "soundcheck"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s014-t3",
+"intent": "small_talk",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s015-t1",
+"intent": "group_rank",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"measure": "count",
+"group_by": "milestone",
+"unsupported": "C\u1ea7n t\u00ednh s\u1ed1 vi\u1ec7c \u0111\u00e3 xong tr\u00ean t\u1ed5ng s\u1ed1 vi\u1ec7c cho t\u1eebng c\u1ed9t m\u1ed1c; b\u1ed9 l\u1ecdc tr\u1ea1ng th\u00e1i \u0111\u01a1n l\u1ebb kh\u00f4ng th\u1ec3 bi\u1ec3u di\u1ec5n \u0111\u1ed3ng th\u1eddi hai s\u1ed1 n\u00e0y."
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": false,
+"fields_off": [
+"group_by",
+"measure",
+"subject"
+]
+},
+{
+"id": "s015-t2",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"group_by": "milestone",
+"status": "open",
+"milestone": "After-party"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"group_by"
+]
+},
+{
+"id": "s015-t3",
+"intent": "count_sum",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s016-t1",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"text": "in thi\u1ec7p c\u01b0\u1edbi"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s016-t2",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "budgets",
+"measure": "total",
+"category": "Thi\u1ec7p & qu\u00e0"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"measure"
+]
+},
+{
+"id": "s017-t1",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"status": "done",
+"milestone": "L\u1ec5 \u0103n h\u1ecfi (2026-12-06)"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": false,
+"fields_off": [
+"milestone"
+]
+},
+{
+"id": "s017-t2",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "\u00e1o d\u00e0i b\u00ea tr\u00e1p"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s017-t3",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "\u00e1o d\u00e0i b\u00ea tr\u00e1p"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s017-t4",
+"intent": "advice_writing",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s018-t1",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"min_amount": 20000000.0
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s018-t2",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"unsupported": "L\u1ecdc c\u00e1c kho\u1ea3n chi ch\u01b0a \u0111\u01b0\u1ee3c g\u00e1n danh m\u1ee5c ng\u00e2n s\u00e1ch."
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": false,
+"fields_off": [
+"missing"
+]
+},
+{
+"id": "s018-t3",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "budgets",
+"unused": true
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s019-t1",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "Linh Ph\u1ea1m Ng\u1ecdc",
+"date_from": "2026-12-04",
+"date_to": "2026-12-06"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s019-t2",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"milestone": "L\u1ec5 \u0103n h\u1ecfi",
+"missing": "deadline"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s019-t3",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "Linh Ph\u1ea1m Ng\u1ecdc",
+"status": "in_progress",
+"milestone": "L\u1ec5 \u0103n h\u1ecfi"
+},
+"me": true,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": false,
+"fields_off": [
+"person"
+]
+},
+{
+"id": "s020-t1",
+"intent": "compare_calc",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": false,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s020-t2",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "first dance"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s020-t3",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "people",
+"text": "first dance"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s021-t1",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "\u0110\u1eb7t ch\u1ed7 after-party"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s021-t2",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "Ch\u1ed1t \u0111\u1ed3 \u0103n v\u00e0 \u0111\u1ed3 u\u1ed1ng after-party"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s021-t3",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"person": "Khang Tr\u1ea7n Qu\u1ed1c",
+"text": "c\u1ecdc"
+},
+"me": true,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s021-t4",
+"intent": "not_stored",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s022-t1",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"measure": "count",
+"person": "Linh L\u00ea Th\u00f9y",
+"person_part": "assignee",
+"status": "open",
+"date_from": "2026-12-03",
+"date_to": "2026-12-18"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s022-t2",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "backdrop"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s023-t1",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"status": "done",
+"date_from": "2026-11-01",
+"date_to": "2026-11-30",
+"date_field": "completed"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"status"
+]
+},
+{
+"id": "s023-t2",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"measure": "count",
+"group_by": "person",
+"status": "open",
+"date_from": "2026-12-03",
+"date_field": "created"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s023-t3",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"missing": "assignee"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s023-t4",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"priority": "high",
+"missing": "assignee"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"measure"
+]
+},
+{
+"id": "s024-t1",
+"intent": "small_talk",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": false,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s024-t2",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "H\u00e0 Nguy\u1ec5n Thu",
+"text": "th\u1eed v\u00e1y",
+"date_from": "2026-11-30",
+"date_to": "2026-12-06"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s024-t3",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "\u0110\u1eb7t qu\u00e0 c\u1ea3m \u01a1n kh\u00e1ch"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s025-t1",
+"intent": "count_sum",
+"error": null,
+"action": "sql",
+"spec": {
+"subject": "budgets",
+"category": "Nh\u00e0 h\u00e0ng & ti\u1ec7c c\u01b0\u1edbi",
+"unsupported": "T\u00ednh ph\u1ea7n tr\u0103m ng\u00e2n s\u00e1ch \u0111\u00e3 s\u1eed d\u1ee5ng (\u0111\u00e3 chi chia cho ng\u00e2n s\u00e1ch d\u1ef1 ki\u1ebfn, nh\u00e2n 100)."
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s025-t2",
+"intent": "group_rank",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"text": "\u0111\u1eb7t c\u1ecdc ti\u1ec7c c\u01b0\u1edbi",
+"order": "latest",
+"limit": 1
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"text"
+]
+},
+{
+"id": "s025-t3",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "Ch\u1ed1t menu ch\u00ednh th\u1ee9c v\u1edbi nh\u00e0 h\u00e0ng"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s026-t1",
+"intent": "lookup_field",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": false,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s026-t2",
+"intent": "check_yesno",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s026-t3",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"status": "open",
+"text": "welcome board"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s026-t4",
+"intent": "write_request",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s027-t1",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "people",
+"text": "run of show"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s027-t2",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "Minh Tr\u1ea7n Quang",
+"category": "Trang tr\u00ed"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s027-t3",
+"intent": "list",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s028-t1",
+"intent": "compare_calc",
+"error": null,
+"action": "sql",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s028-t2",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"measure": "count",
+"date_from": "2026-12-01",
+"date_to": "2026-12-31",
+"date_field": "created"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s028-t3",
+"intent": "small_talk",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s029-t1",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "budgets",
+"measure": "total"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s029-t2",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "budgets",
+"measure": "total"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s029-t3",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "\u0111\u1ed3 u\u1ed1ng"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s029-t4",
+"intent": "not_stored",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s030-t1",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "Alex Morgan",
+"date_from": "2026-12-20"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s030-t2",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "budgets",
+"category": "\u00c2m thanh & MC"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s030-t3",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "budgets",
+"measure": "total",
+"category": "\u00c2m thanh & MC"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"measure"
+]
+},
+{
+"id": "s031-t1",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"missing": "milestone"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s031-t2",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"date_from": "2026-12-18",
+"date_to": "2026-12-19"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s031-t3",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "Setup decor s\u1ea3nh c\u01b0\u1edbi"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s031-t4",
+"intent": "small_talk",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s032-t1",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "H\u00e0 Nguy\u1ec5n Thu",
+"date_from": "2026-12-03",
+"date_to": "2026-12-03"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"status"
+]
+},
+{
+"id": "s032-t2",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "H\u00e0 Nguy\u1ec5n Thu",
+"status": "overdue"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s032-t3",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "Khang Tr\u1ea7n Qu\u1ed1c",
+"status": "overdue"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s032-t4",
+"intent": "small_talk",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": false,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s033-t1",
+"intent": "compare_calc",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "budgets"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s033-t2",
+"intent": "compare_calc",
+"error": null,
+"action": "sql",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s033-t3",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "event"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s034-t1",
+"intent": "check_yesno",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s034-t2",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"text": "MC"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s034-t3",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"text": "MC song ng\u1eef"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s035-t1",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "people",
+"text": "xe \u0111\u01b0a \u0111\u00f3n ng\u01b0\u1eddi nh\u00e0"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s035-t2",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"date_from": "2026-12-07",
+"date_to": "2026-12-13",
+"missing": "assignee"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s035-t3",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "xe \u0111\u01b0a \u0111\u00f3n ng\u01b0\u1eddi nh\u00e0"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s035-t4",
+"intent": "write_request",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s036-t1",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"measure": "total"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": false,
+"fields_off": [
+"category"
+]
+},
+{
+"id": "s036-t2",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"text": "ch\u1ec9nh s\u1eeda album"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s036-t3",
+"intent": "compare_calc",
+"error": null,
+"action": "sql",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s037-t1",
+"intent": "list",
+"error": null,
+"action": "sql",
+"spec": {
+"subject": "tasks",
+"status": "done_late",
+"unsupported": "L\u1ecdc c\u00e1c vi\u1ec7c ho\u00e0n th\u00e0nh tr\u1ec5 h\u1ea1n \u00edt nh\u1ea5t 3 ng\u00e0y."
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s037-t2",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "Book venue"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s037-t3",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "Book venue"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s038-t1",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "wedding rehearsal"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s038-t2",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "sound check"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s038-t3",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "\u0110i\u1ec1u ph\u1ed1i ng\u00e0y c\u01b0\u1edbi"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s038-t4",
+"intent": "small_talk",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s039-t1",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"category": "Trang tr\u00ed",
+"text": "ph\u00e1t sinh",
+"date_from": "2026-11-20",
+"date_to": "2026-12-03"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": false,
+"fields_off": [
+"date_to",
+"text"
+]
+},
+{
+"id": "s039-t2",
+"intent": "count_sum",
+"error": null,
+"action": "sql",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s039-t3",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"text": "m\u1eabu backdrop"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s040-t1",
+"intent": "lookup_field",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s040-t2",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "D\u1eb7n d\u00f2 \u0111\u1ed9i b\u00ea tr\u00e1p"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s040-t3",
+"intent": "not_stored",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s041-t1",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "event"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s041-t2",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "An V\u0169 Ho\u00e0ng",
+"person_part": "not_assignee",
+"status": "open",
+"milestone": "L\u1ec5 c\u01b0\u1edbi",
+"category": "Nh\u00e0 h\u00e0ng & ti\u1ec7c c\u01b0\u1edbi",
+"date_from": "2026-12-03",
+"date_to": "2026-12-18"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"milestone",
+"status"
+]
+},
+{
+"id": "s041-t3",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "An V\u0169 Ho\u00e0ng",
+"person_part": "collaborator",
+"milestone": "L\u1ec5 c\u01b0\u1edbi",
+"text": "nh\u00e0 h\u00e0ng",
+"date_from": "2026-12-03",
+"date_to": "2026-12-18"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": true,
+"spec_rows_ok": false,
+"fields_off": [
+"category",
+"milestone",
+"text"
+]
+},
+{
+"id": "s041-t4",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "Thanh to\u00e1n ph\u1ea7n c\u00f2n l\u1ea1i cho kh\u00e1ch s\u1ea1n"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s042-t1",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "Th\u1eed v\u00e1y l\u1ea7n cu\u1ed1i"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s042-t2",
+"intent": "group_rank",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"measure": "count",
+"group_by": "day",
+"person": "H\u00e0 Nguy\u1ec5n Thu",
+"date_from": "2026-12-07",
+"date_to": "2026-12-13",
+"unsupported": "X\u00e1c \u0111\u1ecbnh li\u1ec7u c\u00f3 ng\u00e0y n\u00e0o c\u00f3 nhi\u1ec1u h\u01a1n m\u1ed9t vi\u1ec7c trong kho\u1ea3ng th\u1eddi gian n\u00e0y."
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": true,
+"spec_rows_ok": false,
+"fields_off": [
+"person_part"
+]
+},
+{
+"id": "s042-t3",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "Th\u1eed v\u00e1y l\u1ea7n cu\u1ed1i"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s043-t1",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "budgets",
+"measure": "total"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s043-t2",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "budgets",
+"category": "Thi\u1ec7p & qu\u00e0"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s043-t3",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "in thi\u1ec7p"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s044-t1",
+"intent": "group_rank",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"measure": "count",
+"group_by": "person"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s044-t2",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "people",
+"person": "H\u01b0\u01a1ng \u0110\u1ed7 Mai"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s044-t3",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "H\u01b0\u01a1ng \u0110\u1ed7 Mai",
+"person_part": "assignee"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s045-t1",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"status": "deleted",
+"text": "thu\u00ea ban nh\u1ea1c acoustic"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s045-t2",
+"intent": "write_request",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s045-t3",
+"intent": "small_talk",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s046-t1",
+"intent": "overview",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": false,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s046-t2",
+"intent": "count_sum",
+"error": null,
+"action": "sql",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s046-t3",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"status": "open",
+"milestone": "L\u1ec5 \u0103n h\u1ecfi"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s046-t4",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"status": "open",
+"milestone": "L\u1ec5 \u0103n h\u1ecfi",
+"priority": "high",
+"missing": "collaborators"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s047-t1",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "milestones",
+"date_from": "2026-12-06",
+"date_to": "2026-12-06"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s047-t2",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "\u0111\u1eb7t tr\u00e1p \u0103n h\u1ecfi"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s047-t3",
+"intent": "lookup_field",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": false,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s047-t4",
+"intent": "lookup_note",
+"error": null,
+"action": "sql",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s048-t1",
+"intent": "group_rank",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"order": "largest",
+"limit": 5
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s048-t2",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"measure": "count",
+"category": "unclassified",
+"max_amount": 5000000.0
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": false,
+"fields_off": [
+"category"
+]
+},
+{
+"id": "s048-t3",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"date_from": "2026-12-01",
+"date_to": "2026-12-31"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"date_to"
+]
+},
+{
+"id": "s049-t1",
+"intent": "group_rank",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "Linh Ph\u1ea1m Ng\u1ecdc",
+"status": "open",
+"order": "soonest",
+"limit": 1
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s049-t2",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"measure": "count",
+"group_by": "day",
+"person": "Linh Ph\u1ea1m Ng\u1ecdc",
+"person_part": "assignee",
+"date_from": "2026-12-10",
+"date_to": "2026-12-10"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": false,
+"fields_off": [
+"group_by",
+"measure",
+"person",
+"person_part"
+]
+},
+{
+"id": "s049-t3",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"measure": "count",
+"person": "Linh Ph\u1ea1m Ng\u1ecdc",
+"person_part": "assignee",
+"status": "open",
+"date_from": "2026-12-10",
+"date_to": "2026-12-10"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"status"
+]
+},
+{
+"id": "s050-t1",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "people",
+"role": "Wedding Planner"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s050-t2",
+"intent": "not_stored",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s051-t1",
+"intent": "count_sum",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s051-t2",
+"intent": "compare_calc",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "budgets",
+"over_budget": true
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s051-t3",
+"intent": "compare_calc",
+"error": null,
+"action": "sql",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s051-t4",
+"intent": "small_talk",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s052-t1",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "Minh Tr\u1ea7n Quang",
+"text": "album"
+},
+"me": true,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s052-t2",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "Ch\u1ecdn \u1ea3nh \u0111\u01b0a v\u00e0o album c\u01b0\u1edbi",
+"date_field": "completed"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s052-t3",
+"intent": "not_stored",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s053-t1",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "concept trang tr\u00ed"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s053-t2",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "Ch\u1ed1t lo\u1ea1i hoa t\u01b0\u01a1i cho s\u00e2n kh\u1ea5u"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s053-t3",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"text": "hoa s\u00e2n kh\u1ea5u"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s054-t1",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"status": "open",
+"date_from": "2026-09-01",
+"date_to": "2026-10-31",
+"date_field": "created"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s054-t2",
+"intent": "group_rank",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"status": "overdue",
+"order": "latest",
+"limit": 1
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": false,
+"fields_off": [
+"order"
+]
+},
+{
+"id": "s054-t3",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "Minh Nguy\u1ec5n \u0110\u1ee9c",
+"status": "overdue",
+"date_to": "2026-11-26",
+"order": "latest",
+"limit": 1
+},
+"me": true,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"limit",
+"order",
+"person"
+]
+},
+{
+"id": "s054-t4",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"measure": "count",
+"status": "done_on_time",
+"date_field": "completed"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"date_field"
+]
+},
+{
+"id": "s055-t1",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "milestones",
+"text": "L\u1ec5 c\u01b0\u1edbi"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s055-t2",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "\u0110\u00f3ng g\u00f3i qu\u00e0 c\u01b0\u1edbi v\u00e0 g\u1eafn tag"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s055-t3",
+"intent": "list",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s056-t1",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"text": "th\u1eed m\u00f3n"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s056-t2",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "people",
+"text": "s\u01a1 \u0111\u1ed3 b\u00e0n ti\u1ec7c"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s056-t3",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "people",
+"person": "An V\u0169 Ho\u00e0ng",
+"person_part": "collaborator",
+"text": "s\u01a1 \u0111\u1ed3 b\u00e0n ti\u1ec7c"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s057-t1",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "\u0110\u1eb7t l\u1ecbch makeup c\u00f4 d\u00e2u"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s057-t2",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"text": "makeup"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s057-t3",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"text": "Mua gi\u00e0y v\u00e0 ph\u1ee5 ki\u1ec7n t\u00f3c"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s057-t4",
+"intent": "advice_writing",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s058-t1",
+"intent": "group_rank",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"measure": "count",
+"group_by": "person",
+"order": "largest",
+"limit": 1
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s058-t2",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"measure": "count",
+"status": "todo",
+"milestone": "L\u1ec5 c\u01b0\u1edbi",
+"date_from": "2026-12-19",
+"date_to": "2026-12-19"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"milestone"
+]
+},
+{
+"id": "s058-t3",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "people",
+"measure": "count"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s059-t1",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "event",
+"text": "venue"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s059-t2",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "Wedding day run of show",
+"date_from": "2026-12-19",
+"date_to": "2026-12-19"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s059-t3",
+"intent": "lookup_note",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": false,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s060-t1",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "milestones"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s060-t2",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"date_from": "2026-12-20"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"status"
+]
+},
+{
+"id": "s060-t3",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "people",
+"text": "tr\u1ea3 v\u00e1y c\u01b0\u1edbi v\u00e0 ph\u1ee5 ki\u1ec7n thu\u00ea"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s061-t1",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"measure": "count",
+"missing": "deadline"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s061-t2",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"missing": "assignee"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s061-t3",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "G\u1eedi v\u00e0 ph\u00e1t thi\u1ec7p c\u01b0\u1edbi"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s062-t1",
+"intent": "write_request",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s062-t2",
+"intent": "small_talk",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": false,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s063-t1",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "H\u00e0 Nguy\u1ec5n Thu",
+"status": "done",
+"text": "qu\u00e0 kh\u00e1ch",
+"date_field": "completed"
+},
+"me": true,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s063-t2",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "thi\u1ebft k\u1ebf thi\u1ec7p c\u01b0\u1edbi"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s063-t3",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "people",
+"text": "thi\u1ebft k\u1ebf thi\u1ec7p c\u01b0\u1edbi"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s063-t4",
+"intent": "small_talk",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": false,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s064-t1",
+"intent": "count_sum",
+"error": null,
+"action": "sql",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": false
+},
+{
+"id": "s064-t2",
+"intent": "group_rank",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"measure": "count",
+"group_by": "month",
+"date_from": "2026-09-01",
+"date_to": "2026-12-03",
+"order": "largest",
+"limit": 1
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"date_to"
+]
+},
+{
+"id": "s064-t3",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"measure": "count",
+"status": "deleted"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s065-t1",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"missing": "category"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s065-t2",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"status": "open",
+"milestone": "L\u1ec5 c\u01b0\u1edbi",
+"missing": "category"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s065-t3",
+"intent": "group_rank",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"measure": "count",
+"group_by": "person",
+"status": "open",
+"milestone": "L\u1ec5 c\u01b0\u1edbi",
+"missing": "category"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s066-t1",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "Alex Morgan",
+"person_part": "assignee",
+"text": "Review MC script"
+},
+"me": true,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s066-t2",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "English version"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s066-t3",
+"intent": "advice_writing",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s067-t1",
+"intent": "check_yesno",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s067-t2",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"measure": "total",
+"category": "\u1ea2nh & video"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s067-t3",
+"intent": "compare_calc",
+"error": null,
+"action": "sql",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s067-t4",
+"intent": "compare_calc",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "budgets",
+"category": "\u1ea2nh & video | Trang ph\u1ee5c & makeup"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s068-t1",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "welcome board"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s068-t2",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"measure": "count",
+"person": "me",
+"person_part": "collaborator",
+"status": "open",
+"category": "Trang tr\u00ed"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s068-t3",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "ch\u1ea1y th\u1eed \u00e1nh s\u00e1ng"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s069-t1",
+"intent": "compare_calc",
+"error": null,
+"action": "sql",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s069-t2",
+"intent": "group_rank",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"measure": "count",
+"group_by": "person",
+"person_part": "not_assignee"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": false,
+"fields_off": [
+"group_by",
+"person_part"
+]
+},
+{
+"id": "s069-t3",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "Minh Nguy\u1ec5n \u0110\u1ee9c",
+"person_part": "collaborator",
+"status": "in_progress",
+"missing": "deadline"
+},
+"me": true,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": false,
+"fields_off": [
+"person",
+"person_part"
+]
+},
+{
+"id": "s070-t1",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "nh\u00e0 H\u00e0",
+"date_from": "2026-12-06",
+"date_to": "2026-12-06"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s070-t2",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "Chu\u1ea9n b\u1ecb phong bao l\u00ec x\u00ec b\u00ea tr\u00e1p"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s070-t3",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "Minh",
+"person_part": "not_assignee"
+},
+"me": true,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s071-t1",
+"intent": "count_sum",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"measure": "total",
+"category": "Nh\u00e0 h\u00e0ng & ti\u1ec7c c\u01b0\u1edbi",
+"date_from": "2026-11-01",
+"date_to": "2026-11-30"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s071-t2",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "menu"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s071-t3",
+"intent": "not_stored",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": false,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s072-t1",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "quay ch\u1ee5p ng\u00e0y c\u01b0\u1edbi"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s072-t2",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"status": "done_late",
+"category": "\u1ea2nh & video",
+"date_from": "2026-10-01",
+"date_to": "2026-12-03",
+"date_field": "completed"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": [
+"date_to"
+]
+},
+{
+"id": "s072-t3",
+"intent": "compare_calc",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "Minh Tr\u1ea7n Quang",
+"person_part": "assignee",
+"status": "done_late",
+"category": "\u1ea2nh & video",
+"date_from": "2026-10-01",
+"date_to": "2026-10-31",
+"date_field": "completed",
+"unsupported": "S\u1ed1 ng\u00e0y tr\u1ec5 c\u1ee7a t\u1eebng vi\u1ec7c kh\u00f4ng c\u00f3 tr\u01b0\u1eddng truy v\u1ea5n trong \u0111\u1eb7c t\u1ea3."
+},
+"me": true,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s073-t1",
+"intent": "compare_calc",
+"error": null,
+"action": "sql",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s073-t2",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"text": "taxi kh\u1ea3o s\u00e1t"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s073-t3",
+"intent": "list",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": false,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s074-t1",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "thi\u1ec7p"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s074-t2",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"status": "open",
+"text": "ph\u00e1t thi\u1ec7p"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s074-t3",
+"intent": "not_stored",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": false,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s075-t1",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"text": "vest"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s075-t2",
+"intent": "check_yesno",
+"error": null,
+"action": "sql",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s075-t3",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "expenses",
+"text": "gi\u1eef ch\u1ed7 s\u1ea3nh"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s076-t1",
+"intent": "check_yesno",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "micro"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s076-t2",
+"intent": "list",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"person": "Alex Morgan",
+"status": "open",
+"priority": "high",
+"date_to": "2026-12-14"
+},
+"me": true,
+"me_kept": true,
+"kind_ok": true,
+"self_truth": true,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s076-t3",
+"intent": "small_talk",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s077-t1",
+"intent": "lookup_note",
+"error": null,
+"action": "clarify",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s077-t2",
+"intent": "lookup_note",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"text": "X\u00e1c nh\u1eadn gi\u1edd giao tr\u00e1p \u0103n h\u1ecfi"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s077-t3",
+"intent": "lookup_field",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "people",
+"text": "giao tr\u00e1p"
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s078-t1",
+"intent": "count_sum",
+"error": null,
+"action": "sql",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+},
+{
+"id": "s078-t2",
+"intent": "group_rank",
+"error": null,
+"action": "query",
+"spec": {
+"subject": "tasks",
+"order": "latest",
+"limit": 1
+},
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": true,
+"spec_rows_ok": true,
+"fields_off": []
+},
+{
+"id": "s078-t3",
+"intent": "write_request",
+"error": null,
+"action": "reply",
+"spec": null,
+"me": false,
+"me_kept": false,
+"kind_ok": true,
+"self_truth": false,
+"has_gold": false,
+"spec_rows_ok": null
+}
+]
