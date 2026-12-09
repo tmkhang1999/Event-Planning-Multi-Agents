@@ -92,6 +92,65 @@ def accuracy():
     print("wrote chat-accuracy.svg")
 
 
+def planning():
+    # Graphs: graphs/event_suggestion/event_suggester.py (/try) and graphs/event_schedule/event_planner.py
+    # (/schedule). Peach = a model call, lavender = code, the same roles as chat-pipeline.svg.
+    a = Anim(loop=10.0)
+    fig = Fig(990, 430, "How /try and /schedule plan an event",
+              "/try: a model call classifies the brief; general questions get a plain reply, event requests go "
+              "to a model call that extracts details, then code checks which details are filled, missing or "
+              "unreadable, and a model call suggests options. /schedule: a model call gives budget advice while code keeps the user's own budget, a model "
+              "call writes the schedule, code reads amounts and checks the budget, code fixes the schedule and sends "
+              "what is still wrong back to the model for up to 2 rounds, code fits the plan to the budget with up "
+              "to 2 revise rounds, and a model call writes the summary.", a)
+
+    # lane labels
+    for y, name in ((60, "/try"), (250, "/schedule")):
+        fig.raw('<rect x="20" y="%d" width="96" height="34" rx="17" fill="#FFFFFF" stroke="#292724" stroke-width="1.5"/>'
+                '<text x="68" y="%d" font-size="15" font-weight="700" text-anchor="middle" fill="#292724">%s</text>'
+                % (y, y + 22, name))
+
+    # legend: the colour says who does the step
+    fig.raw('<rect x="640" y="62" width="22" height="16" rx="3" fill="#F8B79B" stroke="#292724"/>'
+            '<text x="670" y="75" font-size="14" fill="#292724">model call</text>'
+            '<rect x="770" y="62" width="22" height="16" rx="3" fill="#D9CBEF" stroke="#292724"/>'
+            '<text x="800" y="75" font-size="14" fill="#292724">code, no model</text>')
+
+    # /try
+    fig.node(20, 105, 110, 60, "neutral", t=0.3, label="Brief", sub="chat message")
+    fig.edge("M130 135 H166", 0.5, 0.8)
+    fig.node(170, 105, 130, 60, "peach", t=0.9, label="Classify", sub="model")
+    fig.edge("M300 135 H336", 1.1, 1.4)
+    fig.node(340, 105, 150, 60, "peach", t=1.5, label="Extract details", sub="model")
+    fig.edge("M490 135 H526", 1.7, 2.0)
+    fig.node(530, 105, 160, 60, "lavender", t=2.1, label="Intake check", sub="code")
+    fig.edge("M690 135 H726", 2.3, 2.6)
+    fig.node(730, 105, 140, 60, "peach", t=2.7, label="Suggest options", sub="model")
+    fig.edge("M870 135 H896", 2.9, 3.1)
+    fig.node(900, 105, 70, 60, "mint", t=3.2, label="Reply")
+    fig.edge("M235 165 V196", 1.1, 1.4, dot=False)
+    fig.node(170, 200, 130, 34, "butter", t=1.5, label="General reply", rx=17)
+
+    # /schedule
+    fig.node(20, 300, 110, 60, "neutral", t=3.8, label="Details", sub="event brief")
+    fig.edge("M130 330 H166", 4.0, 4.3)
+    fig.node(170, 300, 130, 60, "peach", t=4.4, label="Budget advice", sub="model")
+    fig.edge("M300 330 H336", 4.6, 4.9)
+    fig.node(340, 300, 150, 60, "peach", t=5.0, label="Write schedule", sub="model")
+    fig.edge("M490 330 H526", 5.2, 5.5)
+    fig.node(530, 300, 160, 60, "lavender", t=5.6, label="Check schedule", sub="code")
+    fig.edge("M690 330 H726", 5.8, 6.1)
+    fig.node(730, 300, 140, 60, "lavender", t=6.2, label="Fit budget", sub="code")
+    fig.edge("M870 330 H896", 6.4, 6.6)
+    fig.node(900, 300, 70, 60, "peach", t=6.7, label="Sum up", sub="model")
+    # revise loops go back to the model with the exact issues
+    fig.edge("M610 360 V385 Q610 392 603 392 H422 Q415 392 415 385 V364", 6.9, 7.3, dashed=True)
+    fig.edge("M800 360 V398 Q800 405 793 405 H422 Q415 405 415 398", 7.0, 7.3, dashed=True, head=False)
+    fig.pulse_text(610, 422, "what code cannot fix goes back to the model, up to 2 rounds each", 7.3, size=13)
+    fig.save(os.path.join(ASSETS, "planning-flow.svg"))
+
+
 if __name__ == "__main__":
     pipeline()
     accuracy()
+    planning()

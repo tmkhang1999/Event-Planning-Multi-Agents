@@ -57,6 +57,10 @@ Answers questions about an event's tasks, people and budget from short Vietnames
 
 The same rule covers `/try` (suggest an event from a brief) and `/schedule` (write tasks with a budget): the model drafts, and code checks anything with numbers or dates.
 
+<img src="assets/planning-flow.svg" width="100%" alt="Two lanes. /try: brief, classify (model), extract details (model), intake check (code), suggest options (model), reply; general questions get a plain reply. /schedule: event brief, budget advice (model), write schedule (model), check schedule (code), fit budget (code), sum up (model); the two code checks send what they cannot fix back to the model, up to 2 rounds each."/>
+
+**Figure 5.** The two planning flows. Peach steps are model calls and lilac steps are plain code; the dashed lines are the revise rounds. The user's own budget always wins over the model's advice.
+
 | | V1 | V2 |
 |:--|:--|:--|
 | "1tr5 moi mam, 5 mam" (1.5M per table, 5 tables) | Read as 1.5M | Code reads 7.5M and recomputes the totals |
