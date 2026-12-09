@@ -79,7 +79,7 @@ Schedules are also checked for unreadable deadlines, duplicates and tasks alread
 
 ## Next
 
-V3 work happens on the `v3` branch: a fresh unseen event for each measured change, lists (the largest group of misses), and unclear questions on the query path. The ordered list is in [docs/results.md](docs/results.md#whats-next).
+V3 will start on its own branch from `main`: a fresh unseen event for each measured change, lists (the largest group of misses), and unclear questions on the query path. The ordered list is in [docs/results.md](docs/results.md#whats-next).
 
 ## Use it
 
@@ -140,7 +140,6 @@ assets/figures/                        scripts that rebuild the README figures
 |---|---|---|
 | V1 | branch [`v1`](https://github.com/tmkhang1999/PlanAsk/tree/v1), tag `v1.0` | The 2023-2025 production backend on gpt-4o-mini, with no tests |
 | V2 | `main`, tag `v2.0` | Checks in code, the action-step chat, evals and graded results |
-| V3 | branch `v3` | Next work |
 
 </details>
 
