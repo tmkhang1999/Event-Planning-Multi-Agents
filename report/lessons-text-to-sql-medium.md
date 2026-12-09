@@ -1,7 +1,7 @@
 <!--
 Medium version, cut from lessons-text-to-sql.md (the full version for the author's site). Same numbers and
 figures; when one changes, change both. Before publishing: Vitex Software agrees to publication.
-Figures: report/figures/png/*.png (upload to Medium in this order).
+Figures: the PNGs named in the image links below, from report/figures/png/ (Medium takes no SVG).
 -->
 
 # Building a reliable database chat around a small language model
@@ -184,6 +184,10 @@ The references can be wrong too. On the held-out event, two answer keys written 
 
 A row match cannot grade the final answer: the rows can be right and the sentence wrong. So two LLM graders score each answer from a written rubric, with a third when they disagree. Two Claude graders agree on 94 to 96% of answers, but that hides a problem. In one round of 577 answers, same-family pairs agreed on content for 211 of 220 (Claude) and 58 of 60 (ChatGPT) answers, while mixed pairs agreed for only 211 of 297 (71%). Many of ChatGPT's extra "unsupported claim" flags were true details it could not check, because its sheet held only the reference rows. After I added the event's data to every sheet, agreement on every field rose from 431 of 577 to 538 of 578 answers, though both passes used the same model.
 
+![Figure 9](figures/png/grader-agreement.png)
+
+*Figure 9: Grader agreement in one round. Top: two graders from the same family almost always agree, while a Claude and a ChatGPT grader agree on 71% of answers. Bottom: giving every grading sheet the event's data raised agreement on every field from 75% to 93%.*
+
 My lesson: two graders from one family agreeing says little about whether the grade is right. Give graders the facts the system had, and compare them with another family. I have not yet checked them against human graders.
 
 ---
@@ -200,6 +204,10 @@ I learned more from the ideas that failed than from the ones that worked:
 | Code that drops filters the message does not state | Replayed on saved outputs: fixed 1 spec, broke 21 | not built |
 
 *Table 1: Four ideas that were dropped, all tested on saved outputs or the development events first.*
+
+![Figure 10](figures/png/dropped-ideas.png)
+
+*Figure 10: The four dropped ideas of Table 1, one square per message. Green squares were fixed or kept, peach squares were broken or added without being asked, white squares were lost or left empty.*
 
 At this model size, asking the model to report its own uncertainty did not work: the field stayed empty exactly when it mattered. Measuring uncertainty from the data, such as how many people share a name, worked better. And checks that sounded safe often broke more than they fixed; replaying them on saved outputs, at no API cost, caught most of these before I built them.
 
