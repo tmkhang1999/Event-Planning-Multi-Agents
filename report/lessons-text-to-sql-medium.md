@@ -25,7 +25,7 @@ That cost limit ruled out solving quality with a large model. Instead I built a 
 
 Here is where it ended up. On the first development set, the score went from 20% for the first version to 89%. On a separate test event whose messages I never read, the first run scored 80% (288 of 360 messages), with 9% wrong answers stated as fact. A later revision reached 83% on the same event, with wrong answers still at 9%. Neither target is reached yet. One message costs about 0.001 USD and takes a median of 5.6 seconds on gpt-6-luna. V2 is not deployed to PlanZ customers yet; I want it to pass this kind of test first.
 
-![Figure 1](figures/png/fig1-demo.png)
+![Figure 1](figures/png/demo.png)
 
 *Figure 1: Two conversations from a synthetic test event, redrawn from saved answers; the italic lines are my English translations, and the list of 26 tasks is cut to two. Left: the chat asks which of two people named Linh is meant, then states the reading it took. Right: shorthand without accents and two follow-ups.*
 
@@ -53,7 +53,7 @@ There is a second difference. Most benchmarks score the SQL. My users never see 
 
 The first version gave the model the database schema and asked it to write SQL for every message. It answered 20% of the first development set correctly. The design I ended with follows one rule: **the model handles language and intent, and code handles as much of the name matching, query building, arithmetic and access control as it can.** The model still makes decisions, but each one is small, and code checks it.
 
-![Figure 2](figures/png/fig2-pipeline.png)
+![Figure 2](figures/png/pipeline.png)
 
 *Figure 2: How one message is answered. Lilac steps are plain code, peach steps are model calls. Code finds what the message may refer to; the model chooses one action; code checks that choice and sends findings back; then code runs a fixed query, or guards and runs the model's SQL (a separate model call, up to three attempts), on this event's data only. A last model call writes the reply from the rows.*
 
@@ -96,7 +96,7 @@ That turn took 5.9 seconds and about 8,100 input and 700 output tokens.
 
 ### 2.5 How the score moved
 
-![Figure 3](figures/png/fig3-dev-history.png)
+![Figure 3](figures/png/dev-history.png)
 
 *Figure 3: Development history on the first development set (250 messages, tuned on throughout). Code, model and grader changed at different steps, so the steps are not clean estimates of what each change did.*
 
@@ -116,7 +116,7 @@ A chat that never asks back will give some confident wrong answers. A chat that 
 
 At first the model decided when to ask, and it asked on 16 of 216 clear messages. A little reasoning in the action step brought that to 2 of 216, at about 1.5 seconds per message. Then I moved the rest of the decision into code.
 
-![Figure 4](figures/png/fig4-ask-or-answer.png)
+![Figure 4](figures/png/ask-or-answer.png)
 
 *Figure 4: The core ask-or-answer rule. Code picks the branch; the model only writes the answer or the question.*
 
@@ -130,7 +130,7 @@ Answering for every candidate is reasonable because the chat only reads data. In
 
 A question back costs the user one more message, and that message can be unclear again ("the other Mai"). When the candidates are known from the data, the chat sends them as options the page shows as buttons.
 
-![Figure 5](figures/png/fig5-options.png)
+![Figure 5](figures/png/options.png)
 
 *Figure 5: Options the user can tap instead of typing, from saved test runs. Left: a vague first message gets the parts of the event with something to report, written by code without a model call. Right: one option per person who shares the name, with their role.*
 
@@ -154,7 +154,7 @@ Every test message is labelled with the kinds of reply that count as correct: an
 
 I built four synthetic events, each with its own people, tasks and messages, written with ChatGPT from persona cards (an HR manager, a finance lead, an agency coordinator) with quotas per question type. They cover most of the questions I expect from PlanZ users and give a repeatable test without customer data. They do not show how the chat does with real users.
 
-![Figure 6](figures/png/fig6-lifecycle.png)
+![Figure 6](figures/png/lifecycle.png)
 
 *Figure 6: The four test events and how each was used. A set stops being a test set once its failures shape the code.*
 
@@ -162,7 +162,7 @@ The held-out event shows the main trap. Measured without reading its messages, i
 
 So the fourth event is three times larger (360 messages) and has a strict rule: run it, read the counts, and stop. Its first run scored 80% (95% interval 76 to 84%), close to the held-out event before I read it. Wrong stated as fact was 9%, above my 6% limit. That is the result I trust most, but it is one synthetic event with one schema, and its messages come in conversations, so the interval is likely too narrow.
 
-![Figure 7](figures/png/fig7-question-types.png)
+![Figure 7](figures/png/question-types.png)
 
 *Figure 7: Correct responses per question type on the test event (first run, 360 messages). Overviews and counts are the weak types. "Write request (declined)" means the chat correctly refused to change data.*
 
@@ -172,7 +172,7 @@ The 80% includes small talk, data the event does not store, and write requests, 
 
 Before I trusted any change, I measured how much a score moves when nothing changes.
 
-![Figure 8](figures/png/fig8-noise.png)
+![Figure 8](figures/png/noise.png)
 
 *Figure 8: Two sources of variation, each measured twice on about 120 messages: the same answers graded twice, and the same code run twice. The lines join two observed scores; they are not intervals.*
 

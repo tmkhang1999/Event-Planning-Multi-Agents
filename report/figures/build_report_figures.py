@@ -111,7 +111,7 @@ def pipeline():
     s.arrow("M450 345 H506")
     s.box(510, y3, 110, 70, MINT, "Reply")
     s.add('<path d="M650 254 V345 H624" fill="none" stroke="%s" stroke-width="1.6" marker-end="url(#h)"/>' % INK)
-    return s.save("fig2-pipeline.svg")
+    return s.save("pipeline.svg")
 
 
 def dev_history():
@@ -142,7 +142,7 @@ def dev_history():
     s.add('<line x1="20" y1="%d" x2="%d" y2="%d" stroke="%s"/>' % (y, W - 20, y, GRID))
     s.text(20, y + 24, "Tuned on this set throughout. Code, model and grader changed at different steps.", 15,
            "start", INK2)
-    return s.save("fig3-dev-history.svg")
+    return s.save("dev-history.svg")
 
 
 def ask_or_answer():
@@ -163,7 +163,7 @@ def ask_or_answer():
     s.add('<path d="M305 295 V345 H446" fill="none" stroke="%s" stroke-width="1.6" marker-end="url(#h)"/>' % INK)
     s.text(322, 325, "no", 15, "middle", INK2, 600)
     s.box(450, 310, 290, 70, BUTTER, "Ask one question", "with options to tap")
-    return s.save("fig4-ask-or-answer.svg")
+    return s.save("ask-or-answer.svg")
 
 
 def lifecycle():
@@ -192,7 +192,7 @@ def lifecycle():
             s.text(x + ww / 2 - 2, y + 36, label, 15, "middle", INK)
             x += ww
         y += step
-    return s.save("fig6-lifecycle.svg")
+    return s.save("lifecycle.svg")
 
 
 def question_types():
@@ -223,7 +223,7 @@ def question_types():
     s.parts.insert(0, '<line x1="%g" y1="%d" x2="%g" y2="%d" stroke="%s" stroke-width="1.6" stroke-dasharray="6 4"/>'
                    % (xo, top - 14, xo, bottom, TERRA))
     s.text(xo, top - 18, "overall 80% (288/360)", 15, "middle", TERRA, 600)
-    return s.save("fig7-question-types.svg")
+    return s.save("question-types.svg")
 
 
 def noise():
@@ -258,7 +258,230 @@ def noise():
         s.text(x, bottom, str(v), 15, "middle", INK2)
     s.parts = [p for p in s.parts if 'stroke="%s"/>' % GRID in p] + [p for p in s.parts if 'stroke="%s"/>' % GRID not in p]
     s.text(x0 + w / 2, bottom + 26, "correct responses (about 120 messages)", 15, "middle", INK2)
-    return s.save("fig8-noise.svg")
+    return s.save("noise.svg")
+
+
+MONO = 'Menlo, Consolas, &quot;DejaVu Sans Mono&quot;, monospace'
+
+
+def _pill(s, x, y, label, fill=PEACH, size=14):
+    w = 9 + len(label) * size * 0.56
+    s.add('<rect x="%g" y="%g" width="%.0f" height="24" rx="12" fill="%s" stroke="%s" stroke-width="1.2"/>'
+          % (x, y, w, fill, INK))
+    s.text(x + w / 2, y + 17, label, size, "middle", INK, 600)
+    return w
+
+
+def messy_messages():
+    """Real messages from the development and held-out events (ids in comments); none from the test event."""
+    rows = (("Language", "no accents, shorthand", "con bn cv tre ma chua co pic",  # held-out h21-t3
+             "how many late tasks have no owner?",
+             ("bn = how many", "cv = tasks", "tre = late", "pic = owner")),
+            ("Language", "English mixed in", "vu layout vip ai pic, dl khi nao",  # held-out h23-t1
+             "who owns the VIP layout, and when is it due?",
+             ("layout vip = a task title", "dl = deadline")),
+            ("Language", "amounts", "10tr la coc hay thanh toan het r a",  # dev 1 s047-t3
+             "is the 10 million a deposit or the full payment?",
+             ("10tr = 10,000,000 dong", "coc = deposit")),
+            ("Conversation", "follow-up",
+             "C\u00f3 c\u00e1i n\u00e0o tr\u1ec5 h\u1ea1n r\u1ed3i ko \u1ea1",  # held-out h31-t2
+             "any of them already late?",
+             ("any of them = the 27 open tasks of the last answer",)),
+            ("Unclear", "two people match", "Linh con cv j",  # held-out h22-t1
+             "what does Linh still have to do?",
+             ("Linh = 2 people in this event", "j = what")))
+    step = 100
+    s = Svg(W, 50 + step * len(rows), "What users actually type",
+            "Five real messages with what each hard word means. Shorthand without accents: 'con bn cv tre ma chua "
+            "co pic', how many late tasks have no owner. English mixed in: 'vu layout vip ai pic, dl khi nao', who "
+            "owns the VIP layout and when is it due. An amount: '10tr la coc hay thanh toan het r a', is the 10 "
+            "million a deposit or the full payment. A follow-up: 'any of them already late?' refers to the 27 open "
+            "tasks of the last answer. An unclear name: 'Linh con cv j', and the event has two people named Linh.")
+    s.text(20, 30, "Real messages from the development and held-out events", 16, "start", INK, 600)
+    y = 52
+    last = None
+    for group, kind, msg, en, glosses in rows:
+        if group != last:
+            s.text(20, y + 22, group, 15, "start", INK, 700)
+            last = group
+        s.text(20, y + 44, kind, 14, "start", INK2)
+        s.add('<rect x="190" y="%d" width="550" height="%d" rx="8" fill="%s" stroke="%s" stroke-width="1.2"/>'
+              % (y + 4, step - 14, NEUTRAL, INK))
+        s.text(204, y + 28, '"%s"' % msg, 16, "start", INK, 600)
+        s.add('<text x="204" y="%d" font-size="14.5" font-style="italic" fill="%s">%s</text>' % (y + 49, INK2, esc(en)))
+        x = 204
+        for g in glosses:
+            x += _pill(s, x, y + 58, g, BUTTER, 13) + 8
+        y += step
+    return s.save("messy-messages.svg")
+
+
+def _spec_box(s, x, y, w, spec, changed):
+    h = 14 + 22 * len(spec)
+    s.add('<rect x="%g" y="%g" width="%g" height="%g" rx="6" fill="white" stroke="%s" stroke-width="1.2"/>'
+          % (x, y, w, h, INK))
+    for i, (k, v) in enumerate(spec):
+        yy = y + 8 + 22 * i
+        if k in changed:
+            s.add('<rect x="%g" y="%g" width="%g" height="21" rx="3" fill="%s"/>' % (x + 4, yy, w - 8, PEACH))
+        s.add('<text x="%g" y="%g" font-family="%s" font-size="13.5" fill="%s">%s: %s</text>'
+              % (x + 12, yy + 15, MONO, INK, esc(k), esc(v)))
+    return h
+
+
+def follow_up_spec():
+    """Two real follow-ups whose spec changed in one field: held-out h31-t1/t2 (final-heldout-gpt6luna.json)
+    and dev 2 c41-t1/t2 (a2-dev2-run1-gpt6luna.json). person_words is left out: it only echoes the message."""
+    pairs = (("Held-out event",
+              ("Em c\u00f2n nh\u1eefng vi\u1ec7c n\u00e0o ch\u01b0a xong v\u1eady \u1ea1", "which tasks do I still have open?",
+               (("subject", "tasks"), ("person", "me"), ("status", "open")), "27 rows"),
+              ("C\u00f3 c\u00e1i n\u00e0o tr\u1ec5 h\u1ea1n r\u1ed3i ko \u1ea1", "any of them already late?",
+               (("subject", "tasks"), ("person", "me"), ("status", "overdue")), "2 rows"), {"status"}),
+             ("Second development event",
+              ("Th\u00e1ng 11 m\u00ecnh chi h\u1ebft bn r\u1ed3i nh\u1ec9", "how much did we spend in November?",
+               (("subject", "expenses"), ("measure", "total"), ("date_from", "2026-11-01"), ("date_to", "2026-11-30")),
+               "1 row"),
+              ("T\u00e1ch theo t\u1eebng h\u1ea1ng m\u1ee5c gi\u00fap c", "split it by category for me",
+               (("subject", "expenses"), ("measure", "total"), ("group_by", "category"), ("date_from", "2026-11-01"),
+                ("date_to", "2026-11-30")), "11 rows"), {"group_by"}))
+    height = 48 + sum(34 + 46 + (14 + 22 * len(b[2])) + 40 for _, _, b, _ in pairs) - 6
+    s = Svg(W, height, "A follow-up is the previous spec with one field changed",
+            "Two real follow-ups. Held-out event: 'which tasks do I still have open?' gives subject tasks, person "
+            "me, status open, 27 rows; the follow-up 'any of them already late?' keeps subject and person and "
+            "changes status to overdue, 2 rows. Second development event: 'how much did we spend in November?' "
+            "gives expenses, total, 1 to 30 November, 1 row; 'split it by category' adds group_by category, 11 rows.")
+    legend(s, ((PEACH, "the one field the follow-up changed"),), step=300)
+    y = 48
+    for title, a, b, changed in pairs:
+        s.text(20, y + 22, title, 15, "start", INK, 700)
+        y += 34
+        hs = []
+        for col, (msg, en, spec, rows) in enumerate((a, b)):
+            x = 20 + col * 380
+            s.text(x, y + 16, ("Turn 1: " if col == 0 else "Follow-up: ") + '"%s"' % msg, 15, "start", INK, 600)
+            s.add('<text x="%d" y="%d" font-size="14" font-style="italic" fill="%s">%s</text>' % (x, y + 36, INK2, esc(en)))
+            h = _spec_box(s, x, y + 46, 340, spec, changed if col else set())
+            s.text(x + 340, y + 46 + h + 20, rows, 14, "end", INK2, 600)
+            hs.append(h)
+        s.arrow("M362 %d H396" % (y + 46 + hs[0] / 2))
+        y += 46 + max(hs) + 40
+    return s.save("follow-up-spec.svg")
+
+
+def sql_guard():
+    """From modules/services/graphs/event_database/sql_guard.py, event_sql.py (3 attempts) and
+    utils/db_engine.py (read-only session, 15 s default limit)."""
+    s = Svg(W, 470, "Safeguards for model-written SQL",
+            "Model-written SQL goes through three steps in code. Refuse: it must be one SELECT statement, read only "
+            "allowed tables (at most 12 reads), call only listed functions and name no other project. Rewrite: "
+            "every table becomes a view of this project, and a row limit is added. Run: in a read-only session with "
+            "a 15-second limit. A refusal or a database error goes back to the model, up to three attempts.")
+    legend(s, ((PEACH, "model call"), (LAV, "code"), (MINT, "result")))
+    s.box(20, 60, 160, 70, PEACH, "Model SQL", "separate call")
+    s.arrow("M180 95 H216")
+    # 1. refuse
+    s.add('<rect x="220" y="50" width="520" height="130" rx="8" fill="%s" stroke="%s" stroke-width="1.5"/>' % (LAV, INK))
+    s.text(236, 76, "1. Refuse unless", 16, "start", INK, 700)
+    for i, ln in enumerate(("one statement, and it is a SELECT (WITH allowed)",
+                            "only allowed tables, at most 12 table reads",
+                            "only listed functions, no @variables",
+                            "no other project named")):
+        s.text(250, 102 + 22 * i, "- " + ln, 15, "start", INK)
+    s.arrow("M480 180 V206")
+    # 2. rewrite
+    s.add('<rect x="220" y="210" width="520" height="120" rx="8" fill="%s" stroke="%s" stroke-width="1.5"/>' % (LAV, INK))
+    s.text(236, 236, "2. Rewrite every table as a view of this project", 16, "start", INK, 700)
+    for i, ln in enumerate(("   planz_tasks t", "=> (SELECT * FROM planz_tasks WHERE project_id = 7) AS t")):
+        s.add('<text x="250" y="%d" font-family="%s" font-size="13.5" fill="%s" xml:space="preserve">%s</text>'
+              % (262 + 22 * i, MONO, INK, esc(ln)))
+    s.text(250, 316, "- LIMIT 50 added; a LIMIT the model wrote is cut to 200", 15, "start", INK)
+    s.arrow("M480 330 V356")
+    # 3. run
+    s.add('<rect x="220" y="360" width="330" height="80" rx="8" fill="%s" stroke="%s" stroke-width="1.5"/>' % (NEUTRAL, INK))
+    s.text(236, 386, "3. Run", 16, "start", INK, 700)
+    s.text(250, 412, "read-only session, 15-second limit", 15, "start", INK)
+    s.arrow("M550 400 H596")
+    s.box(600, 365, 140, 70, MINT, "Rows")
+    # failures go back to the model
+    s.add('<path d="M220 150 H50 V134" fill="none" stroke="%s" stroke-width="1.6" stroke-dasharray="5 4" '
+          'marker-end="url(#h)"/>' % TERRA)
+    s.add('<path d="M220 420 H50 V150" fill="none" stroke="%s" stroke-width="1.6" stroke-dasharray="5 4"/>' % TERRA)
+    for i, ln in enumerate(("the exact problem", "or database error", "goes back to the", "model; up to 3", "attempts")):
+        s.text(62, 240 + 20 * i, ln, 15, "start", TERRA, 600)
+    return s.save("sql-guard.svg")
+
+
+def grader_agreement():
+    """Numbers from Section 4.5 (docs/results.md): one grading round of 577 answers."""
+    groups = (("Grader pair agrees on content (one round, 577 answers)",
+               (("Claude + Claude", 211, 220, NEUTRAL), ("ChatGPT + ChatGPT", 58, 60, NEUTRAL),
+                ("Claude + ChatGPT", 211, 297, PEACH))),
+              ("Both graders agree on every field",
+               (("Sheet: reference rows only", 431, 577, PEACH), ("+ the event's data", 538, 578, NEUTRAL))))
+    x0, w = 250, 380
+    s = Svg(W, 330, "Two graders from one family agree; mixed pairs do not",
+            "Content agreement: Claude with Claude 211 of 220 (96%), ChatGPT with ChatGPT 58 of 60 (97%), Claude "
+            "with ChatGPT 211 of 297 (71%). Agreement on every field: 431 of 577 (75%) when the grading sheet held "
+            "only the reference rows, 538 of 578 (93%) after the event's data was added to every sheet.")
+    y = 20
+    for title, rows in groups:
+        s.text(20, y + 16, title, 16, "start", INK, 600)
+        y += 30
+        for name, a, n, fill in rows:
+            share = 100.0 * a / n
+            s.text(x0 - 12, y + 19, name, 15, "end", INK)
+            s.add('<rect x="%d" y="%d" width="%d" height="24" rx="3" fill="%s"/>' % (x0, y + 3, w, GRID))
+            s.add('<rect x="%d" y="%d" width="%.1f" height="24" rx="3" fill="%s" stroke="%s" stroke-width="1.2"/>'
+                  % (x0, y + 3, w * share / 100, fill, INK))
+            s.text(x0 + w + 10, y + 20, "%d%%  (%d/%d)" % (round(share), a, n), 15, "start", INK, 600)
+            y += 38
+        y += 22
+    s.text(20, y + 4, "Same model in both passes of the second group, so part of the gain may be shared bias.",
+           15, "start", INK2)
+    return s.save("grader-agreement.svg")
+
+
+def dropped_ideas():
+    """One square per message, numbers from Table 2 (docs/progress.md)."""
+    S, G, PER = 12, 3, 26
+    rows = (("Continue the previous turn", "when a message names nothing",
+             ((1, MINT, "fixed"), (4, PEACH, "broke")), None),
+            ("Drop filters the message", "does not state (replayed)",
+             ((1, MINT, "fixed"), (21, PEACH, "broke")), None),
+            ("Cue words for \"my tasks\"", "35 correct filters",
+             ((27, MINT, "kept"), (8, "white", "lost"), (6, PEACH, "added, not asked")), None),
+            ("Its replacement:", "one small model question",
+             ((34, MINT, "kept"), (1, "white", "lost")), "34 kept, 1 lost, 0 added"),
+            ("\"State another reading\"", "5 open + 69 clear messages",
+             ((0, MINT, "filled, open"), (5, "white", "empty, open"), (1, PEACH, "filled, clear"),
+              (68, "white", "empty, clear")), "filled on 0 of 5 open messages, and on 1 of 69 clear ones"))
+    x0 = 290
+    heights = []
+    for _, _, segs, _ in rows:
+        n = sum(c for c, _, _ in segs)
+        heights.append(((n - 1) // PER + 1) * (S + G) + 30)
+    s = Svg(W, 70 + sum(heights) + 14 * len(rows), "What the dropped ideas did, one square per message",
+            "Continue the previous turn when a message names nothing: fixed 1, broke 4. Drop filters the message "
+            "does not state, replayed on saved outputs: fixed 1, broke 21. Cue words for 'my tasks': of 35 correct "
+            "filters, 27 kept, 8 lost, and 6 filters added that nobody asked for; its replacement, one small model "
+            "question, kept 34 and lost 1. A field asking the model to state another reading was filled on 0 of 5 "
+            "open messages and 1 of 69 clear ones.")
+    legend(s, ((MINT, "helped or kept"), (PEACH, "harmed"), ("white", "lost or empty")), step=180)
+    y = 52
+    for (name, sub, segs, label), h in zip(rows, heights):
+        s.text(20, y + 14, name, 15, "start", INK, 600)
+        s.text(20, y + 34, sub, 14, "start", INK2)
+        i = 0
+        for count, fill, _ in segs:
+            for _ in range(count):
+                cx, cy = x0 + (i % PER) * (S + G), y + 2 + (i // PER) * (S + G)
+                s.add('<rect x="%d" y="%d" width="%d" height="%d" rx="2" fill="%s" stroke="%s" stroke-width="1"/>'
+                      % (cx, cy, S, S, fill, INK))
+                i += 1
+        lab = label or ", ".join("%d %s" % (c, l) for c, _, l in segs)
+        s.text(x0, y + 2 + ((i - 1) // PER + 1) * (S + G) + 14, lab, 14, "start", INK2)
+        y += h + 14
+    return s.save("dropped-ideas.svg")
 
 
 # ---- chat figures: reuse the README demo drawing, add English glosses, drop the animation ----
@@ -337,7 +560,7 @@ def demo_bilingual():
     # The last exchange (a refusal to send reminders) is left out to keep the figure short; the text covers it.
     _, right = _replay(bd, cols[1].parts[:6], (390, 350, "PlanAsk", "Shorthand, no accents"), right_gl[:6])
     right.a = a
-    path = os.path.join(HERE, "fig1-demo.svg")
+    path = os.path.join(HERE, "demo.svg")
     bd.save(path, W, [left, right], "Chat demo in Vietnamese with English glosses",
             "Two chats in Vietnamese with an English translation under each line. Left: asked which tasks Linh "
             "still has open, the chat asks which of two people named Linh is meant, then states its reading and "
@@ -391,7 +614,7 @@ def options_demo():
     right.out.append('<text x="%d" y="%d" font-size="14.5" fill="%s">A tap sends the option key, not text.</text>'
                      % (right.x + 16, right.y + 14, INK2))
     right.y += 24
-    path = os.path.join(HERE, "fig5-options.svg")
+    path = os.path.join(HERE, "options.svg")
     bd.save(path, W, [left, right], "Options the user can tap instead of typing",
             "Left: to the vague message 'any news?', the chat asks which part of the event to check and offers "
             "three options, each with its figure: how the event is going (121 of 248 tasks done, 31 overdue), "
@@ -440,8 +663,10 @@ def size_of(svg_path):
 
 
 if __name__ == "__main__":
-    made = [demo_bilingual(), pipeline(), dev_history(), ask_or_answer(), options_demo(), lifecycle(),
-            question_types(), noise()]
+    # Reading order of the full report (figure numbers live in the Markdown, not in file names)
+    made = [demo_bilingual(), messy_messages(), pipeline(), follow_up_spec(), sql_guard(), dev_history(),
+            ask_or_answer(), options_demo(), lifecycle(), question_types(), noise(), grader_agreement(),
+            dropped_ideas()]
     chrome = find_chrome()
     if not chrome:
         sys.exit("Chrome not found: SVGs written, PNGs skipped")
