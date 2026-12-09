@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 743" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">The same two chats in the original Vietnamese</title>
+<desc id="d">The two chats of Figure 1 exactly as tested, in Vietnamese: the user messages as typed, some with accents and some in shorthand without accents, and the chat's replies.</desc>
+
+<rect width="760" height="743" rx="12" fill="#FAF8F4"/>
+<rect x="20" y="20" width="350" height="683" rx="16" fill="#FFFFFF" stroke="#292724" stroke-width="1.2"/>
+<circle cx="50" cy="50" r="15" fill="#A7DFC1" stroke="#292724" stroke-width="1.2"/><text x="50" y="54" font-size="12" font-weight="700" text-anchor="middle" fill="#292724">PA</text>
+<text x="74" y="47" font-size="15" font-weight="700" fill="#292724">PlanAsk</text>
+<text x="74" y="65" font-size="12" fill="#625C56">text-to-SQL agent</text>
+<rect x="203" y="37" width="153" height="26" rx="13" fill="#F7E4A1" stroke="#292724"/><text x="279" y="54" font-size="12" font-weight="600" text-anchor="middle" fill="#292724">Hai ng&#432;&#7901;i t&#234;n Linh</text>
+<line x1="34" y1="82" x2="356" y2="82" stroke="#292724" stroke-dasharray="5 4"/>
+<g class="k1">
+<rect x="83" y="102" width="271" height="62" rx="14" fill="#292724"/>
+<rect x="83" y="100" width="271" height="62" rx="14" fill="#D9CBEF" stroke="#292724" stroke-width="1.2"/>
+<text x="97" y="122" font-size="16" fill="#292724">Linh c&#242;n nh&#7919;ng vi&#7879;c g&#236; ch&#432;a</text>
+<text x="97" y="144" font-size="16" fill="#292724">ho&#224;n th&#224;nh?</text>
+</g>
+<g class="k2">
+<rect x="36" y="174" width="254" height="62" rx="14" fill="#FAF8F4" stroke="#292724" stroke-width="1.2"/>
+<text x="50" y="196" font-size="16" fill="#292724">B&#7841;n mu&#7889;n h&#7887;i Linh Tr&#7847;n</text>
+<text x="50" y="218" font-size="16" fill="#292724">Kh&#225;nh hay Linh Ph&#7841;m Ng&#7885;c?</text>
+</g>
+<g class="k3">
+<rect x="83" y="250" width="271" height="106" rx="14" fill="#292724"/>
+<rect x="83" y="248" width="271" height="106" rx="14" fill="#D9CBEF" stroke="#292724" stroke-width="1.2"/>
+<text x="97" y="270" font-size="16" fill="#292724">Linh b&#234;n nh&#226;n s&#7921; c&#244;ng ty</text>
+<text x="97" y="292" font-size="16" fill="#292724">nh&#233;, ch&#7881; l&#7845;y nh&#7919;ng vi&#7879;c &#273;&#7871;n</text>
+<text x="97" y="314" font-size="16" fill="#292724">h&#7841;n t&#7915; gi&#7901; &#273;&#7871;n h&#7871;t tu&#7847;n sau</text>
+<text x="97" y="336" font-size="16" fill="#292724">th&#244;i</text>
+</g>
+<g class="k4">
+<rect x="36" y="366" width="271" height="216" rx="14" fill="#FAF8F4" stroke="#292724" stroke-width="1.2"/>
+<text x="50" y="388" font-size="16" fill="#292724" font-style="italic">M&#236;nh hi&#7875;u c&#226;u n&#224;y l&#224;: Linh</text>
+<text x="50" y="410" font-size="16" fill="#292724" font-style="italic">= Linh Tr&#7847;n Kh&#225;nh.</text>
+<text x="50" y="432" font-size="16" fill="#292724">Linh Tr&#7847;n Kh&#225;nh c&#243; 2 vi&#7879;c</text>
+<text x="50" y="454" font-size="16" fill="#292724">ch&#432;a ho&#224;n th&#224;nh, &#273;&#7871;n h&#7841;n t&#7915;</text>
+<text x="50" y="476" font-size="16" fill="#292724">h&#244;m nay &#273;&#7871;n h&#7871;t tu&#7847;n sau:</text>
+<text x="50" y="498" font-size="16" fill="#292724" font-weight="600">1. T&#7893;ng h&#7907;p size trang ph&#7909;c</text>
+<text x="50" y="520" font-size="16" fill="#292724" font-weight="600">v&#259;n ngh&#7879;, 07/12</text>
+<text x="50" y="542" font-size="16" fill="#292724" font-weight="600">2. Theo d&#245;i RSVP &#273;&#7907;t 1,</text>
+<text x="50" y="564" font-size="16" fill="#292724" font-weight="600">11/12</text>
+</g>
+<rect x="390" y="20" width="350" height="683" rx="16" fill="#FFFFFF" stroke="#292724" stroke-width="1.2"/>
+<circle cx="420" cy="50" r="15" fill="#A7DFC1" stroke="#292724" stroke-width="1.2"/><text x="420" y="54" font-size="12" font-weight="700" text-anchor="middle" fill="#292724">PA</text>
+<text x="444" y="47" font-size="15" font-weight="700" fill="#292724">PlanAsk</text>
+<text x="444" y="65" font-size="12" fill="#625C56">text-to-SQL agent</text>
+<rect x="566" y="37" width="160" height="26" rx="13" fill="#F7E4A1" stroke="#292724"/><text x="646" y="54" font-size="12" font-weight="600" text-anchor="middle" fill="#292724">Vi&#7871;t t&#7855;t, kh&#244;ng d&#7845;u</text>
+<line x1="404" y1="82" x2="726" y2="82" stroke="#292724" stroke-dasharray="5 4"/>
+<g class="k5">
+<rect x="479" y="102" width="245" height="62" rx="14" fill="#292724"/>
+<rect x="479" y="100" width="245" height="62" rx="14" fill="#D9CBEF" stroke="#292724" stroke-width="1.2"/>
+<text x="493" y="122" font-size="16" fill="#292724">check ds cv qua han chua</text>
+<text x="493" y="144" font-size="16" fill="#292724">xong</text>
+</g>
+<g class="k6">
+<rect x="406" y="174" width="262" height="169" rx="14" fill="#FAF8F4" stroke="#292724" stroke-width="1.2"/>
+<text x="420" y="196" font-size="16" fill="#292724">C&#243; 26 c&#244;ng vi&#7879;c qu&#225; h&#7841;n v&#224;</text>
+<text x="420" y="218" font-size="16" fill="#292724">ch&#432;a ho&#224;n th&#224;nh:</text>
+<text x="420" y="240" font-size="16" fill="#292724" font-weight="600">1. Ch&#7889;t menu ti&#7879;c chay,</text>
+<text x="420" y="262" font-size="16" fill="#292724" font-weight="600">30/11</text>
+<text x="420" y="284" font-size="16" fill="#292724" font-weight="600">2. X&#225;c nh&#7853;n ph&#237; ph&#7909;c v&#7909;</text>
+<text x="420" y="306" font-size="16" fill="#292724" font-weight="600">ngo&#224;i gi&#7901;, 30/11</text>
+<text x="420" y="326" font-size="14.5" fill="#625C56">... +24</text>
+</g>
+<g class="k7">
+<rect x="551" y="357" width="173" height="40" rx="14" fill="#292724"/>
+<rect x="551" y="355" width="173" height="40" rx="14" fill="#D9CBEF" stroke="#292724" stroke-width="1.2"/>
+<text x="565" y="377" font-size="16" fill="#292724">ai bi nhieu nhat</text>
+</g>
+<g class="k8">
+<rect x="406" y="407" width="271" height="106" rx="14" fill="#FAF8F4" stroke="#292724" stroke-width="1.2"/>
+<text x="420" y="429" font-size="16" fill="#292724">Tu&#7845;n L&#234; Anh c&#243; nhi&#7873;u c&#244;ng</text>
+<text x="420" y="451" font-size="16" fill="#292724">vi&#7879;c qu&#225; h&#7841;n nh&#7845;t, v&#7899;i 6</text>
+<text x="420" y="473" font-size="16" fill="#292724">c&#244;ng vi&#7879;c: 4 &#273;ang th&#7921;c hi&#7879;n</text>
+<text x="420" y="495" font-size="16" fill="#292724">v&#224; 2 ch&#432;a b&#7855;t &#273;&#7847;u.</text>
+</g>
+<g class="k9">
+<rect x="479" y="527" width="245" height="62" rx="14" fill="#292724"/>
+<rect x="479" y="525" width="245" height="62" rx="14" fill="#D9CBEF" stroke="#292724" stroke-width="1.2"/>
+<text x="493" y="547" font-size="16" fill="#292724">con bn cv tre ma chua co</text>
+<text x="493" y="569" font-size="16" fill="#292724">pic</text>
+</g>
+<g class="k10">
+<rect x="406" y="599" width="271" height="84" rx="14" fill="#FAF8F4" stroke="#292724" stroke-width="1.2"/>
+<text x="420" y="621" font-size="16" fill="#292724">Hi&#7879;n kh&#244;ng c&#243; c&#244;ng vi&#7879;c n&#224;o</text>
+<text x="420" y="643" font-size="16" fill="#292724">v&#7915;a qu&#225; h&#7841;n v&#7915;a ch&#432;a &#273;&#432;&#7907;c</text>
+<text x="420" y="665" font-size="16" fill="#292724">ph&#226;n c&#244;ng PIC.</text>
+</g>
+<text x="20" y="729" font-size="12" fill="#625C56">Original Vietnamese chats as tested; Figure 1 is the English translation.</text>
+</svg>

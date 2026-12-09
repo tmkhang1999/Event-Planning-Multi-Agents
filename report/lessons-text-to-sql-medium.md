@@ -94,6 +94,10 @@ The spec of step 3, copied from the trace (accents removed from the name):
 
 That turn took 5.9 seconds and about 8,100 input and 700 output tokens.
 
+![The two chats of Figure 1 in the original Vietnamese](figures/png/demo-vi.png)
+
+*The two chats of Figure 1 in the original Vietnamese, as tested.*
+
 ### 2.5 How the score moved
 
 ![Figure 3](figures/png/dev-history.png)

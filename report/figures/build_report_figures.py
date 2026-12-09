@@ -575,6 +575,21 @@ def demo_bilingual():
             "lists two tasks. Right: a manager types shorthand without accents; the chat lists 26 overdue tasks, "
             "names who has the most, and says no late task lacks an owner.",
             a, "Real answers from a test run on a synthetic event, translated from Vietnamese typed in shorthand.")
+    # The same two chats as tested, in Vietnamese only, for readers who want the original wording.
+    va = bd.Anim(loop=10.0)
+    vchats = []
+    for col, parts, (x, tag) in ((cols[0], cols[0].parts, (20, "Hai ng\u01b0\u1eddi t\u00ean Linh")),
+                                 (cols[1], cols[1].parts[:6], (390, "Vi\u1ebft t\u1eaft, kh\u00f4ng d\u1ea5u"))):
+        c = bd.Chat(va, x, 350, "PlanAsk", tag)
+        for who, ps in parts:
+            c.bubble(who, 0.1, ps)
+        vchats.append(c)
+    vpath = os.path.join(HERE, "demo-vi.svg")
+    bd.save(vpath, W, vchats, "The same two chats in the original Vietnamese",
+            "The two chats of Figure 1 exactly as tested, in Vietnamese: the user messages as typed, some with "
+            "accents and some in shorthand without accents, and the chat's replies.",
+            va, "Original Vietnamese chats as tested; Figure 1 is the English translation.")
+    _static(vpath)
     return _static(path)
 
 
@@ -674,7 +689,7 @@ def size_of(svg_path):
 
 if __name__ == "__main__":
     # Reading order of the full report (figure numbers live in the Markdown, not in file names)
-    made = [demo_bilingual(), messy_messages(), pipeline(), follow_up_spec(), sql_guard(), dev_history(),
+    made = [demo_bilingual(), os.path.join(HERE, "demo-vi.svg"), messy_messages(), pipeline(), follow_up_spec(), sql_guard(), dev_history(),
             ask_or_answer(), options_demo(), lifecycle(), question_types(), noise(), grader_agreement(),
             dropped_ideas()]
     chrome = find_chrome()
