@@ -27,7 +27,7 @@ Here is where it ended up. On the first development set, the score went from 20%
 
 ![Figure 1](figures/png/demo.png)
 
-*Figure 1: Two conversations from a synthetic test event, redrawn from saved answers; the italic lines are my English translations, and the list of 26 tasks is cut to two. Left: the chat asks which of two people named Linh is meant, then states the reading it took. Right: shorthand without accents and two follow-ups.*
+*Figure 1: Two conversations from a synthetic test event, redrawn from saved answers and translated from Vietnamese (the translations are mine); each user message is also shown as typed, and the list of 26 tasks is cut to two. Left: the chat asks which of two people named Linh is meant, then states the reading it took. Right: shorthand without accents and two follow-ups.*
 
 Measuring turned out to be harder than building the chat, and I think it is the most useful part for other teams.
 
@@ -132,7 +132,7 @@ A question back costs the user one more message, and that message can be unclear
 
 ![Figure 5](figures/png/options.png)
 
-*Figure 5: Options the user can tap instead of typing, from saved test runs. Left: a vague first message gets the parts of the event with something to report, written by code without a model call. Right: one option per person who shares the name, with their role.*
+*Figure 5: Options the user can tap instead of typing, from saved test runs, translated from Vietnamese. Left: a vague first message gets the parts of the event with something to report, written by code without a model call. Right: one option per person who shares the name, with their role.*
 
 The options always come from code, never from the model. A tap sends back the option's key, and the server applies what that option meant when it was offered, so the model does not have to read a second free-text reply. In a scripted test (16 short conversations), all 6 questions about a shared first name came with options, and all 5 picks the script made were answered with the right figure. That is a small check, but it removes one common way for the user's second message to go wrong.
 

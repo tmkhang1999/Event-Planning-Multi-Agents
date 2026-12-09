@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 500" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 487" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
 <title id="t">Options the user can tap instead of typing</title>
 <desc id="d">Left: to the vague message 'any news?', the chat asks which part of the event to check and offers three options, each with its figure: how the event is going (121 of 248 tasks done, 31 overdue), budget and spending (72.5% spent), upcoming deadlines (33 due in 7 days). Right: to a Vietnamese question about Minh, it asks which of two people named Minh is meant and offers both, each with their role.</desc>
 
-<rect width="760" height="500" rx="12" fill="#FAF8F4"/>
-<rect x="20" y="20" width="350" height="440" rx="16" fill="#FFFFFF" stroke="#292724" stroke-width="1.2"/>
+<rect width="760" height="487" rx="12" fill="#FAF8F4"/>
+<rect x="20" y="20" width="350" height="427" rx="16" fill="#FFFFFF" stroke="#292724" stroke-width="1.2"/>
 <circle cx="50" cy="50" r="15" fill="#A7DFC1" stroke="#292724" stroke-width="1.2"/><text x="50" y="54" font-size="12" font-weight="700" text-anchor="middle" fill="#292724">PA</text>
 <text x="74" y="47" font-size="15" font-weight="700" fill="#292724">PlanAsk</text>
 <text x="74" y="65" font-size="12" fill="#625C56">text-to-SQL agent</text>
@@ -32,34 +32,33 @@
 <text x="50" y="375" font-size="16" font-weight="600" fill="#292724">Upcoming deadlines</text>
 <text x="50" y="395" font-size="14.5" fill="#292724">33 tasks due in the next 7 days</text>
 <text x="36" y="429" font-size="14.5" fill="#625C56">No model call: code writes the question.</text>
-<rect x="390" y="20" width="350" height="440" rx="16" fill="#FFFFFF" stroke="#292724" stroke-width="1.2"/>
+<rect x="390" y="20" width="350" height="427" rx="16" fill="#FFFFFF" stroke="#292724" stroke-width="1.2"/>
 <circle cx="420" cy="50" r="15" fill="#A7DFC1" stroke="#292724" stroke-width="1.2"/><text x="420" y="54" font-size="12" font-weight="700" text-anchor="middle" fill="#292724">PA</text>
 <text x="444" y="47" font-size="15" font-weight="700" fill="#292724">PlanAsk</text>
 <text x="444" y="65" font-size="12" fill="#625C56">text-to-SQL agent</text>
 <rect x="580" y="37" width="146" height="26" rx="13" fill="#F7E4A1" stroke="#292724"/><text x="653" y="54" font-size="12" font-weight="600" text-anchor="middle" fill="#292724">Shared first name</text>
 <line x1="404" y1="82" x2="726" y2="82" stroke="#292724" stroke-dasharray="5 4"/>
 <g class="k3">
-<rect x="467" y="102" width="257" height="78" rx="14" fill="#292724"/>
-<rect x="467" y="100" width="257" height="78" rx="14" fill="#D9CBEF" stroke="#292724" stroke-width="1.2"/>
-<text x="481" y="122" font-size="16" fill="#292724">Minh con viec j chua xong</text>
-<text x="481" y="142" font-size="14.5" font-style="italic" fill="#292724">what does Minh still have to</text>
-<text x="481" y="161" font-size="14.5" font-style="italic" fill="#292724">do?</text>
+<rect x="467" y="102" width="257" height="100" rx="14" fill="#292724"/>
+<rect x="467" y="100" width="257" height="100" rx="14" fill="#D9CBEF" stroke="#292724" stroke-width="1.2"/>
+<text x="481" y="122" font-size="16" fill="#292724">what does Minh still have</text>
+<text x="481" y="144" font-size="16" fill="#292724">to do?</text>
+<text x="481" y="164" font-size="14.5" fill="#292724">typed: "Minh con viec j chua</text>
+<text x="481" y="183" font-size="14.5" fill="#292724">xong"</text>
 </g>
 <g class="k4">
-<rect x="406" y="190" width="262" height="100" rx="14" fill="#FAF8F4" stroke="#292724" stroke-width="1.2"/>
-<text x="420" y="212" font-size="16" fill="#292724">B&#7841;n mu&#7889;n h&#7887;i Minh Tr&#7847;n &#272;&#7913;c</text>
-<text x="420" y="234" font-size="16" fill="#292724">hay Minh V&#245; Nh&#7853;t?</text>
-<text x="420" y="254" font-size="14.5" font-style="italic" fill="#625C56">Do you mean Minh Tr&#7847;n &#272;&#7913;c or</text>
-<text x="420" y="273" font-size="14.5" font-style="italic" fill="#625C56">Minh V&#245; Nh&#7853;t?</text>
+<rect x="406" y="212" width="254" height="62" rx="14" fill="#FAF8F4" stroke="#292724" stroke-width="1.2"/>
+<text x="420" y="234" font-size="16" fill="#292724">Do you mean Minh Tr&#7847;n &#272;&#7913;c</text>
+<text x="420" y="256" font-size="16" fill="#292724">or Minh V&#245; Nh&#7853;t?</text>
 </g>
-<rect x="406" y="304" width="318" height="53" rx="10" fill="#292724" stroke="#292724" stroke-width="1.4"/>
-<rect x="406" y="302" width="318" height="53" rx="10" fill="#F7E4A1" stroke="#292724" stroke-width="1.4"/>
-<text x="420" y="325" font-size="16" font-weight="600" fill="#292724">Minh Tr&#7847;n &#272;&#7913;c</text>
-<text x="420" y="345" font-size="14.5" fill="#292724">Head of content and speakers</text>
-<rect x="406" y="367" width="318" height="53" rx="10" fill="#292724" stroke="#292724" stroke-width="1.4"/>
-<rect x="406" y="365" width="318" height="53" rx="10" fill="#F7E4A1" stroke="#292724" stroke-width="1.4"/>
-<text x="420" y="388" font-size="16" font-weight="600" fill="#292724">Minh V&#245; Nh&#7853;t</text>
-<text x="420" y="408" font-size="14.5" fill="#292724">Volunteer team lead</text>
-<text x="406" y="442" font-size="14.5" fill="#625C56">A tap sends the option key, not text.</text>
-<text x="20" y="486" font-size="12" fill="#625C56">Real replies from saved test runs; roles translated from the event data.</text>
+<rect x="406" y="288" width="318" height="53" rx="10" fill="#292724" stroke="#292724" stroke-width="1.4"/>
+<rect x="406" y="286" width="318" height="53" rx="10" fill="#F7E4A1" stroke="#292724" stroke-width="1.4"/>
+<text x="420" y="309" font-size="16" font-weight="600" fill="#292724">Minh Tr&#7847;n &#272;&#7913;c</text>
+<text x="420" y="329" font-size="14.5" fill="#292724">Head of content and speakers</text>
+<rect x="406" y="351" width="318" height="53" rx="10" fill="#292724" stroke="#292724" stroke-width="1.4"/>
+<rect x="406" y="349" width="318" height="53" rx="10" fill="#F7E4A1" stroke="#292724" stroke-width="1.4"/>
+<text x="420" y="372" font-size="16" font-weight="600" fill="#292724">Minh V&#245; Nh&#7853;t</text>
+<text x="420" y="392" font-size="14.5" fill="#292724">Volunteer team lead</text>
+<text x="406" y="426" font-size="14.5" fill="#625C56">A tap sends the option key, not text.</text>
+<text x="20" y="473" font-size="12" fill="#625C56">Real replies from saved test runs, translated from Vietnamese; the user message is also shown as typed.</text>
 </svg>

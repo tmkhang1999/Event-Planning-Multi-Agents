@@ -62,17 +62,17 @@ class Chat:
         self.y += 80
 
     def bubble(self, who, t, parts):
-        """parts: list of (kind, text) with kind in vi, en, item, note, read."""
+        """parts: list of (kind, text) with kind in vi, en, item, note, read, orig (the text as typed, small)."""
         maxw = int(self.w * 0.78)
         inner = maxw - 28
         lines = []
         for kind, text in parts:
-            size = GLOSS if kind in ("en", "note") else SIZE
+            size = GLOSS if kind in ("en", "note", "orig") else SIZE
             for ln in wrap(text, inner, size):
                 lines.append((kind, ln))
-        widest = max(len(ln) * (GLOSS if k in ("en", "note") else SIZE) * 0.56 for k, ln in lines)
+        widest = max(len(ln) * (GLOSS if k in ("en", "note", "orig") else SIZE) * 0.56 for k, ln in lines)
         bw = int(min(maxw, widest + 30))
-        h = 16 + sum(LINE - (3 if k in ("en", "note") else 0) for k, _ in lines) + 2
+        h = 16 + sum(LINE - (3 if k in ("en", "note", "orig") else 0) for k, _ in lines) + 2
         bx = self.x + self.w - bw - 16 if who == "user" else self.x + 16
         cls = self.a.light(t, {"opacity": "0"}, {"opacity": "1"})
         g = ['<g class="%s">' % cls]
@@ -88,6 +88,10 @@ class Chat:
         for kind, ln in lines:
             if kind == "en":
                 g.append('<text x="%d" y="%d" font-size="%s" font-style="italic" fill="%s">%s</text>' % (bx + 14, ty - 2, GLOSS, gloss, xml(ln)))
+                ty += LINE - 3
+            elif kind == "orig":
+                # Ink, not secondary ink: secondary ink is too light on the user colour
+                g.append('<text x="%d" y="%d" font-size="%s" fill="%s">%s</text>' % (bx + 14, ty - 2, GLOSS, INK, xml(ln)))
                 ty += LINE - 3
             elif kind == "note":
                 g.append('<text x="%d" y="%d" font-size="%s" fill="%s">%s</text>' % (bx + 14, ty - 2, GLOSS, INK2, xml(ln)))

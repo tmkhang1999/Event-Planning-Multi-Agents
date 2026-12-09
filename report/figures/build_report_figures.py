@@ -308,7 +308,7 @@ def messy_messages():
         s.add('<rect x="190" y="%d" width="550" height="%d" rx="8" fill="%s" stroke="%s" stroke-width="1.2"/>'
               % (y + 4, step - 14, NEUTRAL, INK))
         s.text(204, y + 28, '"%s"' % msg, 16, "start", INK, 600)
-        s.add('<text x="204" y="%d" font-size="14.5" font-style="italic" fill="%s">%s</text>' % (y + 49, INK2, esc(en)))
+        s.text(204, y + 49, "= " + en, 15, "start", INK)
         x = 204
         for g in glosses:
             x += _pill(s, x, y + 58, g, BUTTER, 13) + 8
@@ -358,8 +358,8 @@ def follow_up_spec():
         hs = []
         for col, (msg, en, spec, rows) in enumerate((a, b)):
             x = 20 + col * 380
-            s.text(x, y + 16, ("Turn 1: " if col == 0 else "Follow-up: ") + '"%s"' % msg, 15, "start", INK, 600)
-            s.add('<text x="%d" y="%d" font-size="14" font-style="italic" fill="%s">%s</text>' % (x, y + 36, INK2, esc(en)))
+            s.text(x, y + 16, ("Turn 1: " if col == 0 else "Follow-up: ") + en, 15, "start", INK, 600)
+            s.text(x, y + 36, 'typed: "%s"' % msg, 14, "start", INK2)
             h = _spec_box(s, x, y + 46, 340, spec, changed if col else set())
             s.text(x + 340, y + 46 + h + 20, rows, 14, "end", INK2, 600)
             hs.append(h)
@@ -505,16 +505,24 @@ def _static(path):
 
 
 def _replay(bd, captured, title, glosses):
-    """Rebuild one captured chat with an English gloss under each Vietnamese line."""
+    """Rebuild one captured chat in English for readers who do not read Vietnamese.
+
+    User bubbles: the English translation first, then the message as typed (the evidence of shorthand and
+    missing accents), small. Chat replies: English only; a numbered item keeps its number and date."""
+    import re
     a = bd.Anim(loop=10.0)
     chat = bd.Chat(a, *title)
     for (who, parts), gl in zip(captured, glosses):
-        out = []
-        for i, (kind, text) in enumerate(parts):
-            out.append((kind, text))
-            g = gl[i] if i < len(gl) else None
-            if g:
-                out.append(("en", g))
+        if who == "user":
+            out = [("vi", gl[0]), ("orig", 'typed: "%s"' % parts[0][1])]
+        else:
+            out = []
+            for i, (kind, text) in enumerate(parts):
+                g = gl[i] if i < len(gl) else None
+                if g and kind == "item":
+                    m = re.match(r"^(\d+\.)\s.*?(, \d\d/\d\d)$", text)
+                    g = "%s %s%s" % (m.group(1), g, m.group(2)) if m else g
+                out.append((kind, g or text))
         chat.bubble(who, 0.1, out)
     return a, chat
 
@@ -561,12 +569,12 @@ def demo_bilingual():
     _, right = _replay(bd, cols[1].parts[:6], (390, 350, "PlanAsk", "Shorthand, no accents"), right_gl[:6])
     right.a = a
     path = os.path.join(HERE, "demo.svg")
-    bd.save(path, W, [left, right], "Chat demo in Vietnamese with English glosses",
-            "Two chats in Vietnamese with an English translation under each line. Left: asked which tasks Linh "
+    bd.save(path, W, [left, right], "Two chats, translated from Vietnamese",
+            "Two chats translated from Vietnamese, each user message also shown as typed. Left: asked which tasks Linh "
             "still has open, the chat asks which of two people named Linh is meant, then states its reading and "
             "lists two tasks. Right: a manager types shorthand without accents; the chat lists 26 overdue tasks, "
             "names who has the most, and says no late task lacks an owner.",
-            a, "Real answers from a test run on a synthetic event. Italic lines are English translations.")
+            a, "Real answers from a test run on a synthetic event, translated; user messages also shown as typed.")
     return _static(path)
 
 
@@ -607,8 +615,10 @@ def options_demo():
                     % (left.x + 16, left.y + 14, INK2))
     left.y += 24
     right = bd.Chat(a, 390, 350, "PlanAsk", "Shared first name")
-    right.bubble("user", 0.1, [("vi", asked["text"]), ("en", "what does Minh still have to do?")])
-    right.bubble("ai", 0.1, [("vi", question_vi), ("en", "Do you mean Minh Tr\u1ea7n \u0110\u1ee9c or Minh V\u00f5 Nh\u1eadt?")])
+    right.bubble("user", 0.1, [("vi", "what does Minh still have to do?"), ("orig", 'typed: "%s"' % asked["text"])])
+    # The reply is shown in English only; question_vi is the saved Vietnamese text it translates.
+    assert "Minh" in question_vi
+    right.bubble("ai", 0.1, [("vi", "Do you mean Minh Tr\u1ea7n \u0110\u1ee9c or Minh V\u00f5 Nh\u1eadt?")])
     _buttons(bd, right, [("Minh Tr\u1ea7n \u0110\u1ee9c", "Head of content and speakers"),
                          ("Minh V\u00f5 Nh\u1eadt", "Volunteer team lead")])
     right.out.append('<text x="%d" y="%d" font-size="14.5" fill="%s">A tap sends the option key, not text.</text>'
@@ -621,7 +631,7 @@ def options_demo():
             "budget and spending (72.5% spent), upcoming deadlines (33 due in 7 days). Right: to a Vietnamese "
             "question about Minh, it asks which of two people named Minh is meant and offers both, each with "
             "their role.",
-            a, "Real replies from saved test runs; roles translated from the event data.")
+            a, "Real replies from saved test runs, translated from Vietnamese; the user message is also shown as typed.")
     return _static(path)
 
 

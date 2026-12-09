@@ -28,7 +28,7 @@ Here is where it ended up. On the first development set, the score went from 20%
 
 ![Figure 1](figures/png/demo.png)
 
-*Figure 1: Two conversations from a synthetic test event, redrawn from saved answers; the italic lines are my English translations, and the list of 26 tasks is cut to two. Left: asked which tasks Linh still has open, the chat asks which of the two people named Linh is meant, then states the reading it took and lists two tasks. Right: a manager types shorthand without accents; the chat lists 26 overdue tasks, names the person with the most, and checks for late tasks without an owner.*
+*Figure 1: Two conversations from a synthetic test event, redrawn from saved answers and translated from Vietnamese (the translations are mine); each user message is also shown as typed, and the list of 26 tasks is cut to two. Left: asked which tasks Linh still has open, the chat asks which of the two people named Linh is meant, then states the reading it took and lists two tasks. Right: a manager types shorthand without accents; the chat lists 26 overdue tasks, names the person with the most, and checks for late tasks without an owner.*
 
 The rest of the article explains how the system works, how it decides when to ask the user, how I measured progress, and which ideas failed. Measuring turned out to be harder than building the chat, and I think it is the most useful part for other teams.
 
@@ -175,7 +175,7 @@ A question back costs the user one more message, and that message can be unclear
 
 ![Figure 8](figures/png/options.png)
 
-*Figure 8: Options the user can tap instead of typing, from saved test runs. Left: a vague first message gets the parts of the event that have something to report, each with one summary figure, written by code without a model call. Right: a first name two people share gets one option per person, with their role. A tap sends the option's key, not another free-text message.*
+*Figure 8: Options the user can tap instead of typing, from saved test runs, translated from Vietnamese. Left: a vague first message gets the parts of the event that have something to report, each with one summary figure, written by code without a model call. Right: a first name two people share gets one option per person, with their role. A tap sends the option's key, not another free-text message.*
 
 The options always come from code, never from the model: the people who share a name, the parts of the event with data, or items spelled close to a name the event does not have. A tap sends back the key of the option, and the server applies what that option meant when it was offered, so the model does not have to read a second free-text reply. The model reads nothing on a tap except the rows it writes the answer from. Typing still works: a typed number or the exact label counts as a pick, options stay open for the next turn only, and a page that does not draw buttons gets the same question as a numbered list.
 
