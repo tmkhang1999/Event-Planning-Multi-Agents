@@ -1,4 +1,4 @@
-"""Build the README chat demos: real /chat answers to hard messages, drawn in the PlanZ chat look.
+"""Build the README chat demos: real /chat answers to hard messages, drawn as a chat in the research figure palette.
 
 Run: python assets/figures/build_demo.py
 Every message and answer is copied from evals/results/qs-heldout-gpt6luna.json (the code on main, held-out
@@ -14,8 +14,9 @@ sys.path.insert(0, HERE)
 from svg_anim import Anim, esc  # noqa: E402
 
 ASSETS = os.path.dirname(HERE)
-INK, INK2, PEACH, MINT, TINT, WHITE = "#3C3C3C", "#625C56", "#FEB79A", "#A7DFC1", "#FAF8F4", "#FFFFFF"
-FONT = "'Space Grotesk', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
+# Research palette (visual-figure-style), not the PlanZ product colours: user lavender, assistant paper tint.
+INK, INK2, USER, AVATAR, TAG, TINT, WHITE = "#292724", "#625C56", "#D9CBEF", "#A7DFC1", "#F7E4A1", "#FAF8F4", "#FFFFFF"
+FONT = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
 SIZE, GLOSS, LINE = 14, 12.5, 19
 
 
@@ -46,16 +47,16 @@ class Chat:
         self.out.append('<rect x="%d" y="%d" width="%d" height="{H}" rx="16" fill="%s" stroke="%s" stroke-width="1.2"/>'
                         % (x, self.y, w, WHITE, INK))
         self.out.append('<circle cx="%d" cy="%d" r="15" fill="%s" stroke="%s" stroke-width="1.2"/>'
-                        '<text x="%d" y="%d" font-size="12" font-weight="700" text-anchor="middle" fill="%s">AI</text>'
-                        % (x + 30, self.y + 30, MINT, INK, x + 30, self.y + 34, INK))
+                        '<text x="%d" y="%d" font-size="12" font-weight="700" text-anchor="middle" fill="%s">PA</text>'
+                        % (x + 30, self.y + 30, AVATAR, INK, x + 30, self.y + 34, INK))
         self.out.append('<text x="%d" y="%d" font-size="15" font-weight="700" fill="%s">%s</text>'
                         % (x + 54, self.y + 27, INK, xml(title)))
-        self.out.append('<circle cx="%d" cy="%d" r="3.5" fill="#3BAA6E"/><text x="%d" y="%d" font-size="12" fill="%s">Online</text>'
-                        % (x + 58, self.y + 41, x + 66, self.y + 45, INK2))
+        self.out.append('<text x="%d" y="%d" font-size="12" fill="%s">text-to-SQL agent</text>'
+                        % (x + 54, self.y + 45, INK2))
         tw = int(len(tag) * 12 * 0.6) + 24
         self.out.append('<rect x="%d" y="%d" width="%d" height="26" rx="13" fill="%s" stroke="%s"/>'
                         '<text x="%d" y="%d" font-size="12" font-weight="600" text-anchor="middle" fill="%s">%s</text>'
-                        % (x + w - tw - 14, self.y + 17, tw, TINT, INK, x + w - tw / 2 - 14, self.y + 34, INK, xml(tag)))
+                        % (x + w - tw - 14, self.y + 17, tw, TAG, INK, x + w - tw / 2 - 14, self.y + 34, INK, xml(tag)))
         self.out.append('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="%s" stroke-dasharray="5 4"/>'
                         % (x + 14, self.y + 62, x + w - 14, self.y + 62, INK))
         self.y += 80
@@ -78,12 +79,12 @@ class Chat:
         if who == "user":
             g.append('<rect x="%d" y="%d" width="%d" height="%d" rx="14" fill="%s"/>' % (bx, self.y + 2, bw, h, INK))
             g.append('<rect x="%d" y="%d" width="%d" height="%d" rx="14" fill="%s" stroke="%s" stroke-width="1.2"/>'
-                     % (bx, self.y, bw, h, PEACH, INK))
+                     % (bx, self.y, bw, h, USER, INK))
         else:
             g.append('<rect x="%d" y="%d" width="%d" height="%d" rx="14" fill="%s" stroke="%s" stroke-width="1.2"/>'
                      % (bx, self.y, bw, h, TINT, INK))
         ty = self.y + 22
-        gloss = INK if who == "user" else INK2  # secondary ink fails contrast on peach
+        gloss = INK if who == "user" else INK2  # secondary ink is too light on the user colour
         for kind, ln in lines:
             if kind == "en":
                 g.append('<text x="%d" y="%d" font-size="%s" font-style="italic" fill="%s">%s</text>' % (bx + 14, ty - 2, GLOSS, gloss, xml(ln)))
@@ -126,7 +127,7 @@ FOOT = "Real answers from a held-out run on a made-up event. Task cards cut to t
 
 def vietnamese():
     a = Anim(loop=16.0)
-    left = Chat(a, 20, 420, "PlanZ AI Assistant", "Hai người tên Linh")
+    left = Chat(a, 20, 420, "PlanAsk", "Hai người tên Linh")
     left.bubble("user", 0.4, [("vi", "Linh còn những việc gì chưa hoàn thành?")])
     left.bubble("ai", 1.4, [("vi", "Bạn muốn hỏi Linh Trần Khánh hay Linh Phạm Ngọc?")])
     left.bubble("user", 2.6, [("vi", "Linh bên nhân sự công ty nhé, chỉ lấy những việc đến hạn từ giờ đến hết tuần sau thôi")])
@@ -134,7 +135,7 @@ def vietnamese():
                             ("vi", "Linh Trần Khánh có 2 việc chưa hoàn thành, đến hạn từ hôm nay đến hết tuần sau:"),
                             ("item", "1. Tổng hợp size trang phục văn nghệ, 07/12"),
                             ("item", "2. Theo dõi RSVP đợt 1, 11/12")])
-    right = Chat(a, 460, 420, "PlanZ AI Assistant", "Viết tắt, không dấu")
+    right = Chat(a, 460, 420, "PlanAsk", "Viết tắt, không dấu")
     right.bubble("user", 6.0, [("vi", "check ds cv qua han chua xong")])
     right.bubble("ai", 7.0, [("vi", "Có 26 công việc quá hạn và chưa hoàn thành:"),
                              ("item", "1. Chốt menu tiệc chay, 30/11"),
@@ -156,7 +157,7 @@ def vietnamese():
 
 def english():
     a = Anim(loop=15.0)
-    left = Chat(a, 20, 420, "PlanZ AI Assistant", "My tasks, my role")
+    left = Chat(a, 20, 420, "PlanAsk", "My tasks, my role")
     left.bubble("user", 0.4, [("vi", "what have I got due next week on production")])
     left.bubble("ai", 1.4, [("vi", "You lead 1 task due next week in production and help with 2 others."),
                             ("item", "1. Power distribution plan"),
@@ -170,7 +171,7 @@ def english():
                             ("vi", "If you meant the whole event, tell me and I will check that instead.")])
     left.bubble("user", 5.4, [("vi", "who else is on the FOH layout with me")])
     left.bubble("ai", 6.4, [("vi", "On Chốt vị trí bàn FOH, the other collaborator is Linh Phạm Ngọc. Tuấn Lê Anh is the assignee, and you, Daniel Morgan, are also listed as a collaborator.")])
-    right = Chat(a, 460, 420, "PlanZ AI Assistant", "Notes and shared names")
+    right = Chat(a, 460, 420, "PlanAsk", "Notes and shared names")
     right.bubble("user", 8.0, [("vi", "when's full rehearsal again")])
     right.bubble("ai", 9.0, [("vi", "The full rehearsal is on 15/01/2027. The internal performance run-through asks the four groups to arrive before 17:00, and the cue-to-cue rehearsal runs from 19:00 to 21:30.")])
     right.bubble("user", 10.2, [("vi", "band soundcheck time at Grand Hall pls")])

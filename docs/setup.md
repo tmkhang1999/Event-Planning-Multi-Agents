@@ -1,6 +1,6 @@
 # Setup and deployment
 
-Part of the PlanZ backend docs; start from the [README](../README.md).
+Part of the PlanAsk docs; start from the [README](../README.md).
 
 ## Quick start
 
