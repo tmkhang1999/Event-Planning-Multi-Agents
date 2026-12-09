@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 765" font-family="'Space Grotesk', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Chat demo in Vietnamese</title>
+<desc id="d">Left: asked what Linh still has open, the assistant asks which of two people named Linh is meant, then states its reading and lists 2 tasks for the Linh in HR due by next week. Right: a manager types shorthand without accents; the assistant lists 26 overdue tasks, names Tuan Le Anh as having the most (6), says no late task lacks an owner, and declines to send reminders because it can only read the event's data.</desc>
+<style>
+@keyframes k1{0.00%{opacity:0}2.50%{opacity:0}4.06%{opacity:1}95.00%{opacity:1}98.44%{opacity:0}100.00%{opacity:0}}
+.k1{animation:k1 16s linear infinite}
+@keyframes k2{0.00%{opacity:0}8.75%{opacity:0}10.31%{opacity:1}95.00%{opacity:1}98.44%{opacity:0}100.00%{opacity:0}}
+.k2{animation:k2 16s linear infinite}
+@keyframes k3{0.00%{opacity:0}16.25%{opacity:0}17.81%{opacity:1}95.00%{opacity:1}98.44%{opacity:0}100.00%{opacity:0}}
+.k3{animation:k3 16s linear infinite}
+@keyframes k4{0.00%{opacity:0}23.75%{opacity:0}25.31%{opacity:1}95.00%{opacity:1}98.44%{opacity:0}100.00%{opacity:0}}
+.k4{animation:k4 16s linear infinite}
+@keyframes k5{0.00%{opacity:0}37.50%{opacity:0}39.06%{opacity:1}95.00%{opacity:1}98.44%{opacity:0}100.00%{opacity:0}}
+.k5{animation:k5 16s linear infinite}
+@keyframes k6{0.00%{opacity:0}43.75%{opacity:0}45.31%{opacity:1}95.00%{opacity:1}98.44%{opacity:0}100.00%{opacity:0}}
+.k6{animation:k6 16s linear infinite}
+@keyframes k7{0.00%{opacity:0}52.50%{opacity:0}54.06%{opacity:1}95.00%{opacity:1}98.44%{opacity:0}100.00%{opacity:0}}
+.k7{animation:k7 16s linear infinite}
+@keyframes k8{0.00%{opacity:0}57.50%{opacity:0}59.06%{opacity:1}95.00%{opacity:1}98.44%{opacity:0}100.00%{opacity:0}}
+.k8{animation:k8 16s linear infinite}
+@keyframes k9{0.00%{opacity:0}65.00%{opacity:0}66.56%{opacity:1}95.00%{opacity:1}98.44%{opacity:0}100.00%{opacity:0}}
+.k9{animation:k9 16s linear infinite}
+@keyframes k10{0.00%{opacity:0}70.00%{opacity:0}71.56%{opacity:1}95.00%{opacity:1}98.44%{opacity:0}100.00%{opacity:0}}
+.k10{animation:k10 16s linear infinite}
+@keyframes k11{0.00%{opacity:0}76.25%{opacity:0}77.81%{opacity:1}95.00%{opacity:1}98.44%{opacity:0}100.00%{opacity:0}}
+.k11{animation:k11 16s linear infinite}
+@keyframes k12{0.00%{opacity:0}81.25%{opacity:0}82.81%{opacity:1}95.00%{opacity:1}98.44%{opacity:0}100.00%{opacity:0}}
+.k12{animation:k12 16s linear infinite}
+@media (prefers-reduced-motion: reduce){*{animation:none !important}.dot{display:none}.k1{opacity:1 !important}.k2{opacity:1 !important}.k3{opacity:1 !important}.k4{opacity:1 !important}.k5{opacity:1 !important}.k6{opacity:1 !important}.k7{opacity:1 !important}.k8{opacity:1 !important}.k9{opacity:1 !important}.k10{opacity:1 !important}.k11{opacity:1 !important}.k12{opacity:1 !important}}
+</style>
+<rect width="900" height="765" rx="12" fill="#FAF8F4"/>
+<rect x="20" y="20" width="420" height="705" rx="16" fill="#FFFFFF" stroke="#3C3C3C" stroke-width="1.2"/>
+<circle cx="50" cy="50" r="15" fill="#A7DFC1" stroke="#3C3C3C" stroke-width="1.2"/><text x="50" y="54" font-size="12" font-weight="700" text-anchor="middle" fill="#3C3C3C">AI</text>
+<text x="74" y="47" font-size="15" font-weight="700" fill="#3C3C3C">PlanZ AI Assistant</text>
+<circle cx="78" cy="61" r="3.5" fill="#3BAA6E"/><text x="86" y="65" font-size="12" fill="#625C56">Online</text>
+<rect x="273" y="37" width="153" height="26" rx="13" fill="#FAF8F4" stroke="#3C3C3C"/><text x="349" y="54" font-size="12" font-weight="600" text-anchor="middle" fill="#3C3C3C">Hai ng&#432;&#7901;i t&#234;n Linh</text>
+<line x1="34" y1="82" x2="426" y2="82" stroke="#3C3C3C" stroke-dasharray="5 4"/>
+<g class="k1">
+<rect x="144" y="102" width="280" height="56" rx="14" fill="#3C3C3C"/>
+<rect x="144" y="100" width="280" height="56" rx="14" fill="#FEB79A" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="158" y="122" font-size="14" fill="#3C3C3C">Linh c&#242;n nh&#7919;ng vi&#7879;c g&#236; ch&#432;a ho&#224;n</text>
+<text x="158" y="141" font-size="14" fill="#3C3C3C">th&#224;nh?</text>
+</g>
+<g class="k2">
+<rect x="36" y="168" width="320" height="56" rx="14" fill="#FAF8F4" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="50" y="190" font-size="14" fill="#3C3C3C">B&#7841;n mu&#7889;n h&#7887;i Linh Tr&#7847;n Kh&#225;nh hay Linh</text>
+<text x="50" y="209" font-size="14" fill="#3C3C3C">Ph&#7841;m Ng&#7885;c?</text>
+</g>
+<g class="k3">
+<rect x="97" y="238" width="327" height="75" rx="14" fill="#3C3C3C"/>
+<rect x="97" y="236" width="327" height="75" rx="14" fill="#FEB79A" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="111" y="258" font-size="14" fill="#3C3C3C">Linh b&#234;n nh&#226;n s&#7921; c&#244;ng ty nh&#233;, ch&#7881; l&#7845;y</text>
+<text x="111" y="277" font-size="14" fill="#3C3C3C">nh&#7919;ng vi&#7879;c &#273;&#7871;n h&#7841;n t&#7915; gi&#7901; &#273;&#7871;n h&#7871;t tu&#7847;n</text>
+<text x="111" y="296" font-size="14" fill="#3C3C3C">sau th&#244;i</text>
+</g>
+<g class="k4">
+<rect x="36" y="323" width="327" height="170" rx="14" fill="#FAF8F4" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="50" y="345" font-size="14" fill="#3C3C3C" font-style="italic">M&#236;nh hi&#7875;u c&#226;u n&#224;y l&#224;: Linh = Linh Tr&#7847;n</text>
+<text x="50" y="364" font-size="14" fill="#3C3C3C" font-style="italic">Kh&#225;nh.</text>
+<text x="50" y="383" font-size="14" fill="#3C3C3C">Linh Tr&#7847;n Kh&#225;nh c&#243; 2 vi&#7879;c ch&#432;a ho&#224;n</text>
+<text x="50" y="402" font-size="14" fill="#3C3C3C">th&#224;nh, &#273;&#7871;n h&#7841;n t&#7915; h&#244;m nay &#273;&#7871;n h&#7871;t tu&#7847;n</text>
+<text x="50" y="421" font-size="14" fill="#3C3C3C">sau:</text>
+<text x="50" y="440" font-size="14" fill="#3C3C3C" font-weight="600">1. T&#7893;ng h&#7907;p size trang ph&#7909;c v&#259;n ngh&#7879;,</text>
+<text x="50" y="459" font-size="14" fill="#3C3C3C" font-weight="600">07/12</text>
+<text x="50" y="478" font-size="14" fill="#3C3C3C" font-weight="600">2. Theo d&#245;i RSVP &#273;&#7907;t 1, 11/12</text>
+</g>
+<rect x="460" y="20" width="420" height="705" rx="16" fill="#FFFFFF" stroke="#3C3C3C" stroke-width="1.2"/>
+<circle cx="490" cy="50" r="15" fill="#A7DFC1" stroke="#3C3C3C" stroke-width="1.2"/><text x="490" y="54" font-size="12" font-weight="700" text-anchor="middle" fill="#3C3C3C">AI</text>
+<text x="514" y="47" font-size="15" font-weight="700" fill="#3C3C3C">PlanZ AI Assistant</text>
+<circle cx="518" cy="61" r="3.5" fill="#3BAA6E"/><text x="526" y="65" font-size="12" fill="#625C56">Online</text>
+<rect x="706" y="37" width="160" height="26" rx="13" fill="#FAF8F4" stroke="#3C3C3C"/><text x="786" y="54" font-size="12" font-weight="600" text-anchor="middle" fill="#3C3C3C">Vi&#7871;t t&#7855;t, kh&#244;ng d&#7845;u</text>
+<line x1="474" y1="82" x2="866" y2="82" stroke="#3C3C3C" stroke-dasharray="5 4"/>
+<g class="k5">
+<rect x="607" y="102" width="257" height="37" rx="14" fill="#3C3C3C"/>
+<rect x="607" y="100" width="257" height="37" rx="14" fill="#FEB79A" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="621" y="122" font-size="14" fill="#3C3C3C">check ds cv qua han chua xong</text>
+</g>
+<g class="k6">
+<rect x="476" y="149" width="312" height="129" rx="14" fill="#FAF8F4" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="490" y="171" font-size="14" fill="#3C3C3C">C&#243; 26 c&#244;ng vi&#7879;c qu&#225; h&#7841;n v&#224; ch&#432;a ho&#224;n</text>
+<text x="490" y="190" font-size="14" fill="#3C3C3C">th&#224;nh:</text>
+<text x="490" y="209" font-size="14" fill="#3C3C3C" font-weight="600">1. Ch&#7889;t menu ti&#7879;c chay, 30/11</text>
+<text x="490" y="228" font-size="14" fill="#3C3C3C" font-weight="600">2. X&#225;c nh&#7853;n ph&#237; ph&#7909;c v&#7909; ngo&#224;i gi&#7901;,</text>
+<text x="490" y="247" font-size="14" fill="#3C3C3C" font-weight="600">30/11</text>
+<text x="490" y="264" font-size="12.5" fill="#625C56">... +24</text>
+</g>
+<g class="k7">
+<rect x="709" y="292" width="155" height="37" rx="14" fill="#3C3C3C"/>
+<rect x="709" y="290" width="155" height="37" rx="14" fill="#FEB79A" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="723" y="312" font-size="14" fill="#3C3C3C">ai bi nhieu nhat</text>
+</g>
+<g class="k8">
+<rect x="476" y="339" width="327" height="75" rx="14" fill="#FAF8F4" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="490" y="361" font-size="14" fill="#3C3C3C">Tu&#7845;n L&#234; Anh c&#243; nhi&#7873;u c&#244;ng vi&#7879;c qu&#225; h&#7841;n</text>
+<text x="490" y="380" font-size="14" fill="#3C3C3C">nh&#7845;t, v&#7899;i 6 c&#244;ng vi&#7879;c: 4 &#273;ang th&#7921;c</text>
+<text x="490" y="399" font-size="14" fill="#3C3C3C">hi&#7879;n v&#224; 2 ch&#432;a b&#7855;t &#273;&#7847;u.</text>
+</g>
+<g class="k9">
+<rect x="615" y="428" width="249" height="37" rx="14" fill="#3C3C3C"/>
+<rect x="615" y="426" width="249" height="37" rx="14" fill="#FEB79A" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="629" y="448" font-size="14" fill="#3C3C3C">con bn cv tre ma chua co pic</text>
+</g>
+<g class="k10">
+<rect x="476" y="475" width="304" height="56" rx="14" fill="#FAF8F4" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="490" y="497" font-size="14" fill="#3C3C3C">Hi&#7879;n kh&#244;ng c&#243; c&#244;ng vi&#7879;c n&#224;o v&#7915;a qu&#225;</text>
+<text x="490" y="516" font-size="14" fill="#3C3C3C">h&#7841;n v&#7915;a ch&#432;a &#273;&#432;&#7907;c ph&#226;n c&#244;ng PIC.</text>
+</g>
+<g class="k11">
+<rect x="599" y="545" width="265" height="37" rx="14" fill="#3C3C3C"/>
+<rect x="599" y="543" width="265" height="37" rx="14" fill="#FEB79A" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="613" y="565" font-size="14" fill="#3C3C3C">nhac het may b dang tre giup a</text>
+</g>
+<g class="k12">
+<rect x="476" y="592" width="320" height="113" rx="14" fill="#FAF8F4" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="490" y="614" font-size="14" fill="#3C3C3C">M&#236;nh ch&#7881; xem &#273;&#432;&#7907;c d&#7919; li&#7879;u c&#7911;a s&#7921; ki&#7879;n</text>
+<text x="490" y="633" font-size="14" fill="#3C3C3C">n&#234;n kh&#244;ng th&#7875; g&#7917;i nh&#7855;c nh&#7903;, tin nh&#7855;n</text>
+<text x="490" y="652" font-size="14" fill="#3C3C3C">hay email. M&#236;nh c&#243; th&#7875; li&#7879;t k&#234; vi&#7879;c</text>
+<text x="490" y="671" font-size="14" fill="#3C3C3C">ch&#432;a xong v&#224; ng&#432;&#7901;i ph&#7909; tr&#225;ch &#273;&#7875; b&#7841;n</text>
+<text x="490" y="690" font-size="14" fill="#3C3C3C">nh&#7855;c tr&#7921;c ti&#7871;p.</text>
+</g>
+<text x="20" y="751" font-size="12" fill="#625C56">Real answers from a held-out run on a made-up event. Task cards cut to title and deadline.</text>
+</svg>

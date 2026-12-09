@@ -1,35 +1,83 @@
+<div align="center">
+
 # PlanZ AI backend
 
-**Agents that plan events and answer questions about them, in Vietnamese and English.**
+Answers questions about an event's tasks, people and budget from short Vietnamese or English chat messages, through text-to-SQL.
 
-This is the AI backend of [PlanZ](https://www.planz.ai/en/), built by [Khang Tran](https://tmkhang1999.github.io) at Vitex Software with LangGraph and FastAPI. It suggests events from a short brief, writes schedules with budgets, and answers questions about a stored event through text-to-SQL.
+**[Khang Tran](https://tmkhang1999.github.io)** &middot; Vitex Software, 2023-2026 &middot; AI backend of [PlanZ](https://www.planz.ai/en/)
 
-## Why it exists
+[![Results](https://img.shields.io/badge/Results-docs-A34730.svg)](docs/results.md)
+[![Progress](https://img.shields.io/badge/V1%20to%20V2-progress-A34730.svg)](docs/progress.md)
+[![PlanZ](https://img.shields.io/badge/App-planz.ai-292724.svg)](https://www.planz.ai/en/)
 
-Event agencies track hundreds of tasks, payments and people per event. The people who ask about them type short, mixed-language messages such as "viec cua c tuan sau con gi?" ("what do I still have next week?"). Free text-to-SQL breaks on these. The model guesses whose tasks "c" means, drops filters from the turn before, or writes SQL that reads other projects.
+<img src="assets/chat-demo-en.svg" width="100%" alt="Two English chats with the PlanZ assistant. Left: a production lead asks what he has due next week; it separates the 1 task he leads from the 2 he helps on, keeps that filter in the follow-up, and names who else is on one task. Right: it reads rehearsal and soundcheck times from task notes, and asks which of two people named Tuan is meant."/>
 
-V2 moves every decision that code can make out of the model. Code finds what the message points to and checks the SQL. Code also checks the rows before they become an answer. The model only decides what to do and writes the words.
+</div>
 
-## How `/chat` answers a question
+**Figure 1.** Two real conversations from the held-out run, in English. On the left, "helping with but not actually owning" becomes a role filter that the follow-up keeps. On the right, times come from task notes, and two people named Tuan get a question back instead of a guess.
+
+## In short
+
+| | |
+|:--|:--|
+| **Problem** | Event teams ask in shorthand ("con bn cv tre ma chua co pic"), and free text-to-SQL misreads whose tasks they mean, drops filters between turns, or reads other projects. |
+| **Goal** | Answer right on events the code was never tuned on, and ask back instead of guessing when a message has more than one reading. |
+| **Idea** | Let code do everything it can (find names and dates, build and guard the SQL, check the rows) and keep the model for deciding what to do and writing the reply. |
+| **Result** | **89%** right on the 250-message development set (V1: 20%), **80%** on a new event in one run, about **0.001 USD** per message on gpt-6-luna. |
+
+## How it works
 
 <img src="assets/chat-pipeline.svg" width="100%" alt="Pipeline of /chat: a message goes through grounding in code, then one model call picks a query spec, model-written SQL, a question back or a plain reply. Model SQL passes a guard; the query runs on project-scoped views and the rows are checked before the answer."/>
 
-**Figure 1.** One chat turn. Grounding and the guard are plain code; the action step is the only model call that decides.
+**Figure 2.** One chat turn. Grounding and the guard are plain code. The action step is the only model call that decides.
 
-- **Grounding** looks up names, titles, dates and amounts from the message in this event's data. When two people share a first name, it lists both.
-- **The action step** sees the message, the last turns and the previous query, and returns one of four moves. Most questions become a typed spec that code turns into SQL.
-- **The guard** checks SQL the model writes. It allows one `SELECT` and runs it on views limited to this project. A failed query goes back to the model with the reason, up to 3 times.
-- **Checks** run before the answer. A small question settles whose rows "my tasks" means. A name that returns no rows gets the closest real name. A cut list states its real total.
+1. **Grounding.** Code looks up the names, titles, dates and amounts in the message in this event's data. When two people share a first name, it lists both.
+2. **Action step.** One model call sees the message, the last turns and the previous query. It returns a typed query spec, free SQL, a question back or a plain reply. Code turns most specs into SQL itself.
+3. **Guard.** SQL the model writes must be one `SELECT` and runs on views limited to this project. A failed query goes back to the model with the reason, up to 3 times.
+4. **Checks.** A small extra question settles whose rows "my tasks" means. An empty result on a name retries with the closest real name. A cut list states its real total.
 
 ## Results
 
 <img src="assets/chat-accuracy.svg" width="100%" alt="Bar chart of /chat answers graded right on 250 development messages: v1 20%, query builder 37%, action step on gpt-4o-mini 52%, on gpt-6-luna 79%, after fixes 82%, with grounding and checks 89%."/>
 
-**Figure 2.** Share of answers graded right on the development set, by stage. The set was used for tuning and the graders changed between stages, so read neighbouring bars, not the two ends.
+**Figure 3.** Share of answers graded right on the development set, by stage. The set was used for tuning and the graders changed between stages, so compare neighbouring bars.
 
-On a new event the code had never been tuned on (360 messages, one run on 2026-12-08), the chat answered 80% right and stated 9% of answers wrong as fact. One message costs about 0.001 USD on gpt-6-luna. Every measured number, with how it was graded, is in [docs/results.md](docs/results.md).
+- **The new event is the honest number.** A 360-message event built after tuning scored 80% right with 9% stated wrong as fact (one run, 2026-12-08).
+- **Most of the gain came from structure, not the model.** On the same model, replacing three chained prompts with one action step took the dev set from 37% to 52%. Grounding and the checks then added 7 points on gpt-6-luna.
+- **Answers were graded blind.** In the last round, two reviewers who could see the event data graded every answer. They agreed on all eight rubric fields for 538 of 578 answers.
 
-## Other agents
+<img src="assets/chat-demo-vi.svg" width="100%" alt="Two Vietnamese chats. Left: asked what Linh still has open, the assistant asks which of two Linhs is meant, then states its reading and lists 2 tasks for the Linh in HR due by next week. Right: a manager types shorthand without accents; it lists 26 overdue tasks, names Tuan Le Anh as having the most (6), says no late task lacks an owner, and declines to send reminders."/>
+
+**Figure 4.** The same run in Vietnamese, as users type it. Left: two people named Linh; the user narrows it to "the Linh in HR", and the answer opens with the reading it took. Right: shorthand without accents ("cv" is tasks, "pic" is the owner), ending with a request to send reminders that the read-only chat declines.
+
+## Limitations
+
+- **Below target on new events.** 80% right and 9% wrong stated as fact, against targets of 85% and under 6%.
+- **Held-out is no longer unseen.** Its failures were read and fixed from 2026-12-07, so its 88-91% are tuning numbers.
+- **Mixed Vietnamese and English is the weakest slice.** 7 of 13 right on held-out in the last graded run.
+- **LLM graders.** All grading was done by LLMs (gpt-5.4, then Claude, then ChatGPT), with no human-labelled answer key for the full sets.
+
+## Next
+
+V3 work happens on the `v3` branch: a fresh unseen event for each measured change, lists (the largest group of misses), and unclear questions on the query path. The ordered list is in [docs/results.md](docs/results.md#whats-next).
+
+## Use it
+
+Requirements: Python 3.11+, an OpenAI API key or a local OpenAI-compatible model, and MySQL or MariaDB. Put the keys and database settings in `.env` (list in [docs/setup.md](docs/setup.md)), then:
+
+```bash
+pip install -r requirements.txt
+python app.py
+```
+
+Unit tests need no API key and run in under a minute:
+
+```bash
+python -m pytest -q tests
+```
+
+<details>
+<summary><b>Other agents</b></summary>
 
 | Agent | What it does | Endpoint |
 |---|---|---|
@@ -39,29 +87,18 @@ On a new event the code had never been tuned on (360 messages, one run on 2026-1
 | Command bar | Turns "da coc nha hang 10tr" into a change the user confirms | `/events/{id}/commands` |
 | Tools | Budget categories, task dependencies, task descriptions, weekly reports | `/budget_category`, `/dependency`, `/description`, `/report` |
 
-## Quick start
+</details>
 
-Requirements: Python 3.11+, an OpenAI API key or a local OpenAI-compatible model, and MySQL or MariaDB. Put the keys and database settings in `.env` (the list is in [docs/setup.md](docs/setup.md)), then:
-
-```bash
-pip install -r requirements.txt
-python app.py
-```
-
-Run the tests (no API key needed, under a minute):
-
-```bash
-python -m pytest -q tests
-```
-
-## Repository
+<details>
+<summary><b>Repository and docs</b></summary>
 
 ```
 app.py, modules/, utils/, templates/   the service
 tests/                                 unit tests, no network
 evals/                                 chat eval sets, saved runs and grading tools
-docs/                                  everything that does not fit here
+docs/                                  setup, architecture, API, evaluation, progress, results
 scripts/                               Docker build
+assets/figures/                        scripts that rebuild the README figures
 ```
 
 | Doc | What it covers |
@@ -73,7 +110,10 @@ scripts/                               Docker build
 | [progress.md](docs/progress.md) | What changed from V1 to V2 and what each change measured |
 | [results.md](docs/results.md) | Every number for reports: accuracy, cost, speed, dropped experiments |
 
-## Versions
+</details>
+
+<details>
+<summary><b>Versions</b></summary>
 
 | Version | Where | What |
 |---|---|---|
@@ -81,4 +121,6 @@ scripts/                               Docker build
 | V2 | `main`, tag `v2` | Checks in code, the action-step chat, evals and graded results |
 | V3 | branch `v3` | Next work |
 
-The production PlanZ system is not open source. This repository is its AI backend.
+</details>
+
+The production PlanZ app is not open source; this repository is its AI backend. The demo event and its people are made up for evaluation.

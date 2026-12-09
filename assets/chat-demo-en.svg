@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 803" font-family="'Space Grotesk', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Chat demo in English</title>
+<desc id="d">Left: a production lead asks what he has due next week; the assistant splits the tasks he leads from those he helps on, keeps that filter in the follow-up and names who else is on one task. Right: it reads rehearsal and soundcheck times from task notes, and asks which Tuan is meant because two people share the name.</desc>
+<style>
+@keyframes k1{0.00%{opacity:0}2.67%{opacity:0}4.33%{opacity:1}94.67%{opacity:1}98.33%{opacity:0}100.00%{opacity:0}}
+.k1{animation:k1 15s linear infinite}
+@keyframes k2{0.00%{opacity:0}9.33%{opacity:0}11.00%{opacity:1}94.67%{opacity:1}98.33%{opacity:0}100.00%{opacity:0}}
+.k2{animation:k2 15s linear infinite}
+@keyframes k3{0.00%{opacity:0}18.67%{opacity:0}20.33%{opacity:1}94.67%{opacity:1}98.33%{opacity:0}100.00%{opacity:0}}
+.k3{animation:k3 15s linear infinite}
+@keyframes k4{0.00%{opacity:0}25.33%{opacity:0}27.00%{opacity:1}94.67%{opacity:1}98.33%{opacity:0}100.00%{opacity:0}}
+.k4{animation:k4 15s linear infinite}
+@keyframes k5{0.00%{opacity:0}36.00%{opacity:0}37.67%{opacity:1}94.67%{opacity:1}98.33%{opacity:0}100.00%{opacity:0}}
+.k5{animation:k5 15s linear infinite}
+@keyframes k6{0.00%{opacity:0}42.67%{opacity:0}44.33%{opacity:1}94.67%{opacity:1}98.33%{opacity:0}100.00%{opacity:0}}
+.k6{animation:k6 15s linear infinite}
+@keyframes k7{0.00%{opacity:0}53.33%{opacity:0}55.00%{opacity:1}94.67%{opacity:1}98.33%{opacity:0}100.00%{opacity:0}}
+.k7{animation:k7 15s linear infinite}
+@keyframes k8{0.00%{opacity:0}60.00%{opacity:0}61.67%{opacity:1}94.67%{opacity:1}98.33%{opacity:0}100.00%{opacity:0}}
+.k8{animation:k8 15s linear infinite}
+@keyframes k9{0.00%{opacity:0}68.00%{opacity:0}69.67%{opacity:1}94.67%{opacity:1}98.33%{opacity:0}100.00%{opacity:0}}
+.k9{animation:k9 15s linear infinite}
+@keyframes k10{0.00%{opacity:0}73.33%{opacity:0}75.00%{opacity:1}94.67%{opacity:1}98.33%{opacity:0}100.00%{opacity:0}}
+.k10{animation:k10 15s linear infinite}
+@keyframes k11{0.00%{opacity:0}80.00%{opacity:0}81.67%{opacity:1}94.67%{opacity:1}98.33%{opacity:0}100.00%{opacity:0}}
+.k11{animation:k11 15s linear infinite}
+@keyframes k12{0.00%{opacity:0}85.33%{opacity:0}87.00%{opacity:1}94.67%{opacity:1}98.33%{opacity:0}100.00%{opacity:0}}
+.k12{animation:k12 15s linear infinite}
+@media (prefers-reduced-motion: reduce){*{animation:none !important}.dot{display:none}.k1{opacity:1 !important}.k2{opacity:1 !important}.k3{opacity:1 !important}.k4{opacity:1 !important}.k5{opacity:1 !important}.k6{opacity:1 !important}.k7{opacity:1 !important}.k8{opacity:1 !important}.k9{opacity:1 !important}.k10{opacity:1 !important}.k11{opacity:1 !important}.k12{opacity:1 !important}}
+</style>
+<rect width="900" height="803" rx="12" fill="#FAF8F4"/>
+<rect x="20" y="20" width="420" height="743" rx="16" fill="#FFFFFF" stroke="#3C3C3C" stroke-width="1.2"/>
+<circle cx="50" cy="50" r="15" fill="#A7DFC1" stroke="#3C3C3C" stroke-width="1.2"/><text x="50" y="54" font-size="12" font-weight="700" text-anchor="middle" fill="#3C3C3C">AI</text>
+<text x="74" y="47" font-size="15" font-weight="700" fill="#3C3C3C">PlanZ AI Assistant</text>
+<circle cx="78" cy="61" r="3.5" fill="#3BAA6E"/><text x="86" y="65" font-size="12" fill="#625C56">Online</text>
+<rect x="280" y="37" width="146" height="26" rx="13" fill="#FAF8F4" stroke="#3C3C3C"/><text x="353" y="54" font-size="12" font-weight="600" text-anchor="middle" fill="#3C3C3C">My tasks, my role</text>
+<line x1="34" y1="82" x2="426" y2="82" stroke="#3C3C3C" stroke-dasharray="5 4"/>
+<g class="k1">
+<rect x="144" y="102" width="280" height="56" rx="14" fill="#3C3C3C"/>
+<rect x="144" y="100" width="280" height="56" rx="14" fill="#FEB79A" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="158" y="122" font-size="14" fill="#3C3C3C">what have I got due next week on</text>
+<text x="158" y="141" font-size="14" fill="#3C3C3C">production</text>
+</g>
+<g class="k2">
+<rect x="36" y="168" width="296" height="113" rx="14" fill="#FAF8F4" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="50" y="190" font-size="14" fill="#3C3C3C">You lead 1 task due next week in</text>
+<text x="50" y="209" font-size="14" fill="#3C3C3C">production and help with 2 others.</text>
+<text x="50" y="228" font-size="14" fill="#3C3C3C" font-weight="600">1. Power distribution plan</text>
+<text x="50" y="247" font-size="14" fill="#3C3C3C" font-weight="600">2. Duy&#7879;t s&#417; &#273;&#7891; &#225;nh s&#225;ng</text>
+<text x="50" y="266" font-size="14" fill="#3C3C3C" font-weight="600">3. Ch&#7889;t v&#7883; tr&#237; b&#224;n FOH</text>
+</g>
+<g class="k3">
+<rect x="136" y="295" width="288" height="56" rx="14" fill="#3C3C3C"/>
+<rect x="136" y="293" width="288" height="56" rx="14" fill="#FEB79A" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="150" y="315" font-size="14" fill="#3C3C3C">anything I'm helping with but not</text>
+<text x="150" y="334" font-size="14" fill="#3C3C3C">actually owning?</text>
+</g>
+<g class="k4">
+<rect x="36" y="361" width="327" height="208" rx="14" fill="#FAF8F4" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="50" y="383" font-size="14" fill="#3C3C3C" font-style="italic">I read this as: What production tasks</text>
+<text x="50" y="402" font-size="14" fill="#3C3C3C" font-style="italic">am I helping with next week but not</text>
+<text x="50" y="421" font-size="14" fill="#3C3C3C" font-style="italic">responsible for.</text>
+<text x="50" y="440" font-size="14" fill="#3C3C3C">You're helping with 2 production tasks</text>
+<text x="50" y="459" font-size="14" fill="#3C3C3C">next week without being responsible</text>
+<text x="50" y="478" font-size="14" fill="#3C3C3C">for them:</text>
+<text x="50" y="497" font-size="14" fill="#3C3C3C" font-weight="600">1. Duy&#7879;t s&#417; &#273;&#7891; &#225;nh s&#225;ng</text>
+<text x="50" y="516" font-size="14" fill="#3C3C3C" font-weight="600">2. Ch&#7889;t v&#7883; tr&#237; b&#224;n FOH</text>
+<text x="50" y="535" font-size="14" fill="#3C3C3C">If you meant the whole event, tell me</text>
+<text x="50" y="554" font-size="14" fill="#3C3C3C">and I will check that instead.</text>
+</g>
+<g class="k5">
+<rect x="104" y="583" width="320" height="37" rx="14" fill="#3C3C3C"/>
+<rect x="104" y="581" width="320" height="37" rx="14" fill="#FEB79A" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="118" y="603" font-size="14" fill="#3C3C3C">who else is on the FOH layout with me</text>
+</g>
+<g class="k6">
+<rect x="36" y="630" width="312" height="113" rx="14" fill="#FAF8F4" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="50" y="652" font-size="14" fill="#3C3C3C">On Ch&#7889;t v&#7883; tr&#237; b&#224;n FOH, the other</text>
+<text x="50" y="671" font-size="14" fill="#3C3C3C">collaborator is Linh Ph&#7841;m Ng&#7885;c. Tu&#7845;n</text>
+<text x="50" y="690" font-size="14" fill="#3C3C3C">L&#234; Anh is the assignee, and you,</text>
+<text x="50" y="709" font-size="14" fill="#3C3C3C">Daniel Morgan, are also listed as a</text>
+<text x="50" y="728" font-size="14" fill="#3C3C3C">collaborator.</text>
+</g>
+<rect x="460" y="20" width="420" height="743" rx="16" fill="#FFFFFF" stroke="#3C3C3C" stroke-width="1.2"/>
+<circle cx="490" cy="50" r="15" fill="#A7DFC1" stroke="#3C3C3C" stroke-width="1.2"/><text x="490" y="54" font-size="12" font-weight="700" text-anchor="middle" fill="#3C3C3C">AI</text>
+<text x="514" y="47" font-size="15" font-weight="700" fill="#3C3C3C">PlanZ AI Assistant</text>
+<circle cx="518" cy="61" r="3.5" fill="#3BAA6E"/><text x="526" y="65" font-size="12" fill="#625C56">Online</text>
+<rect x="684" y="37" width="182" height="26" rx="13" fill="#FAF8F4" stroke="#3C3C3C"/><text x="775" y="54" font-size="12" font-weight="600" text-anchor="middle" fill="#3C3C3C">Notes and shared names</text>
+<line x1="474" y1="82" x2="866" y2="82" stroke="#3C3C3C" stroke-dasharray="5 4"/>
+<g class="k7">
+<rect x="623" y="102" width="241" height="37" rx="14" fill="#3C3C3C"/>
+<rect x="623" y="100" width="241" height="37" rx="14" fill="#FEB79A" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="637" y="122" font-size="14" fill="#3C3C3C">when's full rehearsal again</text>
+</g>
+<g class="k8">
+<rect x="476" y="149" width="320" height="113" rx="14" fill="#FAF8F4" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="490" y="171" font-size="14" fill="#3C3C3C">The full rehearsal is on 15/01/2027.</text>
+<text x="490" y="190" font-size="14" fill="#3C3C3C">The internal performance run-through</text>
+<text x="490" y="209" font-size="14" fill="#3C3C3C">asks the four groups to arrive before</text>
+<text x="490" y="228" font-size="14" fill="#3C3C3C">17:00, and the cue-to-cue rehearsal</text>
+<text x="490" y="247" font-size="14" fill="#3C3C3C">runs from 19:00 to 21:30.</text>
+</g>
+<g class="k9">
+<rect x="537" y="276" width="327" height="37" rx="14" fill="#3C3C3C"/>
+<rect x="537" y="274" width="327" height="37" rx="14" fill="#FEB79A" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="551" y="296" font-size="14" fill="#3C3C3C">band soundcheck time at Grand Hall pls</text>
+</g>
+<g class="k10">
+<rect x="476" y="323" width="320" height="75" rx="14" fill="#FAF8F4" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="490" y="345" font-size="14" fill="#3C3C3C">The Soundcheck ban nh&#7841;c at Grand Hall</text>
+<text x="490" y="364" font-size="14" fill="#3C3C3C">is scheduled from 16:00 to 17:00 on</text>
+<text x="490" y="383" font-size="14" fill="#3C3C3C">15/01/2027.</text>
+</g>
+<g class="k11">
+<rect x="537" y="412" width="327" height="37" rx="14" fill="#3C3C3C"/>
+<rect x="537" y="410" width="327" height="37" rx="14" fill="#FEB79A" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="551" y="432" font-size="14" fill="#3C3C3C">what's Tuan got to do before rehearsal</text>
+</g>
+<g class="k12">
+<rect x="476" y="459" width="327" height="56" rx="14" fill="#FAF8F4" stroke="#3C3C3C" stroke-width="1.2"/>
+<text x="490" y="481" font-size="14" fill="#3C3C3C">Which Tu&#7845;n do you mean: Tu&#7845;n Ph&#7841;m Minh</text>
+<text x="490" y="500" font-size="14" fill="#3C3C3C">or Tu&#7845;n L&#234; Anh?</text>
+</g>
+<text x="20" y="789" font-size="12" fill="#625C56">Real answers from a held-out run on a made-up event; task titles are in Vietnamese in its data. Task cards cut to title.</text>
+</svg>
