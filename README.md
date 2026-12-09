@@ -53,13 +53,17 @@ Answers questions about an event's tasks, people and budget from short Vietnames
 
 **Figure 4.** The same run in Vietnamese, as users type it. Left: two people named Linh; the user narrows it to "the Linh in HR", and the answer opens with the reading it took. Right: shorthand without accents ("cv" is tasks, "pic" is the owner), ending with a request to send reminders that the read-only chat declines.
 
+<img src="assets/chat-options.svg" width="100%" alt="Two chats with tappable options. Left: to 'any news?', the chat asks which part of the event to check and offers three options with a figure each: how the event is going (121 of 248 tasks done, 31 overdue), budget and spending (72.5% spent), upcoming deadlines (33 due in 7 days). Right: to a Vietnamese question about Minh, it asks which of two people named Minh is meant and offers both, each with their role."/>
+
+**Figure 5.** Options the user taps instead of typing, from saved runs. Options always come from code (people who share a name, parts of the event with data), never from the model; a tap sends the option's key, so the model does not have to read a second typed reply. In a scripted test with a real model, all 6 shared-name questions came with options and all 5 picks were answered with the right figure. Clients that send no `accept_options` get the same question as a numbered list.
+
 ## Planning agents
 
 The same rule covers `/try` (suggest an event from a brief) and `/schedule` (write tasks with a budget): the model drafts, and code checks anything with numbers or dates.
 
 <img src="assets/planning-flow.svg" width="100%" alt="Two lanes. /try: brief, classify (model), extract details (model), intake check (code), suggest options (model), reply; general questions get a plain reply. /schedule: event brief, budget advice (model), write schedule (model), check schedule (code), fit budget (code), sum up (model); the two code checks send what they cannot fix back to the model, up to 2 rounds each."/>
 
-**Figure 5.** The two planning flows. Peach steps are model calls and lilac steps are plain code; the dashed lines are the revise rounds. The user's own budget always wins over the model's advice.
+**Figure 6.** The two planning flows. Peach steps are model calls and lilac steps are plain code; the dashed lines are the revise rounds. The user's own budget always wins over the model's advice.
 
 | | V1 | V2 |
 |:--|:--|:--|
