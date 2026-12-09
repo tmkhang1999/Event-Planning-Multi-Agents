@@ -53,11 +53,24 @@ Answers questions about an event's tasks, people and budget from short Vietnames
 
 **Figure 4.** The same run in Vietnamese, as users type it. Left: two people named Linh; the user narrows it to "the Linh in HR", and the answer opens with the reading it took. Right: shorthand without accents ("cv" is tasks, "pic" is the owner), ending with a request to send reminders that the read-only chat declines.
 
+## Planning agents
+
+The same rule covers `/try` (suggest an event from a brief) and `/schedule` (write tasks with a budget): the model drafts, and code checks anything with numbers or dates.
+
+| | V1 | V2 |
+|:--|:--|:--|
+| "1tr5 moi mam, 5 mam" (1.5M per table, 5 tables) | Read as 1.5M | Code reads 7.5M and recomputes the totals |
+| A plan using a small share of the budget | Many tasks left at 0 | Flagged; one model round to price them (an offsite went from 1,150 to 7,950 of 15,000 USD) |
+| An English request | Could get a Vietnamese plan | Code picks the plan's language |
+
+Schedules are also checked for unreadable deadlines, duplicates and tasks already due; what code cannot fix goes back to the model. Details are in [docs/architecture.md](docs/architecture.md).
+
 ## Limitations
 
 - **Below target on new events.** 80% right and 9% wrong stated as fact, against targets of 85% and under 6%.
 - **Held-out is no longer unseen.** Its failures were read and fixed from 2026-12-07, so its 88-91% are tuning numbers.
 - **Mixed Vietnamese and English is the weakest slice.** 7 of 13 right on held-out in the last graded run.
+- **Planning agents have a small eval.** They are covered by unit tests and 6 plan-quality cases, not a graded set like `/chat`.
 - **LLM graders.** All grading was done by LLMs (gpt-5.4, then Claude, then ChatGPT), with no human-labelled answer key for the full sets.
 
 ## Next
