@@ -8,6 +8,7 @@ Answers questions about an event's tasks, people and budget from short Vietnames
 
 [![Results](https://img.shields.io/badge/Results-docs-A34730.svg)](docs/results.md)
 [![Progress](https://img.shields.io/badge/V1%20to%20V2-progress-A34730.svg)](docs/progress.md)
+[![V1](https://img.shields.io/badge/V1-branch-292724.svg)](https://github.com/tmkhang1999/Event-Planning-Multi-Agents/tree/v1)
 [![PlanZ](https://img.shields.io/badge/App-planz.ai-292724.svg)](https://www.planz.ai/en/)
 
 <img src="assets/chat-demo-en.svg" width="100%" alt="Two English chats with the PlanZ assistant. Left: a production lead asks what he has due next week; it separates the 1 task he leads from the 2 he helps on, keeps that filter in the follow-up, and names who else is on one task. Right: it reads rehearsal and soundcheck times from task notes, and asks which of two people named Tuan is meant."/>
@@ -15,6 +16,8 @@ Answers questions about an event's tasks, people and budget from short Vietnames
 </div>
 
 **Figure 1.** Two real conversations from the held-out run, in English. On the left, "helping with but not actually owning" becomes a role filter that the follow-up keeps. On the right, times come from task notes, and two people named Tuan get a question back instead of a guess.
+
+> **This branch (`main`) is V2.** V1, the 2023-2025 production backend, is kept on the [`v1` branch](https://github.com/tmkhang1999/Event-Planning-Multi-Agents/tree/v1); compare them with [v1...main](https://github.com/tmkhang1999/Event-Planning-Multi-Agents/compare/v1...main) or read [what changed](docs/progress.md).
 
 ## In short
 
@@ -115,10 +118,11 @@ assets/figures/                        scripts that rebuild the README figures
 <details>
 <summary><b>Versions</b></summary>
 
+
 | Version | Where | What |
 |---|---|---|
-| V1 | tag `v1` | The 2023-2025 production backend on gpt-4o-mini, with no tests |
-| V2 | `main`, tag `v2` | Checks in code, the action-step chat, evals and graded results |
+| V1 | branch [`v1`](https://github.com/tmkhang1999/Event-Planning-Multi-Agents/tree/v1), tag `v1.0` | The 2023-2025 production backend on gpt-4o-mini, with no tests |
+| V2 | `main`, tag `v2.0` | Checks in code, the action-step chat, evals and graded results |
 | V3 | branch `v3` | Next work |
 
 </details>
