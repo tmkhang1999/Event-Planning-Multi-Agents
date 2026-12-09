@@ -81,15 +81,16 @@ Here is a real trace from a test event (a company year-end party), the conversat
 
 1. The user asks "Linh con nhung viec gi chua hoan thanh?" (which tasks does Linh still have open?). Grounding finds two people named Linh, an HR specialist and an agency coordinator, so the chat asks which one is meant.
 2. The user answers "Linh ben nhan su cong ty nhe, chi lay nhung viec den han tu gio den het tuan sau thoi" (the Linh in company HR, and only tasks due from now to the end of next week). Grounding matches "Linh ben nhan su" (Linh in HR) to one person by the role words.
-3. The action step chooses a fixed query and fills this spec (copied from the trace; accents removed from the name):
-
-   ```json
-   {"subject": "tasks", "person": "Linh Tran Khanh", "person_part": "assignee",
-    "status": "open", "date_from": "2026-12-03", "date_to": "2026-12-13"}
-   ```
-
+3. The action step chooses a fixed query and fills the spec shown below.
 4. The checks find nothing. Code builds a parameterized query from the spec and gets two rows; the model never sees this SQL.
 5. The reply opens with "I read this as: Linh = Linh Tran Khanh" and lists the two tasks.
+
+The spec of step 3, copied from the trace (accents removed from the name):
+
+```json
+{"subject": "tasks", "person": "Linh Tran Khanh", "person_part": "assignee",
+ "status": "open", "date_from": "2026-12-03", "date_to": "2026-12-13"}
+```
 
 That turn took 5.9 seconds and about 8,100 input and 700 output tokens.
 
