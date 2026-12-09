@@ -24,7 +24,7 @@ I set four requirements before I started:
 
 That cost limit ruled out solving quality with a large model. Instead I built a system around a small one: code looks up names, dates and amounts in the event's data, fixed queries cover the common questions, a few rules decide when to ask back, and code checks what the model chooses before anything runs.
 
-Here is where it ended up. On the first development set, the score went from 20% for the first version to 89%. On a separate test event whose messages I never read, the first run scored 80% (288 of 360 messages), with 9% wrong answers stated as fact. A later revision reached 83% on the same event, with wrong answers still at 9%. Neither target is reached yet. One message costs about 0.001 USD and takes a median of 5.6 seconds on gpt-6-luna (0.10 USD per million input tokens). V2 is not deployed to PlanZ customers yet; I want it to pass this kind of test first.
+Here is where it ended up. On the first development set, the score went from 20% for the first version to 89%. On a separate test event whose messages I never read, the first run scored 80% (288 of 360 messages), with 9% wrong answers stated as fact. A later revision reached 83% on the same event, with wrong answers still at 9%. Neither target is reached yet. One message costs about 0.001 USD and takes a median of 5.6 seconds on gpt-6-luna (0.10 USD per million input tokens). V2 now runs in PlanZ with real users. These numbers come from synthetic events graded by LLMs, and real users ask in more ways than any test set covers, so they are a check, not a guarantee.
 
 ![Figure 1](figures/png/demo.png)
 
@@ -285,7 +285,7 @@ Two patterns stand out. First, at this model size, asking the model to report it
 
 ## 6. What I would tell a team building a data chat
 
-For a company, the value of such a chat is that people get answers from their own data without learning where each number lives in the app, at a low cost per question. I have not measured time saved or adoption, because V2 is not deployed yet, so treat this as the intended benefit. What I can share is what I would do first, in this order:
+For a company, the value of such a chat is that people get answers from their own data without learning where each number lives in the app, at a low cost per question. V2 runs in PlanZ now, but I have not measured time saved or adoption, so treat this as the intended benefit. What I can share is what I would do first, in this order:
 
 1. **Collect the questions people ask, and write fixed queries for the common ones.** In this project that moved accuracy more than anything else except the model. Keep model-written SQL for the long tail, behind safeguards.
 2. **Look up every message in your own data before the model decides.** Names, amounts and dates are where small models guess, and a lookup is cheaper than a larger model.
