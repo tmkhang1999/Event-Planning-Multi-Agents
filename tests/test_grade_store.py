@@ -1,4 +1,4 @@
-"""The grade store of the realistic chat eval (tests/realistic/grade_store.py): no model, no network."""
+"""The grade store of the realistic chat eval (evals/grade_store.py): no model, no network."""
 import importlib
 import json
 import sys
@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-REALISTIC = Path(__file__).resolve().parent / "realistic"
+REALISTIC = Path(__file__).resolve().parents[1] / "evals"
 
 
 @pytest.fixture()

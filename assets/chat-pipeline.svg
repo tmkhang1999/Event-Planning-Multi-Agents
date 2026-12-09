@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 990 400" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">How /chat answers a question</title>
+<desc id="d">A chat message first goes to grounding, where code finds the names, titles, dates and amounts it mentions in this event's data. One model call, the action step, then picks one of four moves: a query spec that code turns into SQL, free SQL written by the model, a question back, or a plain reply. Model SQL passes a guard that allows one SELECT on this project's views only. The query runs, code checks the rows, and the answer is written in the user's language.</desc>
+<style>
+@keyframes k1{0.00%{fill:#F2F0EC;stroke:#B9B2A9}3.33%{fill:#F2F0EC;stroke:#B9B2A9}6.11%{fill:#F2F0EC;stroke:#292724}91.11%{fill:#F2F0EC;stroke:#292724}97.22%{fill:#F2F0EC;stroke:#B9B2A9}100.00%{fill:#F2F0EC;stroke:#B9B2A9}}
+.k1{animation:k1 9s linear infinite}
+@keyframes k2{0.00%{stroke-dashoffset:100;opacity:1}5.56%{stroke-dashoffset:100;opacity:1}10.00%{stroke-dashoffset:0;opacity:1}91.11%{stroke-dashoffset:0;opacity:1}97.22%{stroke-dashoffset:0;opacity:0}97.33%{stroke-dashoffset:100;opacity:0}100.00%{stroke-dashoffset:100;opacity:0}}
+.k2{animation:k2 9s linear infinite}
+@keyframes k3{0.00%{fill:#F2F0EC;stroke:#B9B2A9}11.11%{fill:#F2F0EC;stroke:#B9B2A9}13.89%{fill:#D9CBEF;stroke:#292724}91.11%{fill:#D9CBEF;stroke:#292724}97.22%{fill:#F2F0EC;stroke:#B9B2A9}100.00%{fill:#F2F0EC;stroke:#B9B2A9}}
+.k3{animation:k3 9s linear infinite}
+@keyframes k4{0.00%{stroke-dashoffset:100;opacity:1}13.33%{stroke-dashoffset:100;opacity:1}17.78%{stroke-dashoffset:0;opacity:1}91.11%{stroke-dashoffset:0;opacity:1}97.22%{stroke-dashoffset:0;opacity:0}97.33%{stroke-dashoffset:100;opacity:0}100.00%{stroke-dashoffset:100;opacity:0}}
+.k4{animation:k4 9s linear infinite}
+@keyframes k5{0.00%{fill:#F2F0EC;stroke:#B9B2A9}18.89%{fill:#F2F0EC;stroke:#B9B2A9}21.67%{fill:#F8B79B;stroke:#292724}91.11%{fill:#F8B79B;stroke:#292724}97.22%{fill:#F2F0EC;stroke:#B9B2A9}100.00%{fill:#F2F0EC;stroke:#B9B2A9}}
+.k5{animation:k5 9s linear infinite}
+@keyframes k6{0.00%{stroke-dashoffset:100;opacity:1}22.22%{stroke-dashoffset:100;opacity:1}27.78%{stroke-dashoffset:0;opacity:1}91.11%{stroke-dashoffset:0;opacity:1}97.22%{stroke-dashoffset:0;opacity:0}97.33%{stroke-dashoffset:100;opacity:0}100.00%{stroke-dashoffset:100;opacity:0}}
+.k6{animation:k6 9s linear infinite}
+@keyframes k7{0.00%{fill:#F2F0EC;stroke:#B9B2A9}28.89%{fill:#F2F0EC;stroke:#B9B2A9}31.67%{fill:#F2F0EC;stroke:#292724}91.11%{fill:#F2F0EC;stroke:#292724}97.22%{fill:#F2F0EC;stroke:#B9B2A9}100.00%{fill:#F2F0EC;stroke:#B9B2A9}}
+.k7{animation:k7 9s linear infinite}
+@keyframes k8{0.00%{stroke-dashoffset:100;opacity:1}22.22%{stroke-dashoffset:100;opacity:1}27.78%{stroke-dashoffset:0;opacity:1}91.11%{stroke-dashoffset:0;opacity:1}97.22%{stroke-dashoffset:0;opacity:0}97.33%{stroke-dashoffset:100;opacity:0}100.00%{stroke-dashoffset:100;opacity:0}}
+.k8{animation:k8 9s linear infinite}
+@keyframes k9{0.00%{fill:#F2F0EC;stroke:#B9B2A9}28.89%{fill:#F2F0EC;stroke:#B9B2A9}31.67%{fill:#F2F0EC;stroke:#292724}91.11%{fill:#F2F0EC;stroke:#292724}97.22%{fill:#F2F0EC;stroke:#B9B2A9}100.00%{fill:#F2F0EC;stroke:#B9B2A9}}
+.k9{animation:k9 9s linear infinite}
+@keyframes k10{0.00%{stroke-dashoffset:100;opacity:1}22.22%{stroke-dashoffset:100;opacity:1}27.78%{stroke-dashoffset:0;opacity:1}91.11%{stroke-dashoffset:0;opacity:1}97.22%{stroke-dashoffset:0;opacity:0}97.33%{stroke-dashoffset:100;opacity:0}100.00%{stroke-dashoffset:100;opacity:0}}
+.k10{animation:k10 9s linear infinite}
+@keyframes k11{0.00%{fill:#F2F0EC;stroke:#B9B2A9}28.89%{fill:#F2F0EC;stroke:#B9B2A9}31.67%{fill:#F7E4A1;stroke:#292724}91.11%{fill:#F7E4A1;stroke:#292724}97.22%{fill:#F2F0EC;stroke:#B9B2A9}100.00%{fill:#F2F0EC;stroke:#B9B2A9}}
+.k11{animation:k11 9s linear infinite}
+@keyframes k12{0.00%{stroke-dashoffset:100;opacity:1}22.22%{stroke-dashoffset:100;opacity:1}27.78%{stroke-dashoffset:0;opacity:1}91.11%{stroke-dashoffset:0;opacity:1}97.22%{stroke-dashoffset:0;opacity:0}97.33%{stroke-dashoffset:100;opacity:0}100.00%{stroke-dashoffset:100;opacity:0}}
+.k12{animation:k12 9s linear infinite}
+@keyframes k13{0.00%{fill:#F2F0EC;stroke:#B9B2A9}28.89%{fill:#F2F0EC;stroke:#B9B2A9}31.67%{fill:#F7E4A1;stroke:#292724}91.11%{fill:#F7E4A1;stroke:#292724}97.22%{fill:#F2F0EC;stroke:#B9B2A9}100.00%{fill:#F2F0EC;stroke:#B9B2A9}}
+.k13{animation:k13 9s linear infinite}
+@keyframes k14{0.00%{stroke-dashoffset:100;opacity:1}33.33%{stroke-dashoffset:100;opacity:1}36.67%{stroke-dashoffset:0;opacity:1}91.11%{stroke-dashoffset:0;opacity:1}97.22%{stroke-dashoffset:0;opacity:0}97.33%{stroke-dashoffset:100;opacity:0}100.00%{stroke-dashoffset:100;opacity:0}}
+.k14{animation:k14 9s linear infinite}
+@keyframes k15{0.00%{fill:#F2F0EC;stroke:#B9B2A9}37.78%{fill:#F2F0EC;stroke:#B9B2A9}40.56%{fill:#D9CBEF;stroke:#292724}91.11%{fill:#D9CBEF;stroke:#292724}97.22%{fill:#F2F0EC;stroke:#B9B2A9}100.00%{fill:#F2F0EC;stroke:#B9B2A9}}
+.k15{animation:k15 9s linear infinite}
+@keyframes k16{0.00%{stroke-dashoffset:100;opacity:1}33.33%{stroke-dashoffset:100;opacity:1}40.00%{stroke-dashoffset:0;opacity:1}91.11%{stroke-dashoffset:0;opacity:1}97.22%{stroke-dashoffset:0;opacity:0}97.33%{stroke-dashoffset:100;opacity:0}100.00%{stroke-dashoffset:100;opacity:0}}
+.k16{animation:k16 9s linear infinite}
+@keyframes k17{0.00%{stroke-dashoffset:100;opacity:1}40.00%{stroke-dashoffset:100;opacity:1}42.22%{stroke-dashoffset:0;opacity:1}91.11%{stroke-dashoffset:0;opacity:1}97.22%{stroke-dashoffset:0;opacity:0}97.33%{stroke-dashoffset:100;opacity:0}100.00%{stroke-dashoffset:100;opacity:0}}
+.k17{animation:k17 9s linear infinite}
+@keyframes k18{0.00%{fill:#F2F0EC;stroke:#B9B2A9}43.33%{fill:#F2F0EC;stroke:#B9B2A9}46.11%{fill:#F2F0EC;stroke:#292724}91.11%{fill:#F2F0EC;stroke:#292724}97.22%{fill:#F2F0EC;stroke:#B9B2A9}100.00%{fill:#F2F0EC;stroke:#B9B2A9}}
+.k18{animation:k18 9s linear infinite}
+@keyframes k19{0.00%{stroke-dashoffset:100;opacity:1}46.67%{stroke-dashoffset:100;opacity:1}51.11%{stroke-dashoffset:0;opacity:1}91.11%{stroke-dashoffset:0;opacity:1}97.22%{stroke-dashoffset:0;opacity:0}97.33%{stroke-dashoffset:100;opacity:0}100.00%{stroke-dashoffset:100;opacity:0}}
+.k19{animation:k19 9s linear infinite}
+@keyframes k20{0.00%{fill:#F2F0EC;stroke:#B9B2A9}52.22%{fill:#F2F0EC;stroke:#B9B2A9}55.00%{fill:#A7DFC1;stroke:#292724}91.11%{fill:#A7DFC1;stroke:#292724}97.22%{fill:#F2F0EC;stroke:#B9B2A9}100.00%{fill:#F2F0EC;stroke:#B9B2A9}}
+.k20{animation:k20 9s linear infinite}
+@media (prefers-reduced-motion: reduce){*{animation:none !important}.dot{display:none}.k1{fill:#F2F0EC !important;stroke:#292724 !important}.k2{stroke-dashoffset:0 !important;opacity:1 !important}.k3{fill:#D9CBEF !important;stroke:#292724 !important}.k4{stroke-dashoffset:0 !important;opacity:1 !important}.k5{fill:#F8B79B !important;stroke:#292724 !important}.k6{stroke-dashoffset:0 !important;opacity:1 !important}.k7{fill:#F2F0EC !important;stroke:#292724 !important}.k8{stroke-dashoffset:0 !important;opacity:1 !important}.k9{fill:#F2F0EC !important;stroke:#292724 !important}.k10{stroke-dashoffset:0 !important;opacity:1 !important}.k11{fill:#F7E4A1 !important;stroke:#292724 !important}.k12{stroke-dashoffset:0 !important;opacity:1 !important}.k13{fill:#F7E4A1 !important;stroke:#292724 !important}.k14{stroke-dashoffset:0 !important;opacity:1 !important}.k15{fill:#D9CBEF !important;stroke:#292724 !important}.k16{stroke-dashoffset:0 !important;opacity:1 !important}.k17{stroke-dashoffset:0 !important;opacity:1 !important}.k18{fill:#F2F0EC !important;stroke:#292724 !important}.k19{stroke-dashoffset:0 !important;opacity:1 !important}.k20{fill:#A7DFC1 !important;stroke:#292724 !important}}
+</style>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#292724" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="arr-idle" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#B9B2A9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect width="990" height="400" rx="12" fill="#FAF8F4"/>
+<rect x="20" y="150" width="120" height="70" rx="10" fill="#F2F0EC" stroke="#292724" stroke-width="1.5" class="k1"/>
+<text x="80" y="181" font-size="16" text-anchor="middle" fill="#292724" font-weight="600">Message</text>
+<text x="80" y="203" font-size="15" text-anchor="middle" fill="#292724">vi, en, mixed</text>
+<path d="M140 185 H176" fill="none" stroke="#B9B2A9" stroke-width="1.5" marker-end="url(#arr-idle)"/>
+<path d="M140 185 H176" pathLength="100" fill="none" stroke="#292724" stroke-width="1.8" stroke-dasharray="100 101" stroke-dashoffset="0" class="k2" marker-end="url(#arr)"/>
+<circle class="dot" r="4.5" fill="#A34730"><animateMotion path="M140 185 H176" dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.0556;0.1000;1"/><animate attributeName="opacity" values="0;1;0" keyTimes="0;0.0556;0.1000" dur="9s" calcMode="discrete" repeatCount="indefinite"/></circle>
+<rect x="180" y="150" width="130" height="70" rx="10" fill="#D9CBEF" stroke="#292724" stroke-width="1.5" class="k3"/>
+<text x="245" y="181" font-size="16" text-anchor="middle" fill="#292724" font-weight="600">Grounding</text>
+<text x="245" y="203" font-size="15" text-anchor="middle" fill="#292724">code, no model</text>
+<path d="M310 185 H346" fill="none" stroke="#B9B2A9" stroke-width="1.5" marker-end="url(#arr-idle)"/>
+<path d="M310 185 H346" pathLength="100" fill="none" stroke="#292724" stroke-width="1.8" stroke-dasharray="100 101" stroke-dashoffset="0" class="k4" marker-end="url(#arr)"/>
+<circle class="dot" r="4.5" fill="#A34730"><animateMotion path="M310 185 H346" dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.1333;0.1778;1"/><animate attributeName="opacity" values="0;1;0" keyTimes="0;0.1333;0.1778" dur="9s" calcMode="discrete" repeatCount="indefinite"/></circle>
+<rect x="350" y="135" width="140" height="100" rx="10" fill="#F8B79B" stroke="#292724" stroke-width="1.5" class="k5"/>
+<text x="420" y="181" font-size="16" text-anchor="middle" fill="#292724" font-weight="600">Action step</text>
+<text x="420" y="203" font-size="15" text-anchor="middle" fill="#292724">one model call</text>
+<path d="M490 160 H505 Q515 160 515 150 V70 Q515 60 525 60 H556" fill="none" stroke="#B9B2A9" stroke-width="1.5" marker-end="url(#arr-idle)"/>
+<path d="M490 160 H505 Q515 160 515 150 V70 Q515 60 525 60 H556" pathLength="100" fill="none" stroke="#292724" stroke-width="1.8" stroke-dasharray="100 101" stroke-dashoffset="0" class="k6" marker-end="url(#arr)"/>
+<circle class="dot" r="4.5" fill="#A34730"><animateMotion path="M490 160 H505 Q515 160 515 150 V70 Q515 60 525 60 H556" dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.2222;0.2778;1"/><animate attributeName="opacity" values="0;1;0" keyTimes="0;0.2222;0.2778" dur="9s" calcMode="discrete" repeatCount="indefinite"/></circle>
+<rect x="560" y="30" width="160" height="60" rx="10" fill="#F2F0EC" stroke="#292724" stroke-width="1.5" class="k7"/>
+<text x="640" y="56" font-size="16" text-anchor="middle" fill="#292724" font-weight="600">Query builder</text>
+<text x="640" y="78" font-size="15" text-anchor="middle" fill="#292724">code writes SQL</text>
+<path d="M490 175 H520 Q530 175 530 165 V150 Q530 140 540 140 H556" fill="none" stroke="#B9B2A9" stroke-width="1.5" marker-end="url(#arr-idle)"/>
+<path d="M490 175 H520 Q530 175 530 165 V150 Q530 140 540 140 H556" pathLength="100" fill="none" stroke="#292724" stroke-width="1.8" stroke-dasharray="100 101" stroke-dashoffset="0" class="k8" marker-end="url(#arr)"/>
+<rect x="560" y="110" width="160" height="60" rx="10" fill="#F2F0EC" stroke="#292724" stroke-width="1.5" class="k9"/>
+<text x="640" y="136" font-size="16" text-anchor="middle" fill="#292724" font-weight="600">Model SQL</text>
+<text x="640" y="158" font-size="15" text-anchor="middle" fill="#292724">no spec fits</text>
+<path d="M490 200 H520 Q530 200 530 210 V230 Q530 240 540 240 H556" fill="none" stroke="#B9B2A9" stroke-width="1.5" marker-end="url(#arr-idle)"/>
+<path d="M490 200 H520 Q530 200 530 210 V230 Q530 240 540 240 H556" pathLength="100" fill="none" stroke="#292724" stroke-width="1.8" stroke-dasharray="100 101" stroke-dashoffset="0" class="k10" marker-end="url(#arr)"/>
+<rect x="560" y="215" width="160" height="50" rx="25" fill="#F7E4A1" stroke="#292724" stroke-width="1.5" class="k11"/>
+<text x="640" y="246" font-size="16" text-anchor="middle" fill="#292724" font-weight="600">Ask back</text>
+<path d="M490 220 H505 Q515 220 515 230 V300 Q515 310 525 310 H556" fill="none" stroke="#B9B2A9" stroke-width="1.5" marker-end="url(#arr-idle)"/>
+<path d="M490 220 H505 Q515 220 515 230 V300 Q515 310 525 310 H556" pathLength="100" fill="none" stroke="#292724" stroke-width="1.8" stroke-dasharray="100 101" stroke-dashoffset="0" class="k12" marker-end="url(#arr)"/>
+<rect x="560" y="285" width="160" height="50" rx="25" fill="#F7E4A1" stroke="#292724" stroke-width="1.5" class="k13"/>
+<text x="640" y="316" font-size="16" text-anchor="middle" fill="#292724" font-weight="600">Plain reply</text>
+<path d="M720 140 H746" fill="none" stroke="#B9B2A9" stroke-width="1.5" marker-end="url(#arr-idle)"/>
+<path d="M720 140 H746" pathLength="100" fill="none" stroke="#292724" stroke-width="1.8" stroke-dasharray="100 101" stroke-dashoffset="0" class="k14" marker-end="url(#arr)"/>
+<rect x="750" y="110" width="100" height="60" rx="10" fill="#D9CBEF" stroke="#292724" stroke-width="1.5" class="k15"/>
+<text x="800" y="136" font-size="16" text-anchor="middle" fill="#292724" font-weight="600">Guard</text>
+<text x="800" y="158" font-size="15" text-anchor="middle" fill="#292724">one SELECT</text>
+<path d="M720 60 H885 Q895 60 895 70 V106" fill="none" stroke="#B9B2A9" stroke-width="1.5" marker-end="url(#arr-idle)"/>
+<path d="M720 60 H885 Q895 60 895 70 V106" pathLength="100" fill="none" stroke="#292724" stroke-width="1.8" stroke-dasharray="100 101" stroke-dashoffset="0" class="k16" marker-end="url(#arr)"/>
+<circle class="dot" r="4.5" fill="#A34730"><animateMotion path="M720 60 H885 Q895 60 895 70 V106" dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.3333;0.4000;1"/><animate attributeName="opacity" values="0;1;0" keyTimes="0;0.3333;0.4000" dur="9s" calcMode="discrete" repeatCount="indefinite"/></circle>
+<path d="M850 140 H866" fill="none" stroke="#B9B2A9" stroke-width="1.5" marker-end="url(#arr-idle)"/>
+<path d="M850 140 H866" pathLength="100" fill="none" stroke="#292724" stroke-width="1.8" stroke-dasharray="100 101" stroke-dashoffset="0" class="k17" marker-end="url(#arr)"/>
+<rect x="870" y="110" width="70" height="60" rx="10" fill="#F2F0EC" stroke="#292724" stroke-width="1.5" class="k18"/>
+<text x="905" y="136" font-size="16" text-anchor="middle" fill="#292724" font-weight="600">Run</text>
+<text x="905" y="158" font-size="15" text-anchor="middle" fill="#292724">scoped</text>
+<path d="M905 170 V226" fill="none" stroke="#B9B2A9" stroke-width="1.5" marker-end="url(#arr-idle)"/>
+<path d="M905 170 V226" pathLength="100" fill="none" stroke="#292724" stroke-width="1.8" stroke-dasharray="100 101" stroke-dashoffset="0" class="k19" marker-end="url(#arr)"/>
+<circle class="dot" r="4.5" fill="#A34730"><animateMotion path="M905 170 V226" dur="9s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.4667;0.5111;1"/><animate attributeName="opacity" values="0;1;0" keyTimes="0;0.4667;0.5111" dur="9s" calcMode="discrete" repeatCount="indefinite"/></circle>
+<rect x="840" y="230" width="130" height="60" rx="10" fill="#A7DFC1" stroke="#292724" stroke-width="1.5" class="k20"/>
+<text x="905" y="256" font-size="16" text-anchor="middle" fill="#292724" font-weight="600">Answer</text>
+<text x="905" y="278" font-size="15" text-anchor="middle" fill="#292724">rows checked</text>
+<text x="180" y="255" font-size="14" text-anchor="start" fill="#625C56">Grounding finds names, titles,</text>
+<text x="180" y="275" font-size="14" text-anchor="start" fill="#625C56">dates and amounts in the event</text>
+<text x="20" y="362" font-size="14" text-anchor="start" fill="#625C56">The guard allows one SELECT and runs it on views limited to this project.</text>
+<text x="20" y="382" font-size="14" text-anchor="start" fill="#625C56">A query that fails goes back to the model with the reason, up to 3 times.</text>
+</svg>

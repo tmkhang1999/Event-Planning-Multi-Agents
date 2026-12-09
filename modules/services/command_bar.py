@@ -332,7 +332,7 @@ def _llm_options(event: Event, text: str, today: date, llm) -> dict:
 
 
 # Fallback model. On 12 updates the rules miss, gpt-6-luna got 11 right and gpt-4o-mini 3 (it asked back or
-# wrote ops that fail validation), Dec 2026; tests/realistic/command_bar_eval.py. PLANZ_MODEL overrides it.
+# wrote ops that fail validation), Dec 2026; evals/command_bar_eval.py. PLANZ_MODEL overrides it.
 DEFAULT_COMMAND_MODEL = "gpt-6-luna"
 
 

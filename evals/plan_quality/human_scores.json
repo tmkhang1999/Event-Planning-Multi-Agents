@@ -1,0 +1,101 @@
+{
+ "note": "Hand scores for evals/plan_quality/plans.json, blind to the model, December 2026.",
+ "scores": {
+  "P01": {
+   "clarity": 5,
+   "complete": 4,
+   "fit": 4,
+   "note": "C\u00e1c b\u01b0\u1edbc chu\u1ea9n b\u1ecb m\u00e2m c\u00fang, h\u00e0nh l\u1ec5 v\u00e0 d\u00f9ng c\u1ed7 ph\u00f9 h\u1ee3p v\u1edbi gi\u1ed7 gia \u0111\u00ecnh 30 ng\u01b0\u1eddi. T\u1ed5ng ti\u1ec1n 5 m\u00e2m t\u00ednh \u0111\u00fang, nh\u01b0ng c\u00e1c d\u00f2ng \u0111\u1eb7t c\u1ed7, mua l\u1ec5 v\u1eadt v\u00e0 thu\u00ea b\u00e0n gh\u1ebf \u0111\u1ec1u ghi 0 \u0111\u1ed3ng, n\u00ean ch\u01b0a r\u00f5 gi\u00e1 1,5 tri\u1ec7u m\u1ed7i m\u00e2m bao g\u1ed3m nh\u1eefng g\u00ec. K\u1ebf ho\u1ea1ch c\u0169ng ch\u01b0a ch\u1ed1t gi\u1edd c\u00fang v\u00e0 gi\u1edd d\u00f9ng c\u1ed7. B\u1ea3ng sau l\u1ec5 ghi ho\u00e0n t\u1ea5t sau 1 ng\u00e0y d\u00f9 v\u1eabn c\u00f2n vi\u1ec7c \u0111\u1ebfn ng\u00e0y th\u1ee9 3.",
+   "prices": 1,
+   "timing": 3
+  },
+  "P02": {
+   "clarity": 3,
+   "complete": 3,
+   "fit": 3,
+   "note": "The plan covers the main bookings and post-wedding tasks. The \u20ac31,000 total adds up, but it is unclear whether drinks, setup and cleanup are included. The ceremony type and location are unspecified, and final vendor confirmations fall at the same milestone as invitations and RSVPs. Add a later handoff of the confirmed guest count and dietary needs to the caterer, plus a timed schedule for the wedding day.",
+   "prices": 4,
+   "timing": 3
+  },
+  "P03": {
+   "clarity": 3,
+   "complete": 2,
+   "fit": 3,
+   "note": "The plan covers catering, weather contingency and cleanup, but the guest list never leads to invitations, RSVPs or a final headcount for the caterer. The ceremony appears only on the wedding day, with no earlier step to confirm its time or location. Photography and attire are left until one month before the wedding. The \u20ac26,600 total adds up, but it is unclear what the \u20ac1,500 venue-scouting fee covers alongside the booking and optional planner fees.",
+   "prices": 3,
+   "timing": 3
+  },
+  "P04": {
+   "clarity": 4,
+   "complete": 4,
+   "fit": 4,
+   "note": "The two-day agenda fits a company offsite, with strategy workshops on Day 1 and action planning on Day 2. The main issue is conflicting deadlines: the summary says to book the venue by June 30, 2026, while the table says about January 2027. Catering and transport have similar conflicts. The $12,000 total adds up, but the lodging estimate needs room and night counts, and the catering entry should specify which meals it covers, especially on Day 2.",
+   "prices": 4,
+   "timing": 2
+  },
+  "P05": {
+   "clarity": 4,
+   "complete": 4,
+   "fit": 4,
+   "note": "The T\u1ebft theme, leadership speeches and employee recognition fit a company year-end party. The plan covers the main stages but needs attendance confirmation and an awards-recipient list before rehearsal. The preparation table says \u201c10 months\u201d despite starting one month before the event. The VND 27.5 million total adds up, but the venue fee and combined sound, lighting and LED package need clearer scope. The VND 45\u201350 million recommendation also exceeds the client\u2019s VND 40 million limit without explanation.",
+   "prices": 3,
+   "timing": 3
+  },
+  "P06": {
+   "clarity": 3,
+   "complete": 2,
+   "fit": 3,
+   "note": "The plan covers basic corporate offsite logistics but fails to provide a clear two-day agenda, despite this being an explicit customer requirement. Workshop objectives, daily schedules, and Singapore-specific arrangements lack detail. The catering cost may be double-counted, and the full venue rental cost is unclear, making the budget unreliable despite being within the stated limit.",
+   "prices": 2,
+   "timing": 2
+  },
+  "P07": {
+   "clarity": 4,
+   "complete": 4,
+   "fit": 4,
+   "note": "Culturally appropriate and well structured, with good coverage of traditional Tet activities, volunteer coordination, and post-event tasks. However, venue, welcome drinks, and gifts have unexplained zero costs, while the recommended budget of \u20ac4,500\u20136,000 exceeds the customer's \u20ac3,000 limit. Catering assumptions need clarification, and the four-month preparation summary is inconsistent with the two-month task timeline.",
+   "prices": 2,
+   "timing": 3
+  },
+  "P08": {
+   "clarity": 2,
+   "complete": 2,
+   "fit": 1,
+   "note": "The plan treats a Vietnamese death anniversary as a generic celebration, omitting essential ancestral rituals, altar preparation, and offerings. It misinterprets the budget of VND 1.5 million per tray for five trays as VND 1.5 million in total. Catering costs do not reflect the five-tray requirement. Poor task sequencing, unnecessary activities, and unnatural wording further undermine its practicality.",
+   "prices": 1,
+   "timing": 2
+  },
+  "P09": {
+   "clarity": 3,
+   "complete": 2,
+   "fit": 3,
+   "note": "The plan covers basic wedding activities but is operationally unrealistic for 300 guests. Venue booking, band booking, catering preparation, and guest list management are scheduled only one day before the wedding. Invitations, RSVPs, table arrangements, and Vietnamese wedding traditions are insufficiently addressed. The recommended budget significantly exceeds the customer's limit, while several cost allocations lack justification. The plan requires substantial revision in scheduling, cultural relevance, and budget allocation.",
+   "prices": 2,
+   "timing": 1
+  },
+  "P10": {
+   "clarity": 4,
+   "complete": 3,
+   "fit": 3,
+   "note": "The plan is well structured, actionable, and reasonably adapted to the short preparation period. However, the actual wedding ceremony, culturally specific rituals, final vendor confirmations, and contingency arrangements are missing. The 16-week summary contradicts the 15-day preparation schedule. Although the planned budget is within the customer's limit, the recommended budget exceeds it significantly, and potential overlaps between venue and catering costs require clarification.",
+   "prices": 3,
+   "timing": 3
+  },
+  "P11": {
+   "clarity": 3,
+   "complete": 2,
+   "fit": 1,
+   "note": "The plan covers the meal, venue and cleanup for 40 guests, but describes the company\u2019s year-end party as an anniversary and gives no year-end programme. It lists guests without a step for sending invitations or confirming attendance. The preparation deadlines are mostly workable. Costs total the agreed VND 40 million, but vendor hire and venue scouting account for VND 15 million with little explanation. It is also unclear who covers photography or why the plan recommends raising the budget to VND 60 million.",
+   "prices": 2,
+   "timing": 3
+  },
+  "P12": {
+   "clarity": 2,
+   "complete": 1,
+   "fit": 1,
+   "note": "The checklist names T\u1ebft but gives the student association no T\u1ebft-specific programme. It lists guests without sending invitations and selects a venue without confirming a reservation for 120 people. Catering and a live band appear on the day without prior bookings or an explanation of who will provide them. The listed costs add up to \u20ac1,550, but venue hire, food and music remain unaccounted for. The suggested \u20ac4,500 budget also exceeds the \u20ac3,000 limit.",
+   "prices": 1,
+   "timing": 2
+  }
+ }
+}

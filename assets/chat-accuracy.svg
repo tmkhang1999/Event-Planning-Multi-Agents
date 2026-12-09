@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 428" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Chat accuracy by stage</title>
+<desc id="d">Share of 250 development chat messages answered right: v1 20%, query builder 37%, action step on gpt-4o-mini 52%, on gpt-6-luna 79%, after fixes 82%, with grounding and checks 89%.</desc>
+<rect width="900" height="428" rx="12" fill="#FAF8F4"/>
+<text x="30" y="40" font-size="20" font-weight="700" fill="#292724">/chat answers graded right, development set (250 messages)</text>
+<line x1="270" y1="62" x2="270" y2="376" stroke="#E6E3DE"/>
+<text x="270" y="394" font-size="13" text-anchor="middle" fill="#625C56">0%</text>
+<line x1="410" y1="62" x2="410" y2="376" stroke="#E6E3DE"/>
+<text x="410" y="394" font-size="13" text-anchor="middle" fill="#625C56">25%</text>
+<line x1="550" y1="62" x2="550" y2="376" stroke="#E6E3DE"/>
+<text x="550" y="394" font-size="13" text-anchor="middle" fill="#625C56">50%</text>
+<line x1="690" y1="62" x2="690" y2="376" stroke="#E6E3DE"/>
+<text x="690" y="394" font-size="13" text-anchor="middle" fill="#625C56">75%</text>
+<line x1="830" y1="62" x2="830" y2="376" stroke="#E6E3DE"/>
+<text x="830" y="394" font-size="13" text-anchor="middle" fill="#625C56">100%</text>
+<text x="258" y="92" font-size="15" text-anchor="end" fill="#292724">v1 flow, gpt-4o-mini</text>
+<rect x="270" y="70" width="112" height="34" rx="4" fill="#F2F0EC" stroke="#292724" stroke-width="1.5"/>
+<text x="390" y="92" font-size="15" font-weight="600" fill="#292724">20%</text>
+<text x="258" y="140" font-size="15" text-anchor="end" fill="#292724">Query builder, gpt-4o-mini</text>
+<rect x="270" y="118" width="207.2" height="34" rx="4" fill="#F2F0EC" stroke="#292724" stroke-width="1.5"/>
+<text x="485.2" y="140" font-size="15" font-weight="600" fill="#292724">37%</text>
+<text x="258" y="188" font-size="15" text-anchor="end" fill="#292724">Action step, gpt-4o-mini</text>
+<rect x="270" y="166" width="291.2" height="34" rx="4" fill="#F2F0EC" stroke="#292724" stroke-width="1.5"/>
+<text x="569.2" y="188" font-size="15" font-weight="600" fill="#292724">52%</text>
+<text x="258" y="236" font-size="15" text-anchor="end" fill="#292724">Action step, gpt-6-luna</text>
+<rect x="270" y="214" width="442.4" height="34" rx="4" fill="#F2F0EC" stroke="#292724" stroke-width="1.5"/>
+<text x="720.4" y="236" font-size="15" font-weight="600" fill="#292724">79%</text>
+<text x="258" y="284" font-size="15" text-anchor="end" fill="#292724">+ fixes</text>
+<rect x="270" y="262" width="459.2" height="34" rx="4" fill="#F2F0EC" stroke="#292724" stroke-width="1.5"/>
+<text x="737.2" y="284" font-size="15" font-weight="600" fill="#292724">82%</text>
+<text x="258" y="332" font-size="15" text-anchor="end" fill="#292724">+ grounding and checks (V2)</text>
+<rect x="270" y="310" width="498.4" height="34" rx="4" fill="#F8B79B" stroke="#292724" stroke-width="1.5"/>
+<text x="776.4" y="332" font-size="15" font-weight="600" fill="#292724">89%</text>
+<text x="30" y="418" font-size="13" fill="#625C56">Tuned on this set; graders changed between stages. Held-out and unseen numbers are in docs/results.md.</text>
+</svg>

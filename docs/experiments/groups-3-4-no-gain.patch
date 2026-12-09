@@ -1,0 +1,355 @@
+diff --git a/modules/services/graphs/event_database/chat_action.py b/modules/services/graphs/event_database/chat_action.py
+index e9d3cb7..766ab1a 100644
+--- a/modules/services/graphs/event_database/chat_action.py
++++ b/modules/services/graphs/event_database/chat_action.py
+@@ -91,7 +91,10 @@ For each message choose one action:
+   or when a word fits two different things in this event's data ("extra costs": overspending or the
+   expenses titled as extras; "money left" for a part of the event that has no budget of its own). Do not
+   clarify what one reading of the data answers plainly, nor which role a team means: a team that spans
+-  several roles is all of them (spec.role "A | B").
++  several roles is all of them (spec.role "A | B"). Never clarify what one answer can cover for every
++  reading: items the message counts or names together ("3 track thu slide", "ca hai vu") are all of them
++  (query with text, or lookup of each); a person with only one item that fits the words is that item;
++  people who share a name the user wrote are answered each (code does it when spec.person is that name).
+ - overview: the message asks how the event as a whole is going, for a summary or a status report, what
+   needs attention, what is at risk, whether it is on track, or what to do next ("tinh hinh chung sao roi",
+   "co gi can lo khong", "co kip khong", "nen uu tien gi truoc", "give me a status update"). Code computes the event's figures and the points that
+@@ -177,7 +180,9 @@ class LookupAnswer(BaseModel):
+     found: bool = Field(True, description="False when the event's data does not record what was asked.")
+     others: list[int] | None = Field(default_factory=list, description=(
+         "Numbers of other candidates the user's words fit as well as the one used and that would give a "
+-        "different answer. Empty when the words point to one item, which is the usual case."))
++        "different answer: e.g. two tasks of the same person due the same day for \"the task due yesterday\", or "
++        "two videos for \"the video\" when nothing earlier names one. Empty when the words or the earlier turns "
++        "point to one item."))
+     answer: str = Field(description="The answer as HTML in <p> tags, in the user's language.")
+ 
+ 
+@@ -401,6 +406,42 @@ def impossible_period(spec: QuerySpec | None, today: str) -> QuerySpec | None:
+     return None
+ 
+ 
++def namesake_follow_up(action, last: dict, grounded, most: int = 3):
++    """A question back about a name several people share, on a follow-up of a task or expense question
++    ("con Tuan thi sao"), turned into that question again for the name: the builder then answers for each
++    of them (event_sql._answer_each_namesake). None when it does not apply.
++
++    A line asking the model for this was tried and it kept its question (checks.decision_findings)."""
++    spec = (last or {}).get("spec") or {}
++    if action.action != "clarify" or grounded is None or spec.get("subject") not in ("tasks", "expenses"):
++        return None
++    hits = [h for h in getattr(grounded, "people", None) or []
++            if getattr(h, "likely", None) is None and 2 <= len(getattr(h, "candidates", None) or []) <= most]
++    if len(hits) != 1:
++        return None
++    fields = {k: v for k, v in spec.items() if k in QuerySpec.model_fields}
++    fields.update(person=hits[0].said, person_words="")
++    try:
++        new_spec = QuerySpec(**fields)
++    except Exception:   # a saved spec from an older version: the question back stands
++        return None
++    return action.model_copy(update={"action": "query", "spec": new_spec, "spec2": None, "reply": ""})
++
++
++def late_means_overdue(spec: QuerySpec | None, message: str) -> QuerySpec | None:
++    """"late" (open past the deadline, or done after it) read as overdue when the message says nothing of
++    finished work; None when nothing changes. "co cai nao tre ko" and "which jobs are already late" ask
++    what is behind now: with finished-late tasks in, the answer listed work that was done."""
++    if spec is None or spec.subject != "tasks" or spec.status != "late":
++        return None
++    if _DONE.search(normalize_text(message or "")):
++        return None
++    return spec.model_copy(update={"status": "overdue"})
++
++
++_DONE = re.compile(r"\b(?:xong|hoan thanh|done|finish\w*|complet\w*|delivered|nop|da lam)\b")
++
++
+ def says_self(message: str) -> bool:
+     return bool(_FIRST_PERSON & set(re.findall(r"[a-z0-9]+", normalize_text(message or ""))))
+ 
+@@ -467,6 +508,42 @@ def sql_filters_to_asker(sql: str, asker: str | None, asker_id: int | None) -> b
+     return False
+ 
+ 
++def _mentions(text: str, value, ids) -> bool:
++    """The SQL names one of these ids as a number, or the value's words."""
++    if any(re.search(rf"(?<![\w.]){int(i)}(?!\w)", text) for i in ids if str(i).lstrip("-").isdigit()):
++        return True
++    words = normalize_text(str(value or ""))
++    return bool(words) and words in text
++
++
++def sql_misses(sql: str, spec: QuerySpec | None, values: dict) -> list:
++    """Filters the spec read from the message that model-written SQL does not apply, in words for a retry.
++
++    "which technical jobs are already late?" went to text-to-SQL with the category in its context, and the
++    SQL listed every late task of the event. Checked by names and ids in the text, not by running it: a
++    filter the SQL does keep in another form is never removed, at worst asked for once more."""
++    if not sql or spec is None or spec.subject not in ("tasks", "expenses"):
++        return []
++    text = normalize_text(sql)
++    out = []
++    for value in [x.strip() for x in re.split(r"\s*\|\s*", spec.category or "") if x.strip()]:
++        cid = (values.get("categories") or {}).get(value)
++        if not ("budget" in text and _mentions(text, value, [cid] if cid is not None else [])):
++            out.append(f"category '{value}'" + (f" (budget_id = {cid})" if cid is not None else ""))
++    if (spec.milestone or "").strip():
++        mid = (values.get("milestones") or {}).get(spec.milestone.strip())
++        if not ("milestone" in text and _mentions(text, spec.milestone, [mid] if mid is not None else [])):
++            out.append(f"milestone '{spec.milestone.strip()}'" + (f" (milestone_id = {mid})" if mid is not None else ""))
++    if spec.subject == "tasks" and spec.priority != "any" and "priority" not in text:
++        out.append(f"priority {spec.priority}")
++    if spec.subject == "tasks" and (spec.role or "").strip() and "role" not in text:
++        out.append(f"the tasks of the people with role '{spec.role.strip()}'")
++    if spec.subject == "tasks" and spec.status in ("overdue", "open", "todo", "in_progress", "done") \
++            and "status" not in text:
++        out.append(f"status {spec.status}")
++    return out
++
++
+ def title_only(spec: QuerySpec) -> QuerySpec | None:
+     """The same task list keeping only the title words; None when there is nothing to loosen.
+ 
+diff --git a/modules/services/graphs/event_database/checks.py b/modules/services/graphs/event_database/checks.py
+index c776908..5c692f8 100644
+--- a/modules/services/graphs/event_database/checks.py
++++ b/modules/services/graphs/event_database/checks.py
+@@ -155,8 +155,9 @@ FIELD_CUES = [
+         r"\b(?:qua han|tre han|tre deadline|bi tre|cham tien do|cham deadline|overdue|past due|behind schedule"
+         r"|missed (?:the )?deadline|is late|are late|running late)\b"),
+      lambda s: s.status in ("overdue", "late", "done_late") or bool(s.date_to),
+-     "The message asks about lateness: set status (overdue = open and past its deadline, late = any task"
+-     " past its deadline, done_late = finished after it)."),
++     "The message asks about lateness: set status (overdue = open and past its deadline, the usual reading;"
++     " late = overdue or finished after the deadline, only when the message counts finished work; done_late"
++     " = finished after it)."),
+     ("priority", re.compile(
+         r"\b(?:uu tien (?:cao|thap|trung binh)|khan cap|gap rut|urgent|(?:high|low|medium|top)[ -]priority"
+         r"|priority (?:is )?(?:high|low|medium))\b"),
+@@ -181,9 +182,17 @@ NO_CUE = {"subject", "measure", "group_by", "milestone", "category", "role", "te
+           "person_words"}   # the model's own note behind person 'me'; chat_action.WHOSE_PROMPT decides, not this
+ 
+ 
++# "leave out anything deleted": deleted tasks are never in a list or a count, so leaving them out needs no
++# field. Read as a row to exclude, it sent "which technical jobs are late? leave out anything deleted" to
++# text-to-SQL, which lost the category.
++_LEAVE_OUT_DELETED = re.compile(
++    r"\b(?:bo|loai|tru|ngoai tru|(?:khong|ko|k) (?:tinh|ke)|except|excluding|exclude|not counting|leave out"
++    r"|leaving out|ignore|ignoring)(?: \w+){0,3} (?:deleted|removed|da xoa|bi xoa|xoa)\w*\b")
++
++
+ def cue_findings(spec, message: str) -> list:
+     """Findings from FIELD_CUES for one spec; [(field, line)]."""
+-    text = normalize_text(message or "")
++    text = _LEAVE_OUT_DELETED.sub(" ", normalize_text(message or ""))
+     return [(field, line) for field, cue, said, line in FIELD_CUES if cue.search(text) and not said(spec)]
+ 
+ 
+diff --git a/modules/services/graphs/event_database/event_sql.py b/modules/services/graphs/event_database/event_sql.py
+index b9741fb..ee42d87 100644
+--- a/modules/services/graphs/event_database/event_sql.py
++++ b/modules/services/graphs/event_database/event_sql.py
+@@ -892,10 +892,16 @@ class EventChatbot:
+             action.spec = action.spec.model_copy(update={"person_part": asked["part"]})
+         return action, how
+ 
+-    def _drop_impossible_period(self, action, trace: dict) -> None:
+-        """A deadline window after today on overdue or late tasks finds nothing: the window goes."""
++    def _drop_impossible_period(self, action, trace: dict, message: str = "") -> None:
++        """Two status fixes before a task spec runs: "late" with no word of finished work is overdue, and a
++        deadline window from today on, on overdue or late tasks, finds nothing, so the window goes."""
+         if action.action != "query":
+             return
++        overdue = chat_action.late_means_overdue(action.spec, message)
++        if overdue is not None:
++            self.logger.info(f"'late' read as overdue (no finished work in the message): {message!r}")
++            trace["late_as_overdue"] = True
++            action.spec = overdue
+         fixed = chat_action.impossible_period(action.spec, query_builder.today_of(self.database).isoformat())
+         if fixed is not None:
+             self.logger.info(f"Dropped a period after today from a {fixed.status} spec: "
+@@ -1005,6 +1011,11 @@ class EventChatbot:
+                     self.logger.warning(f"Small talk still not a reply after the finding; fixed line used: {question!r}")
+                     action.action, action.spec, action.reply = "reply", None, checks.small_talk_reply(lang)
+                     trace["decision_forced"] = True
++            each = chat_action.namesake_follow_up(action, last, grounded, checks.ASSUME_MAX_PEOPLE)
++            if each is not None:
++                self.logger.info(f"Question back on a shared name turned into the previous question for it: "
++                                 f"{each.spec.person!r}")
++                action, trace["clarify_to_each"] = each, True
+             if chat_action.needs_sql(action):
+                 # The spec says what it cannot express: text-to-SQL, whatever action carried the spec. Left to
+                 # the label alone, the same message went to the builder in one run and to SQL in the next.
+@@ -1081,7 +1092,7 @@ class EventChatbot:
+                 if short is not None:
+                     self.logger.info(f"Person cut back to the name the user said ({short.person!r}): {question!r}")
+                     action.spec = short
+-                self._drop_impossible_period(action, trace)
++                self._drop_impossible_period(action, trace, question)
+                 result = self._run_spec(action.spec, values, project, uid, workspace_link)
+                 problem = chat_action.observation(action.spec, result)
+                 loose = chat_action.title_only(action.spec) if problem else None
+@@ -1119,7 +1130,7 @@ class EventChatbot:
+                         # A revision often writes the "me" filter back; the turn's memo answers, no new call.
+                         action, _ = self._settle_self(action, question, bool(last.get("asked_self")),
+                                                       values["people"].get(uid), conversation_id, whose)
+-                        self._drop_impossible_period(action, trace)
++                        self._drop_impossible_period(action, trace, question)
+                     result = (self._run_spec(action.spec, values, project, uid, workspace_link)
+                               if action.action == "query" and action.spec is not None else None)
+                     if result is None or action.spec.model_dump(exclude_defaults=True) == before:
+@@ -1344,6 +1355,17 @@ class EventChatbot:
+                                                 f"{asker or 'a team member'}; do not filter to them.)"})
+                         if retry.get("current_query") and retry["current_query"].is_valid:
+                             response, query = retry, retry["current_query"]
++                missed = chat_action.sql_misses(query.statement if query else "", spec, values)
++                if missed:
++                    # The SQL lost filters the spec read from the message: one more try that names them.
++                    self.logger.info(f"SQL left out {missed}; retrying: {question!r}")
++                    trace["sql_missed"] = missed
++                    retry = self.sql_only_workflow.invoke({
++                        **state, "current_query": None, "attempts": 0, "error_message": None,
++                        "current_question": f"{state['current_question']}\n(The query must keep these filters "
++                                            f"from the message: {'; '.join(missed)}.)"})
++                    if retry.get("current_query") and retry["current_query"].is_valid:
++                        response, query = retry, retry["current_query"]
+                 rows = query.result if query and query.is_valid and isinstance(query.result, list) else []
+                 out.update(answer=self._with_reading(assumed, response.get("answer") or ""),
+                            question_type=state["question_type"].value,
+diff --git a/modules/services/graphs/event_database/query_builder.py b/modules/services/graphs/event_database/query_builder.py
+index e1820fd..963ad20 100644
+--- a/modules/services/graphs/event_database/query_builder.py
++++ b/modules/services/graphs/event_database/query_builder.py
+@@ -106,8 +106,9 @@ Fields (leave the rest null):
+ - also_person (tasks): a second person who must be on the same task as person, as assignee or helper
+   ("tasks Khoa and I are both on" -> person me, also_person Khoa).
+ - status: todo, in_progress, done, open (not done), overdue (not done and past deadline), late (overdue or
+-  done after the deadline), done_late, done_on_time, deleted (tasks removed from the event; only this status
+-  shows them).
++  done after the deadline: only when the message counts finished work too, "ke ca viec da xong tre"),
++  done_late, done_on_time, deleted (tasks removed from the event; only this status shows them). "late",
++  "behind", "tre", "cham" alone mean overdue.
+ - milestone: one value from the list above.
+ - category: one value from the list, or several joined with ' | ' ("venue and decor together"). Also filters
+   tasks and expenses. A word for a kind of work or an area of the event ("the tech side", "catering",
+@@ -164,7 +165,7 @@ Examples (spec fields not shown are null):
+ - "tong tien cuoi tru het khoan da chi" -> subject budgets, measure total
+ {one_item}
+ Vietnamese: viec = task, khoan chi = expense, hang muc = category, ngan sach = budget, cot moc = milestone,
+-qua han / tre han (still open) = overdue, tre (incl. done after the deadline) = late, xong = done,
++qua han / tre han / tre / cham = overdue, xong tre / nop muon (finished after the deadline) = done_late, xong = done,
+ chua xong / con (about tasks) = open, con / con lai / du / am (about money) = remaining budget (subject budgets),
+ coc = deposit, tr / cu = million, k = thousand, ks = khach san (hotel), nh = nha hang (restaurant),
+ phat sinh = extra cost, ho / giup / dum + a pronoun = "for me" (a request, not "my tasks").
+diff --git a/tests/test_checks.py b/tests/test_checks.py
+index cac059a..adfb90d 100644
+--- a/tests/test_checks.py
++++ b/tests/test_checks.py
+@@ -205,3 +205,10 @@ def test_question_back_after_an_answer_about_one_item_is_read_as_a_follow_up(ind
+     line = ck.decision_findings("clarify", "ai lam vay", g(index, "ai lam vay"), last)
+     assert "lookup" in line and "Thu\u00ea xe" in line
+     assert ck.decision_findings("lookup", "ai lam vay", g(index, "ai lam vay"), last) is None
++
++
++def test_leaving_out_deleted_tasks_needs_no_sql():
++    # Deleted tasks are never listed, so "leave out anything deleted" is not a row to exclude.
++    assert fields("which technical jobs are already late? leave out anything deleted", status="overdue") == []
++    assert fields("liet ke viec qua han, khong tinh viec da xoa", status="overdue") == []
++    assert fields("tong tien nha hang, bo tien coc ra nhe") == ["unsupported"]
+diff --git a/tests/test_query_builder.py b/tests/test_query_builder.py
+index 5dcc733..c38115c 100644
+--- a/tests/test_query_builder.py
++++ b/tests/test_query_builder.py
+@@ -419,3 +419,45 @@ def test_a_period_after_today_cannot_hold_overdue_tasks():
+     assert ca.impossible_period(spec, "2026-12-08") is None                     # the window has started
+     assert ca.impossible_period(spec.model_copy(update={"status": "open"}), "2026-12-03") is None
+     assert ca.impossible_period(spec.model_copy(update={"date_field": "created"}), "2026-12-03") is None
++
++
++# ---------- asking back only when needed, "late", and SQL that keeps the spec's filters
++
++class _Hit:
++    def __init__(self, said, n, likely=None):
++        self.said, self.candidates, self.likely = said, [object()] * n, likely
++
++
++def test_a_question_back_on_a_shared_name_in_a_follow_up_asks_the_question_again_for_it():
++    grounded = type("G", (), {"people": [_Hit("Tuan", 2)]})()
++    ask = ca.ChatAction(action="clarify", question="con Tuan thi sao", reply="Tuan nao?")
++    last = {"spec": {"subject": "tasks", "date_from": "2026-12-04", "date_to": "2026-12-04", "person": "Huy"}}
++    each = ca.namesake_follow_up(ask, last, grounded)
++    assert each.action == "query" and each.spec.person == "Tuan" and each.spec.date_from == "2026-12-04"
++    # Not: no task question before, a name one person has, too many people, or an answer that is not a question.
++    assert ca.namesake_follow_up(ask, {"spec": {"subject": "budgets"}}, grounded) is None
++    assert ca.namesake_follow_up(ask, last, type("G", (), {"people": [_Hit("Tuan", 1)]})()) is None
++    assert ca.namesake_follow_up(ask, last, type("G", (), {"people": [_Hit("Linh", 5)]})()) is None
++    assert ca.namesake_follow_up(ask, last, type("G", (), {"people": [_Hit("Tuan", 2, likely=object())]})()) is None
++    assert ca.namesake_follow_up(ask.model_copy(update={"action": "query"}), last, grounded) is None
++
++
++def test_late_alone_means_overdue():
++    late = qb.QuerySpec(subject="tasks", status="late")
++    assert ca.late_means_overdue(late, "co cai nao tre ko").status == "overdue"
++    assert ca.late_means_overdue(late, "which technical jobs are already late?").status == "overdue"
++    assert ca.late_means_overdue(late, "ke ca viec da xong tre nua") is None
++    assert ca.late_means_overdue(late, "tasks finished or still open past the deadline") is None
++    assert ca.late_means_overdue(qb.QuerySpec(subject="tasks", status="overdue"), "tre") is None
++
++
++def test_sql_that_loses_the_specs_filters(values):
++    spec = qb.QuerySpec(subject="tasks", status="overdue", category="Venue", milestone="Engagement", priority="high")
++    lost = ca.sql_misses("SELECT title FROM planz_tasks WHERE deleted = 0 AND deadline < NOW()", spec, values)
++    assert lost == ["category 'Venue' (budget_id = 1)", "milestone 'Engagement' (milestone_id = 1)",
++                    "priority high", "status overdue"]
++    kept = ("SELECT title FROM planz_tasks t JOIN planz_budgets b ON b.id = t.budget_id WHERE b.title = 'Venue'"
++            " AND t.milestone_id = 1 AND t.priority_id = 3 AND t.status_id IN (1, 2) AND t.deadline < NOW()")
++    assert ca.sql_misses(kept, spec, values) == []
++    assert ca.sql_misses("SELECT 1", None, values) == [] and ca.sql_misses("", spec, values) == []
++    assert ca.sql_misses("SELECT 1", qb.QuerySpec(subject="budgets", category="Venue"), values) == []
+diff --git a/tests/test_sql_agent.py b/tests/test_sql_agent.py
+index bb00af1..84116b5 100644
+--- a/tests/test_sql_agent.py
++++ b/tests/test_sql_agent.py
+@@ -706,6 +706,20 @@ def test_a_shared_name_with_a_short_answer_is_answered_for_each_person(monkeypat
+     assert "already answer for each of them" in answer_prompt and out["trace"]["namesakes"] == "each"
+ 
+ 
++def test_a_question_back_on_a_shared_name_in_a_follow_up_is_answered_for_each(monkeypatch, tmp_path, planz):
++    """"con Minh thi sao" after a question about open tasks, with two people named Minh: the model asks which
++    one; code asks the previous question again for the name, and the builder answers for each of them."""
++    planz._execute("UPDATE planz_users SET first_name = 'Minh' WHERE id = 3")   # Minh Tran and Minh Nguyen
++    llm = FakeLLM({"ChatAction": [_action(action="query", question="Open tasks?", spec=_spec(subject="tasks", status="open"))]
++                   + [_action(action="clarify", question="con Minh thi sao", reply="Minh nao?")] * 2})
++    bot = _act_bot(monkeypatch, tmp_path, planz, llm)
++    bot.answer_with_details("c1", "which tasks are still open?", 7, 5, "")
++    out = bot.answer_with_details("c1", "con Minh thi sao", 7, 5, "")
++    assert out["trace"]["clarify_to_each"] is True and out["trace"]["namesakes"] == "each"
++    assert out["trace"]["spec"] == {"subject": "tasks", "person": "Minh", "status": "open"}
++    assert {r["for_person"] for r in out["rows"]} == {"Minh Tran", "Minh Nguyen"}
++
++
+ def test_a_shared_name_with_a_long_answer_asks_which_one_with_sizes(monkeypatch, tmp_path, planz):
+     """With options turned off the model words the question back, told the size behind each name."""
+     monkeypatch.setenv("PLANZ_CHAT_OPTIONS", "0")
+@@ -1088,6 +1102,20 @@ def test_sql_that_keeps_only_the_asker_is_asked_again(monkeypatch, tmp_path, pla
+     assert len(prompts) == 2 and "do not filter to them" in prompts[1] and "assigned_to" not in out["query"]
+ 
+ 
++def test_sql_that_loses_a_filter_of_the_spec_is_asked_again(monkeypatch, tmp_path, planz):
++    """The spec read the Venue category; the first SQL lists the late tasks of the whole event."""
++    every = "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND status_id IN (1, 2)"
++    venue = every + " AND budget_id = 1"
++    llm = FakeLLM({"ChatAction": [_action(action="sql", question="Venue tasks still open", topic="tasks",
++                                          spec=_spec(subject="tasks", category="Venue", status="open",
++                                                     unsupported="a condition between two columns"))],
++                   "QueryResponse": [_query(every), _query(venue)]})
++    out = _act_bot(monkeypatch, tmp_path, planz, llm).answer_with_details("c1", "venue tasks still open?", 7, 5, "")
++    prompts = [p for k, p in llm.calls if k == "QueryResponse"]
++    assert out["trace"]["sql_missed"] == ["category 'Venue' (budget_id = 1)"]
++    assert len(prompts) == 2 and "must keep these filters" in prompts[1] and "budget_id = 1" in out["query"]
++
++
+ def test_sql_for_the_asker_is_kept_when_they_asked(monkeypatch, tmp_path, planz):
+     mine = "SELECT title FROM planz_tasks WHERE project_id = 7 AND deleted = 0 AND assigned_to = 5"
+     """The small question says the message asks for the asker's own rows."""

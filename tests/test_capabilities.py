@@ -12,7 +12,7 @@ from fake_planz import ME, PROJECT, make_fake_db
 caps = import_graph_module("modules.services.graphs.event_database.capabilities")
 qb = import_graph_module("modules.services.graphs.event_database.query_builder")
 
-REALISTIC = Path(__file__).parent / "realistic"
+REALISTIC = Path(__file__).resolve().parents[1] / "evals"
 
 
 @pytest.fixture(scope="module")

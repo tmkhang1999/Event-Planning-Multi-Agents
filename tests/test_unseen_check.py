@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("check_messages", ROOT / "tests/realistic/heldout/check_messages.py")
+spec = importlib.util.spec_from_file_location("check_messages", ROOT / "evals/heldout/check_messages.py")
 check = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(check)
 
@@ -82,7 +82,7 @@ def test_the_labels_decide_the_kind():
 
 
 def test_the_checker_and_the_writer_prompt_state_the_same_quotas():
-    prompt = (ROOT / "tests/realistic/unseen/prompts/03_persona_writer.txt").read_text(encoding="utf-8")
+    prompt = (ROOT / "evals/unseen/prompts/03_persona_writer.txt").read_text(encoding="utf-8")
     for intent, n in check.INTENT_QUOTA.items():
         assert f"  {intent} {n} " in prompt, intent
     assert sum(check.INTENT_QUOTA.values()) == check.MESSAGES_PER_PERSONA == 30
@@ -94,5 +94,5 @@ def test_the_checker_and_the_writer_prompt_state_the_same_quotas():
 
 
 def test_the_unseen_dataset_has_a_name():
-    source = (ROOT / "tests/realistic/real_db.py").read_text(encoding="utf-8")
+    source = (ROOT / "evals/real_db.py").read_text(encoding="utf-8")
     assert '"unseen": HERE / "unseen" / "data" / "dataset4.json"' in source

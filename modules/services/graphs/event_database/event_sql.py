@@ -818,7 +818,7 @@ class EventChatbot:
     def first_action(self, conversation_id: str, question: str, project_id, user_id) -> dict:
         """The action step alone: what the model decides first, before any check, query or answer.
 
-        For tests/realistic/stage_eval.py, which scores this stage against labelled messages. Nothing is
+        For evals/stage_eval.py, which scores this stage against labelled messages. Nothing is
         saved to the conversation. Returns {action: ChatAction, grounding: str, asker: str | None}."""
         project = parse_project_id(project_id)
         last = self.memory.last_state(conversation_id)

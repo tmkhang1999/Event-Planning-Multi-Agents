@@ -1126,7 +1126,7 @@
     els.modeDot = document.getElementById('mode-dot');
     els.mock = document.getElementById('set-mock');
     els.base = document.getElementById('set-base');
-    // Served by the local chat server (tests/realistic/chat_server.py), the API is on this same origin.
+    // Served by the local chat server (evals/chat_server.py), the API is on this same origin.
     if (/^https?:$/.test(window.location.protocol)) els.base.value = window.location.origin;
     els.authType = document.getElementById('set-auth-type');
     els.auth = document.getElementById('set-auth');

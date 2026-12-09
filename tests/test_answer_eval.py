@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 SPEC = importlib.util.spec_from_file_location(
-    "answer_eval_v2", Path(__file__).parent / "realistic" / "answer_eval.py")
+    "answer_eval_v2", Path(__file__).resolve().parents[1] / "evals" / "answer_eval.py")
 ev = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ev)
 

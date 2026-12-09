@@ -1,4 +1,4 @@
-"""The extra realistic messages (tests/realistic/extra): same shape as the dev2 set, and every reference
+"""The extra realistic messages (evals/extra): same shape as the dev2 set, and every reference
 is reproduced by its own SQL on the dev2 database. No model call: this only guards the files."""
 import json
 from collections import Counter
@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-REALISTIC = Path(__file__).parent / "realistic"
+REALISTIC = Path(__file__).resolve().parents[1] / "evals"
 EXTRA = REALISTIC / "extra"
 
 LANGS = {"vi", "vi_no_diacritics", "en", "mixed"}

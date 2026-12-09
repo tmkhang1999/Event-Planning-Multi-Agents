@@ -14,5 +14,6 @@ static/history
 docker-compose.yml
 Dockerfile
 README.md
-build-app.sh
-LICENSE
+LICENSEevals/
+docs/
+tests/

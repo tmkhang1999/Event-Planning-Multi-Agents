@@ -1,6 +1,6 @@
 """The query builder against the gold specs of the realistic events: a gold spec must return the reference rows.
 
-No model and no network: this is the "build" stage of tests/realistic/stage_eval.py as a regression test, so a
+No model and no network: this is the "build" stage of evals/stage_eval.py as a regression test, so a
 change to the builder that breaks a question it could answer fails here, not in a paid run."""
 import json
 import sys
@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-REALISTIC = Path(__file__).resolve().parent / "realistic"
+REALISTIC = Path(__file__).resolve().parents[1] / "evals"
 
 
 @pytest.mark.parametrize("name", ["dev", "dev2"])

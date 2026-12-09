@@ -1,0 +1,2467 @@
+{
+ "note": "Saved planner outputs for the writing-quality eval (December 2026). 'model' is hidden from hand scorers.",
+ "plans": [
+  {
+   "id": "P01",
+   "case": "vn-gio",
+   "model": "gemma4:12b",
+   "input": {
+    "purpose": "dam gio ong noi",
+    "guests": "30 nguoi",
+    "budget": "1tr5 moi mam, 5 mam",
+    "deadline": "ram thang 7"
+   },
+   "currency": "VND",
+   "summary": "T\u1ed5 ch\u1ee9c l\u1ec5 \u0111\u00e1m gi\u1ed7 \u00f4ng n\u1ed9i v\u1edbi quy m\u00f4 30 kh\u00e1ch. Ng\u00e2n s\u00e1ch c\u1ee7a ng\u01b0\u1eddi d\u00f9ng l\u00e0: 1tr5 moi mam, 5 mam. T\u1ed5ng chi ph\u00ed d\u1ef1 ki\u1ebfn l\u00e0: 7500000 (Planned total is within the budget, 0 left.). L\u1eddi khuy\u00ean v\u1ec1 ng\u00e2n s\u00e1ch: 7,500,000 VN\u0110. C\u00e1c c\u00f4ng vi\u1ec7c c\u1ea7n th\u1ef1c hi\u1ec7n nh\u01b0 sau: \n\n1. L\u1eadp danh s\u00e1ch th\u1ef1c \u0111\u01a1n v\u00e0 \u0111\u1eb7t ti\u1ec7c: Ho\u00e0n th\u00e0nh tr\u01b0\u1edbc ng\u00e0y R\u1eb1m th\u00e1ng 7.\n2. Chu\u1ea9n b\u1ecb m\u00e2m c\u00fang v\u00e0 \u0111\u1ed3 l\u1ec5: Ho\u00e0n th\u00e0nh tr\u01b0\u1edbc ng\u00e0y R\u1eb1m th\u00e1ng 7.\n3. S\u1eafp x\u1ebfp b\u00e0n gh\u1ebf v\u00e0 kh\u00f4ng gian th\u1edd t\u1ef1: Ho\u00e0n th\u00e0nh tr\u01b0\u1edbc ng\u00e0y R\u1eb1m th\u00e1ng 7.\n4. Chu\u1ea9n b\u1ecb hoa t\u01b0\u01a1i v\u00e0 tr\u00e1i c\u00e2y: Ho\u00e0n th\u00e0nh tr\u01b0\u1edbc ng\u00e0y R\u1eb1m th\u00e1ng 7.",
+   "tables": {
+    "Before the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (VND)"
+     ],
+     [
+      "L\u1eadp k\u1ebf ho\u1ea1ch t\u1ed5ng th\u1ec3 v\u00e0 ch\u1ecdn th\u1ef1c \u0111\u01a1n 5 m\u00e2m",
+      "4 gi\u1edd",
+      "12 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "T\u1ed5ng c\u1ed9ng",
+      "29 gi\u1edd",
+      "12 tu\u1ea7n tr\u01b0\u1edbc",
+      "7,500,000"
+     ],
+     [
+      "\u0110\u1eb7t d\u1ecbch v\u1ee5 n\u1ea5u ti\u1ec7c v\u00e0 \u0111\u1eb7t m\u00e2m c\u00fang",
+      "3 gi\u1edd",
+      "10 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "\u0110\u1eb7t mua \u0111\u1ed3 l\u1ec5 v\u00e0 v\u1eadt ph\u1ea9m c\u00fang b\u00e1i",
+      "5 gi\u1edd",
+      "8 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "Chu\u1ea9n b\u1ecb danh s\u00e1ch 30 kh\u00e1ch m\u1eddi v\u00e0 g\u1eedi th\u00f4ng b\u00e1o",
+      "2 gi\u1edd",
+      "6 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "Thu\u00ea b\u00e0n gh\u1ebf v\u00e0 chu\u1ea9n b\u1ecb kh\u00f4ng gian s\u00e2n v\u01b0\u1eddn/nh\u00e0",
+      "3 gi\u1edd",
+      "4 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "Mua s\u1eafm v\u00e0 trang tr\u00ed kh\u00f4ng gian c\u00fang b\u00e1i",
+      "6 gi\u1edd",
+      "2 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "Chu\u1ea9n b\u1ecb th\u1ef1c \u0111\u01a1n v\u00e0 ki\u1ec3m tra s\u1ed1 l\u01b0\u1ee3ng m\u00e2m",
+      "4 gi\u1edd",
+      "1 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "X\u00e1c nh\u1eadn l\u1ea1i v\u1edbi \u0111\u01a1n v\u1ecb n\u1ea5u ti\u1ec7c v\u00e0 chu\u1ea9n b\u1ecb l\u1ec5 v\u1eadt",
+      "2 gi\u1edd",
+      "3 ng\u00e0y tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "Ghi ch\u00fa: T\u1ed5ng ng\u00e2n s\u00e1ch 7,500,000 VND (1,500,000 x 5 m\u00e2m)",
+      "0",
+      "1 ng\u00e0y tr\u01b0\u1edbc",
+      ""
+     ],
+     [
+      "Total",
+      "58",
+      "",
+      "7500000"
+     ]
+    ],
+    "On the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget"
+     ],
+     [
+      "B\u00e0y bi\u1ec7n b\u00e0n gh\u1ebf v\u00e0 trang tr\u00ed kh\u00f4ng gian",
+      "3 gi\u1edd",
+      "S\u00e1ng ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "S\u1eafp x\u1ebfp m\u00e2m c\u00fang v\u00e0 b\u00e0y bi\u1ec7n \u0111\u1ed3 l\u1ec5",
+      "2 gi\u1edd",
+      "Tr\u01b0\u1edbc gi\u1edd h\u00e0nh l\u1ec5",
+      "0"
+     ],
+     [
+      "\u0110\u00f3n ti\u1ebfp kh\u00e1ch m\u1eddi v\u00e0 \u1ed5n \u0111\u1ecbnh ch\u1ed7 ng\u1ed3i",
+      "1 gi\u1edd",
+      "Tr\u01b0\u1edbc khi b\u1eaft \u0111\u1ea7u",
+      "0"
+     ],
+     [
+      "Th\u1ef1c hi\u1ec7n nghi l\u1ec5 c\u00fang b\u00e1i v\u00e0 th\u1ee5 l\u1ed9c",
+      "2 gi\u1edd",
+      "Trong s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Ph\u1ee5c v\u1ee5 ti\u1ec7c m\u1eb7n cho 30 kh\u00e1ch",
+      "2 gi\u1edd",
+      "Trong s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Qu\u1ea3n l\u00fd r\u00e1c th\u1ea3i v\u00e0 v\u1ec7 sinh khu v\u1ef1c",
+      "1 gi\u1edd",
+      "Trong s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Thu d\u1ecdn b\u00e0n gh\u1ebf v\u00e0 chu\u1ea9n b\u1ecb d\u1ecdn d\u1eb9p",
+      "1 gi\u1edd",
+      "Sau khi k\u1ebft th\u00fac",
+      "0"
+     ],
+     [
+      "T\u1ed5ng c\u1ed9ng",
+      "12",
+      "Th\u1eddi gian s\u1ef1 ki\u1ec7n",
+      "0"
+     ]
+    ],
+    "After the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget"
+     ],
+     [
+      "Thu d\u1ecdn \u0111\u1ed3 l\u1ec5 v\u00e0 v\u1ec7 sinh s\u1ea1ch s\u1ebd",
+      "3 gi\u1edd",
+      "1 ng\u00e0y sau",
+      "0"
+     ],
+     [
+      "T\u1ed5ng k\u1ebft chi ph\u00ed v\u00e0 thanh to\u00e1n cho \u0111\u01a1n v\u1ecb n\u1ea5u ti\u1ec7c",
+      "2 gi\u1edd",
+      "2 ng\u00e0y sau",
+      "0"
+     ],
+     [
+      "L\u01b0u tr\u1eef h\u00ecnh \u1ea3nh v\u00e0 c\u1ea3m \u01a1n kh\u00e1ch m\u1eddi",
+      "1 gi\u1edd",
+      "3 ng\u00e0y sau",
+      "0"
+     ],
+     [
+      "T\u1ed5ng c\u1ed9ng",
+      "6",
+      "1 ng\u00e0y sau",
+      "0"
+     ]
+    ]
+   },
+   "budget_check": {
+    "budget_limit": "7500000",
+    "planned_total": "7500000",
+    "status": "within_budget"
+   }
+  },
+  {
+   "id": "P02",
+   "case": "fr-wedding",
+   "model": "gemma4:12b",
+   "input": {
+    "purpose": "wedding",
+    "guests": "80 guests",
+    "budget": "40,000 EUR",
+    "deadline": "12/06/2027",
+    "location": "Lyon, France"
+   },
+   "currency": "EUR",
+   "summary": "Plan a wedding for 80 guests in Lyon, France, with a deadline of 12/06/2027. User budget: 40,000 EUR. Planned total: 31000 (Planned total is within the budget, 9000 left.) Suggested budget (advice only): 31,000 EUR.",
+   "tables": {
+    "Before the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (EUR)"
+     ],
+     [
+      "Budget allocation and planning",
+      "10 hours",
+      "5 months before",
+      "0"
+     ],
+     [
+      "Venue scouting and booking (Lyon)",
+      "15 hours",
+      "5 months before",
+      "5000"
+     ],
+     [
+      "Hire Wedding Planner and Lead Coordinator",
+      "12 hours",
+      "5 months before",
+      "3000"
+     ],
+     [
+      "Guest list compilation",
+      "10 hours",
+      "5 months before",
+      "0"
+     ],
+     [
+      "Catering selection and tasting",
+      "20 hours",
+      "5 months before",
+      "10000"
+     ],
+     [
+      "Photography and Videography booking",
+      "8 hours",
+      "4 months before",
+      "4000"
+     ],
+     [
+      "Music and Entertainment booking",
+      "8 hours",
+      "4 months before",
+      "2000"
+     ],
+     [
+      "Wedding attire and accessories",
+      "15 hours",
+      "4 months before",
+      "2000"
+     ],
+     [
+      "Decoration and Floral design",
+      "12 hours",
+      "3 months before",
+      "3000"
+     ],
+     [
+      "Equipment rental (Lighting, Sound, Furniture)",
+      "8 hours",
+      "3 months before",
+      "1000"
+     ],
+     [
+      "Permits and Insurance",
+      "5 hours",
+      "2 months before",
+      "500"
+     ],
+     [
+      "Invitations and RSVP management",
+      "15 hours",
+      "2 months before",
+      "500"
+     ],
+     [
+      "Final vendor confirmations",
+      "10 hours",
+      "2 months before",
+      "0"
+     ],
+     [
+      "Final walkthrough and timeline review",
+      "6 hours",
+      "1 month before",
+      "0"
+     ],
+     [
+      "Total",
+      "154",
+      "20 months",
+      "31000"
+     ]
+    ],
+    "On the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (EUR)"
+     ],
+     [
+      "Venue setup and decor installation",
+      "8 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Vendor arrival and briefing",
+      "2 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Guest arrival and reception",
+      "3 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Ceremony coordination",
+      "1 hour",
+      "On event day",
+      "0"
+     ],
+     [
+      "Catering and meal service",
+      "4 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Live music and entertainment",
+      "3 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Event flow management",
+      "6 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Venue cleanup and strike",
+      "3 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Total",
+      "30",
+      "1 day",
+      "0"
+     ]
+    ],
+    "After the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (EUR)"
+     ],
+     [
+      "Equipment return and logistics",
+      "4 hours",
+      "1 day after",
+      "0"
+     ],
+     [
+      "Vendor final payments",
+      "3 hours",
+      "2 days after",
+      "0"
+     ],
+     [
+      "Photo/Video content review",
+      "2 hours",
+      "3 days after",
+      "0"
+     ],
+     [
+      "Financial reconciliation and closure",
+      "3 hours",
+      "1 week after",
+      "0"
+     ],
+     [
+      "Total",
+      "12",
+      "1 week",
+      "0"
+     ]
+    ]
+   },
+   "budget_check": {
+    "budget_limit": "40000",
+    "planned_total": "31000",
+    "status": "within_budget"
+   }
+  },
+  {
+   "id": "P03",
+   "case": "fr-wedding",
+   "model": "gpt-4o-mini",
+   "input": {
+    "purpose": "wedding",
+    "guests": "80 guests",
+    "budget": "40,000 EUR",
+    "deadline": "12/06/2027",
+    "location": "Lyon, France"
+   },
+   "currency": "EUR",
+   "summary": "Plan a wedding for 80 guests in Lyon, France with a budget of 40,000 EUR. The planned total is 26,600 EUR, which is within the budget, leaving 13,400 EUR remaining. Suggested budget is 30,000 EUR as advice.",
+   "tables": {
+    "Before the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (EUR)"
+     ],
+     [
+      "Budget review and adjustments",
+      "4 hours",
+      "6 months before",
+      "0"
+     ],
+     [
+      "Guest list preparation",
+      "10 hours",
+      "5 months before",
+      "0"
+     ],
+     [
+      "Venue scouting and selection",
+      "15 hours",
+      "5 months before",
+      "1,500"
+     ],
+     [
+      "Hire Wedding Planner and Vendors (Optional)",
+      "20 hours",
+      "5 months before",
+      "2,000"
+     ],
+     [
+      "Permits and licenses",
+      "5 hours",
+      "4 months before",
+      "100"
+     ],
+     [
+      "Finalize venue booking",
+      "5 hours",
+      "4 months before",
+      "3,000"
+     ],
+     [
+      "Weather contingency planning",
+      "4 hours",
+      "4 months before",
+      "0"
+     ],
+     [
+      "Live music booking",
+      "10 hours",
+      "3 months before",
+      "1,500"
+     ],
+     [
+      "Catering arrangement",
+      "25 hours",
+      "3 months before",
+      "10,000"
+     ],
+     [
+      "Decor and theme design",
+      "15 hours",
+      "2 months before",
+      "3,000"
+     ],
+     [
+      "Equipment rental (chairs, tables, etc.)",
+      "10 hours",
+      "1 month before",
+      "1,500"
+     ],
+     [
+      "Wedding attire and accessories",
+      "10 hours",
+      "1 month before",
+      "1,500"
+     ],
+     [
+      "Photography and videography",
+      "12 hours",
+      "1 month before",
+      "2,000"
+     ],
+     [
+      "Transport for Guests (Optional)",
+      "5 hours",
+      "1 month before",
+      "500"
+     ],
+     [
+      "Event timeline and schedule",
+      "6 hours",
+      "2 weeks before",
+      "0"
+     ],
+     [
+      "Vendor finalizations",
+      "10 hours",
+      "2 weeks before",
+      "0"
+     ],
+     [
+      "Vendor confirmation",
+      "3 hours",
+      "1 week before",
+      "0"
+     ],
+     [
+      "Total",
+      "169",
+      "6 months",
+      "26600"
+     ]
+    ],
+    "On the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (EUR)"
+     ],
+     [
+      "Venue setup",
+      "6 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Vendor coordination",
+      "4 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Live music coordination",
+      "5 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Photography and videography",
+      "5 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Guest reception and assistance",
+      "3 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Wedding ceremony",
+      "1 hour",
+      "On event day",
+      "0"
+     ],
+     [
+      "Catering service",
+      "3 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Event management",
+      "6 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Emergency handling",
+      "5 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Venue cleanup",
+      "4 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Vendor payments",
+      "1 hour",
+      "On event day",
+      "0"
+     ],
+     [
+      "Feedback collection",
+      "1 hour",
+      "On event day",
+      "0"
+     ],
+     [
+      "Total",
+      "44",
+      "1 day",
+      "0"
+     ]
+    ],
+    "After the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (EUR)"
+     ],
+     [
+      "Equipment return",
+      "2 hours",
+      "1 day after",
+      "0"
+     ],
+     [
+      "Event review",
+      "1 hour",
+      "2 days after",
+      "0"
+     ],
+     [
+      "Financial closure",
+      "2 hours",
+      "2 days after",
+      "0"
+     ],
+     [
+      "Total",
+      "5",
+      "2 days",
+      "0"
+     ]
+    ]
+   },
+   "budget_check": {
+    "budget_limit": "40000",
+    "planned_total": "26600",
+    "status": "within_budget"
+   }
+  },
+  {
+   "id": "P04",
+   "case": "sg-offsite",
+   "model": "gemma4:12b",
+   "input": {
+    "purpose": "company offsite, 2 days",
+    "guests": "25 people",
+    "budget": "15000 USD",
+    "deadline": "15/03/2027",
+    "location": "Singapore"
+   },
+   "currency": "USD",
+   "summary": "Plan a 2-day company offsite for 25 people in Singapore by March 15, 2027. User budget: 15000 USD. Planned total: 12000 (Planned total is within the budget, 3000 left.). Suggested budget (advice only): 15,000 USD. Tasks: 1. Venue Scouting and Booking (Deadline: 30/06/2026), 2. Catering and Menu Selection (Deadline: 15/08/2026), 3. Activity and Workshop Scheduling (Deadline: 01/10/2026), 4. Logistics and Transportation Arrangement (Deadline: 01/11/2026), 5. Final Coordination and On-site Management (Deadline: 15/03/2027).",
+   "tables": {
+    "Before the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (USD)"
+     ],
+     [
+      "Permits and Insurance Documentation",
+      "8 hours",
+      "3 months before",
+      "0"
+     ],
+     [
+      "Venue Selection and Booking (Singapore)",
+      "15 hours",
+      "2 months before",
+      "3,000"
+     ],
+     [
+      "Contracting Catering and Transport Services",
+      "10 hours",
+      "2 months before",
+      "2,500"
+     ],
+     [
+      "Defining Offsite Objectives and Agenda",
+      "12 hours",
+      "2 months before",
+      "0"
+     ],
+     [
+      "Guest List Finalization and RSVP Tracking",
+      "8 hours",
+      "2 months before",
+      "0"
+     ],
+     [
+      "Booking Accommodations for 25 Guests",
+      "20 hours",
+      "2 months before",
+      "4,000"
+     ],
+     [
+      "Menu Planning and Dietary Requirement Collection",
+      "10 hours",
+      "2 months before",
+      "0"
+     ],
+     [
+      "Activity Planning (Team Building/Workshops)",
+      "30 hours",
+      "2 months before",
+      "1,000"
+     ],
+     [
+      "Theme Design and Branding Materials",
+      "15 hours",
+      "2 months before",
+      "500"
+     ],
+     [
+      "Equipment Rental (AV, Whiteboards, etc.)",
+      "10 hours",
+      "2 months before",
+      "500"
+     ],
+     [
+      "Final Logistics Confirmation and Briefing",
+      "20 hours",
+      "2 weeks before",
+      "0"
+     ],
+     [
+      "Total",
+      "158",
+      "10 months",
+      "11500"
+     ]
+    ],
+    "On the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (USD)"
+     ],
+     [
+      "Venue Setup and Registration Desk",
+      "4 hours",
+      "Morning of Day 1",
+      "0"
+     ],
+     [
+      "Day 1: Opening Session and Team Building",
+      "8 hours",
+      "Day 1",
+      "0"
+     ],
+     [
+      "Lunch and Networking Break",
+      "2 hours",
+      "Day 1",
+      "0"
+     ],
+     [
+      "Day 1: Afternoon Strategy Workshops",
+      "4 hours",
+      "Day 1",
+      "0"
+     ],
+     [
+      "Dinner and Evening Social",
+      "4 hours",
+      "Day 1",
+      "500"
+     ],
+     [
+      "Day 2: Review and Action Planning",
+      "6 hours",
+      "Day 2",
+      "0"
+     ],
+     [
+      "Closing Remarks and Awards",
+      "2 hours",
+      "Day 2",
+      "0"
+     ],
+     [
+      "Ongoing Logistics Management",
+      "10 hours",
+      "Ongoing",
+      "0"
+     ],
+     [
+      "Venue Cleanup and Pack-up",
+      "3 hours",
+      "End of Day 2",
+      "0"
+     ],
+     [
+      "Total",
+      "43",
+      "2 days",
+      "500"
+     ]
+    ],
+    "After the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (USD)"
+     ],
+     [
+      "Immediate Feedback Collection",
+      "3 hours",
+      "1 day after",
+      "0"
+     ],
+     [
+      "Expense Reporting and Reconciliation",
+      "5 hours",
+      "3 days after",
+      "0"
+     ],
+     [
+      "Content Distribution (Photos/Slides)",
+      "4 hours",
+      "1 week after",
+      "0"
+     ],
+     [
+      "Final Financial Settlement",
+      "2 hours",
+      "2 weeks after",
+      "0"
+     ],
+     [
+      "Total",
+      "14",
+      "2 weeks",
+      "0"
+     ]
+    ]
+   },
+   "budget_check": {
+    "budget_limit": "15000",
+    "planned_total": "12000",
+    "status": "within_budget"
+   }
+  },
+  {
+   "id": "P05",
+   "case": "vn-yearend",
+   "model": "gemma4:12b",
+   "input": {
+    "purpose": "tat nien cong ty",
+    "guests": "40",
+    "budget": "40tr",
+    "deadline": "25/1/2027"
+   },
+   "currency": "VND",
+   "summary": "T\u1ed5 ch\u1ee9c ti\u1ec7c t\u1ea5t ni\u00ean c\u00f4ng ty cho 40 kh\u00e1ch v\u1edbi ng\u00e2n s\u00e1ch 40tr. T\u1ed5ng chi ph\u00ed d\u1ef1 ki\u1ebfn l\u00e0 27.500.000 (Planned total is within the budget, 12.500.000 left.). L\u1eddi khuy\u00ean v\u1ec1 ng\u00e2n s\u00e1ch: 45.000.000 - 50.000.000. Th\u1eddi h\u1ea1n ho\u00e0n th\u00e0nh: 25/01/2027.",
+   "tables": {
+    "Before the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (VND)"
+     ],
+     [
+      "L\u1eadp k\u1ebf ho\u1ea1ch t\u1ed5ng th\u1ec3 v\u00e0 ph\u00ea duy\u1ec7t ng\u00e2n s\u00e1ch",
+      "10 hours",
+      "1 month before",
+      "0"
+     ],
+     [
+      "\u0110\u1eb7t \u0111\u1ecba \u0111i\u1ec3m t\u1ed5 ch\u1ee9c v\u00e0 k\u00fd h\u1ee3p \u0111\u1ed3ng",
+      "15 hours",
+      "1 month before",
+      "500,000"
+     ],
+     [
+      "L\u1ef1a ch\u1ecdn \u0111\u01a1n v\u1ecb cung c\u1ea5p ti\u1ec7c (Catering)",
+      "10 hours",
+      "1 month before",
+      "10,000,000"
+     ],
+     [
+      "L\u1eadp danh s\u00e1ch kh\u00e1ch m\u1eddi v\u00e0 g\u1eedi th\u01b0 m\u1eddi",
+      "20 hours",
+      "1 month before",
+      "500,000"
+     ],
+     [
+      "Thi\u1ebft k\u1ebf v\u00e0 trang tr\u00ed kh\u00f4ng gian s\u1ef1 ki\u1ec7n (Concept T\u1ebft)",
+      "30 hours",
+      "1 month before",
+      "5,000,000"
+     ],
+     [
+      "Thu\u00ea thi\u1ebft b\u1ecb \u00e2m thanh, \u00e1nh s\u00e1ng v\u00e0 m\u00e0n h\u00ecnh LED",
+      "15 hours",
+      "1 month before",
+      "3,000,000"
+     ],
+     [
+      "Chu\u1ea9n b\u1ecb qu\u00e0 t\u1eb7ng cho nh\u00e2n vi\u00ean",
+      "20 hours",
+      "1 month before",
+      "8,000,000"
+     ],
+     [
+      "Xin gi\u1ea5y ph\u00e9p t\u1ed5 ch\u1ee9c s\u1ef1 ki\u1ec7n",
+      "10 hours",
+      "1 month before",
+      "500,000"
+     ],
+     [
+      "T\u1ed5ng duy\u1ec7t ch\u01b0\u01a1ng tr\u00ecnh v\u00e0 x\u00e1c nh\u1eadn v\u1edbi c\u00e1c b\u00ean",
+      "20 hours",
+      "2 weeks before",
+      "0"
+     ],
+     [
+      "Total",
+      "150",
+      "10 months",
+      "27500000"
+     ]
+    ],
+    "On the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (VND)"
+     ],
+     [
+      "Setup s\u00e2n kh\u1ea5u, trang tr\u00ed v\u00e0 ki\u1ec3m tra k\u1ef9 thu\u1eadt",
+      "6 hours",
+      "Morning of event",
+      "0"
+     ],
+     [
+      "\u0110\u00f3n kh\u00e1ch v\u00e0 l\u00e0m th\u1ee7 t\u1ee5c check-in",
+      "2 hours",
+      "Start of event",
+      "0"
+     ],
+     [
+      "Khai m\u1ea1c v\u00e0 ph\u00e1t bi\u1ec3u c\u1ee7a l\u00e3nh \u0111\u1ea1o",
+      "1 hour",
+      "Morning session",
+      "0"
+     ],
+     [
+      "Ti\u1ec7c tr\u01b0a v\u00e0 giao l\u01b0u v\u0103n ngh\u1ec7",
+      "3 hours",
+      "Midday",
+      "0"
+     ],
+     [
+      "Trao gi\u1ea3i v\u00e0 t\u1eb7ng qu\u00e0 cho nh\u00e2n vi\u00ean",
+      "1 hour",
+      "Afternoon",
+      "0"
+     ],
+     [
+      "K\u1ebft th\u00fac ch\u01b0\u01a1ng tr\u00ecnh v\u00e0 ch\u1ee5p \u1ea3nh l\u01b0u ni\u1ec7m",
+      "1 hour",
+      "End of day",
+      "0"
+     ],
+     [
+      "Thu d\u1ecdn hi\u1ec7n tr\u01b0\u1eddng v\u00e0 b\u00e0n giao m\u1eb7t b\u1eb1ng",
+      "2 hours",
+      "Post-event",
+      "0"
+     ],
+     [
+      "Total",
+      "16",
+      "1 day",
+      "0"
+     ]
+    ],
+    "After the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (VND)"
+     ],
+     [
+      "Thu h\u1ed3i thi\u1ebft b\u1ecb v\u00e0 d\u1ee5ng c\u1ee5 trang tr\u00ed",
+      "3 hours",
+      "1 day after",
+      "0"
+     ],
+     [
+      "G\u1eedi th\u01b0 c\u1ea3m \u01a1n v\u00e0 t\u1ed5ng h\u1ee3p h\u00ecnh \u1ea3nh s\u1ef1 ki\u1ec7n",
+      "5 hours",
+      "2 days after",
+      "0"
+     ],
+     [
+      "Quy\u1ebft to\u00e1n chi ph\u00ed v\u00e0 b\u00e1o c\u00e1o t\u1ed5ng k\u1ebft",
+      "4 hours",
+      "3 days after",
+      "0"
+     ],
+     [
+      "Total",
+      "12",
+      "3 days",
+      "0"
+     ]
+    ]
+   },
+   "budget_check": {
+    "budget_limit": "40000000",
+    "planned_total": "27500000",
+    "status": "within_budget"
+   }
+  },
+  {
+   "id": "P06",
+   "case": "sg-offsite",
+   "model": "gpt-4o-mini",
+   "input": {
+    "purpose": "company offsite, 2 days",
+    "guests": "25 people",
+    "budget": "15000 USD",
+    "deadline": "15/03/2027",
+    "location": "Singapore"
+   },
+   "currency": "USD",
+   "summary": "Plan a company offsite for 25 people over 2 days in Singapore. User budget: 15000 USD, Planned total: 13500. Budget check result: within the budget, 1500 left. Suggested budget: advice only.",
+   "tables": {
+    "Before the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (USD)"
+     ],
+     [
+      "Guest list preparation",
+      "6 hours",
+      "3 months before",
+      "0"
+     ],
+     [
+      "Venue scouting and selection",
+      "10 hours",
+      "3 months before",
+      "500"
+     ],
+     [
+      "Budget review and adjustments",
+      "4 hours",
+      "2 months before",
+      "0"
+     ],
+     [
+      "Finalize venue booking",
+      "5 hours",
+      "1 month before",
+      "300"
+     ],
+     [
+      "Catering arrangement",
+      "20 hours",
+      "4 weeks before",
+      "4000"
+     ],
+     [
+      "Equipment rental (AV, seating, etc.)",
+      "10 hours",
+      "3 weeks before",
+      "2000"
+     ],
+     [
+      "Transportation arrangements for guests",
+      "8 hours",
+      "3 weeks before",
+      "1000"
+     ],
+     [
+      "Design and experience elements (branding, signage)",
+      "12 hours",
+      "2 weeks before",
+      "1500"
+     ],
+     [
+      "Documentation and permits",
+      "5 hours",
+      "2 weeks before",
+      "200"
+     ],
+     [
+      "Final coordination and confirmations",
+      "6 hours",
+      "1 week before",
+      "0"
+     ],
+     [
+      "Total",
+      "86",
+      "2 months",
+      "9500"
+     ]
+    ],
+    "On the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (USD)"
+     ],
+     [
+      "Venue setup",
+      "5 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Vendor coordination",
+      "3 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Guest reception and assistance",
+      "4 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Main event activities (workshops, sessions)",
+      "8 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Catering service",
+      "6 hours",
+      "On event day",
+      "4000"
+     ],
+     [
+      "Event management and oversight",
+      "5 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Emergency handling",
+      "3 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Venue cleanup",
+      "3 hours",
+      "On event day",
+      "0"
+     ],
+     [
+      "Total",
+      "37",
+      "1 day",
+      "4000"
+     ]
+    ],
+    "After the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (USD)"
+     ],
+     [
+      "Equipment return",
+      "2 hours",
+      "1 day after",
+      "0"
+     ],
+     [
+      "Event review and feedback collection",
+      "2 hours",
+      "2 days after",
+      "0"
+     ],
+     [
+      "Financial closure and final settlements",
+      "3 hours",
+      "2 days after",
+      "0"
+     ],
+     [
+      "Total",
+      "7",
+      "2 days",
+      "0"
+     ]
+    ]
+   },
+   "budget_check": {
+    "budget_limit": "15000",
+    "planned_total": "13500",
+    "status": "within_budget"
+   }
+  },
+  {
+   "id": "P07",
+   "case": "fr-tet",
+   "model": "gemma4:12b",
+   "input": {
+    "purpose": "Tet party for the Vietnamese student association",
+    "guests": "120",
+    "budget": "3000 EUR",
+    "deadline": "14/02/2027",
+    "location": "Paris, France"
+   },
+   "currency": "EUR",
+   "summary": "Plan a Tet party for the Vietnamese student association in Paris, France, for 120 guests by 14/02/2027. User budget: 3000 EUR. Planned total: 2200 (Planned total is within the budget, 800 left.). Suggested budget (advice only): 4,500 - 6,000 EUR.",
+   "tables": {
+    "Before the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (EUR)"
+     ],
+     [
+      "Venue Selection and Booking (Paris Location)",
+      "15 hours",
+      "2 months before",
+      "0"
+     ],
+     [
+      "Core Committee Formation and Budget Allocation",
+      "10 hours",
+      "2 months before",
+      "0"
+     ],
+     [
+      "Guest List Management and Ticket Sales",
+      "30 hours",
+      "2 months before",
+      "0"
+     ],
+     [
+      "Catering Selection (Vietnamese Cuisine)",
+      "20 hours",
+      "2 months before",
+      "1,200"
+     ],
+     [
+      "Entertainment and Music Booking",
+      "15 hours",
+      "2 months before",
+      "400"
+     ],
+     [
+      "Decorations and Tet Theme Design",
+      "25 hours",
+      "2 months before",
+      "300"
+     ],
+     [
+      "Equipment Rental (Sound/Lighting)",
+      "10 hours",
+      "1 month before",
+      "200"
+     ],
+     [
+      "Permits and Safety Documentation",
+      "10 hours",
+      "1 month before",
+      "100"
+     ],
+     [
+      "Marketing and Promotion (Social Media)",
+      "20 hours",
+      "1 month before",
+      "0"
+     ],
+     [
+      "Final Logistics and Volunteer Briefing",
+      "15 hours",
+      "1 week before",
+      "0"
+     ],
+     [
+      "Total",
+      "170",
+      "4 months",
+      "2200"
+     ]
+    ],
+    "On the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (EUR)"
+     ],
+     [
+      "Venue Setup and Decoration",
+      "6 hours",
+      "Morning of event",
+      "0"
+     ],
+     [
+      "Registration and Welcome Drinks",
+      "2 hours",
+      "Start of event",
+      "0"
+     ],
+     [
+      "Traditional Performances and Speeches",
+      "3 hours",
+      "Mid-day",
+      "0"
+     ],
+     [
+      "Main Tet Banquet and Networking",
+      "4 hours",
+      "Afternoon",
+      "0"
+     ],
+     [
+      "Ongoing Crowd Management",
+      "3 hours",
+      "During event",
+      "0"
+     ],
+     [
+      "Closing Ceremony and Gift Distribution",
+      "1 hour",
+      "End of event",
+      "0"
+     ],
+     [
+      "Venue Cleanup and Breakdown",
+      "2 hours",
+      "Post-event",
+      "0"
+     ],
+     [
+      "Total",
+      "21",
+      "1 day",
+      "0"
+     ]
+    ],
+    "After the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (EUR)"
+     ],
+     [
+      "Immediate Cleanup and Equipment Return",
+      "3 hours",
+      "1 day after",
+      "0"
+     ],
+     [
+      "Attendee Feedback Collection",
+      "2 hours",
+      "2 days after",
+      "0"
+     ],
+     [
+      "Financial Reconciliation and Reporting",
+      "5 hours",
+      "1 week after",
+      "0"
+     ],
+     [
+      "Volunteer Appreciation and Archive",
+      "2 hours",
+      "1 week after",
+      "0"
+     ],
+     [
+      "Total",
+      "12",
+      "1 week",
+      "0"
+     ]
+    ]
+   },
+   "budget_check": {
+    "budget_limit": "3000",
+    "planned_total": "2200",
+    "status": "within_budget"
+   }
+  },
+  {
+   "id": "P08",
+   "case": "vn-gio",
+   "model": "gpt-4o-mini",
+   "input": {
+    "purpose": "dam gio ong noi",
+    "guests": "30 nguoi",
+    "budget": "1tr5 moi mam, 5 mam",
+    "deadline": "ram thang 7"
+   },
+   "currency": "VND",
+   "summary": "T\u1ed5 ch\u1ee9c l\u1ec5 gi\u1ed7 \u00f4ng n\u1ed9i v\u1edbi 30 ng\u01b0\u1eddi tham d\u1ef1. Ng\u00e2n s\u00e1ch d\u1ef1 ki\u1ebfn: 1tr5 m\u1ed7i m\u00e2m, 5 m\u00e2m. T\u1ed5ng chi ph\u00ed d\u1ef1 ki\u1ebfn: 2100000 (V\u01b0\u1ee3t ng\u00e2n s\u00e1ch 600000. C\u1ea7n c\u1eaft gi\u1ea3m ho\u1eb7c \u0111i\u1ec1u ch\u1ec9nh gi\u00e1 c\u00e1c h\u1ea1ng m\u1ee5c). Ng\u00e2n s\u00e1ch g\u1ee3i \u00fd: 5000000.",
+   "tables": {
+    "Before the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (VND)"
+     ],
+     [
+      "Thu\u00ea ng\u01b0\u1eddi qu\u1ea3n l\u00fd v\u00e0 nh\u00e0 cung c\u1ea5p d\u1ecbch v\u1ee5",
+      "10 gi\u1edd",
+      "3.5 tu\u1ea7n tr\u01b0\u1edbc",
+      "300000"
+     ],
+     [
+      "Kh\u1ea3o s\u00e1t v\u00e0 ch\u1ecdn \u0111\u1ecba \u0111i\u1ec3m",
+      "8 gi\u1edd",
+      "3.5 tu\u1ea7n tr\u01b0\u1edbc",
+      "200000"
+     ],
+     [
+      "Thi\u1ebft k\u1ebf trang tr\u00ed v\u00e0 ch\u1ee7 \u0111\u1ec1",
+      "10 gi\u1edd",
+      "2.5 tu\u1ea7n tr\u01b0\u1edbc",
+      "200000"
+     ],
+     [
+      "Ch\u1ee5p \u1ea3nh v\u00e0 quay video",
+      "8 gi\u1edd",
+      "1.5 tu\u1ea7n tr\u01b0\u1edbc",
+      "200000"
+     ],
+     [
+      "V\u1eadn chuy\u1ec3n cho kh\u00e1ch m\u1eddi",
+      "5 gi\u1edd",
+      "1.5 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "Chu\u1ea9n b\u1ecb danh s\u00e1ch kh\u00e1ch m\u1eddi",
+      "4 gi\u1edd",
+      "4 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "Xem x\u00e9t v\u00e0 \u0111i\u1ec1u ch\u1ec9nh ng\u00e2n s\u00e1ch",
+      "2 gi\u1edd",
+      "4 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "Ho\u00e0n t\u1ea5t vi\u1ec7c \u0111\u1eb7t \u0111\u1ecba \u0111i\u1ec3m",
+      "4 gi\u1edd",
+      "3 tu\u1ea7n tr\u01b0\u1edbc",
+      "500000"
+     ],
+     [
+      "\u0110\u1eb7t th\u1ef1c \u0111\u01a1n m\u00f3n \u0103n",
+      "12 gi\u1edd",
+      "3 tu\u1ea7n tr\u01b0\u1edbc",
+      "400000"
+     ],
+     [
+      "Chu\u1ea9n b\u1ecb d\u1ecbch v\u1ee5 \u1ea9m th\u1ef1c",
+      "15 gi\u1edd",
+      "2 tu\u1ea7n tr\u01b0\u1edbc",
+      "300000"
+     ],
+     [
+      "Ch\u1ecdn trang ph\u1ee5c v\u00e0 ph\u1ee5 ki\u1ec7n",
+      "6 gi\u1edd",
+      "2 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "\u0110\u1ea3m b\u1ea3o cu\u1ed1i c\u00f9ng v\u1edbi nh\u00e0 cung c\u1ea5p",
+      "6 gi\u1edd",
+      "5 ng\u00e0y tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "X\u00e1c nh\u1eadn v\u1edbi nh\u00e0 cung c\u1ea5p",
+      "2 gi\u1edd",
+      "2 ng\u00e0y tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "T\u1ed5ng c\u1ed9ng",
+      "92",
+      "1 th\u00e1ng",
+      "2100000"
+     ]
+    ],
+    "On the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget"
+     ],
+     [
+      "Thi\u1ebft l\u1eadp \u0111\u1ecba \u0111i\u1ec3m",
+      "2 gi\u1edd",
+      "Bu\u1ed5i s\u00e1ng ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Ph\u1ed1i h\u1ee3p v\u1edbi nh\u00e0 cung c\u1ea5p d\u1ecbch v\u1ee5",
+      "2 gi\u1edd",
+      "Trong ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Ti\u1ebfp \u0111\u00f3n v\u00e0 h\u01b0\u1edbng d\u1eabn kh\u00e1ch m\u1eddi",
+      "2 gi\u1edd",
+      "Khai m\u1ea1c s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "L\u1ec5 k\u1ef7 ni\u1ec7m",
+      "1 gi\u1edd",
+      "Th\u1eddi gian ch\u1ec9 \u0111\u1ecbnh",
+      "0"
+     ],
+     [
+      "D\u1ecbch v\u1ee5 \u1ea9m th\u1ef1c",
+      "2 gi\u1edd",
+      "Th\u1eddi gian ch\u1ec9 \u0111\u1ecbnh",
+      "0"
+     ],
+     [
+      "Qu\u1ea3n l\u00fd s\u1ef1 ki\u1ec7n",
+      "3 gi\u1edd",
+      "Trong ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "D\u1ecdn d\u1eb9p \u0111\u1ecba \u0111i\u1ec3m",
+      "2 gi\u1edd",
+      "K\u1ebft th\u00fac s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "T\u1ed5ng c\u1ed9ng",
+      "14",
+      "1 ng\u00e0y",
+      "0"
+     ]
+    ],
+    "After the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget"
+     ],
+     [
+      "Tr\u1ea3 l\u1ea1i thi\u1ebft b\u1ecb",
+      "1 gi\u1edd",
+      "1 ng\u00e0y sau",
+      "0"
+     ],
+     [
+      "Xem x\u00e9t s\u1ef1 ki\u1ec7n",
+      "1 gi\u1edd",
+      "2 ng\u00e0y sau",
+      "0"
+     ],
+     [
+      "\u0110\u00f3ng g\u00f3i t\u00e0i ch\u00ednh",
+      "1 gi\u1edd",
+      "2 ng\u00e0y sau",
+      "0"
+     ],
+     [
+      "T\u1ed5ng c\u1ed9ng",
+      "3",
+      "2 ng\u00e0y",
+      "0"
+     ]
+    ]
+   },
+   "budget_check": {
+    "budget_limit": "1500000",
+    "planned_total": "2100000",
+    "status": "over_budget"
+   }
+  },
+  {
+   "id": "P09",
+   "case": "vn-wedding",
+   "model": "gpt-4o-mini",
+   "input": {
+    "purpose": "dam cuoi",
+    "guests": "300 khach",
+    "budget": "350tr",
+    "deadline": "20/12/2026",
+    "location": "Da Nang"
+   },
+   "currency": "VND",
+   "summary": "T\u1ed5 ch\u1ee9c \u0111\u00e1m c\u01b0\u1edbi cho 300 kh\u00e1ch t\u1ea1i \u0110\u00e0 N\u1eb5ng. Ng\u00e2n s\u00e1ch d\u1ef1 ki\u1ebfn l\u00e0 350 tri\u1ec7u, t\u1ed5ng chi ph\u00ed d\u1ef1 ki\u1ebfn l\u00e0 230 tri\u1ec7u (trong ng\u00e2n s\u00e1ch, c\u00f2n l\u1ea1i 120 tri\u1ec7u). Ng\u00e2n s\u00e1ch g\u1ee3i \u00fd (ch\u1ec9 l\u00e0 l\u1eddi khuy\u00ean) l\u00e0 600 tri\u1ec7u.",
+   "tables": {
+    "Before the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (VND)"
+     ],
+     [
+      "Thu\u00ea \u0111\u1ed3 (gh\u1ebf, b\u00e0n, v.v.)",
+      "10 gi\u1edd",
+      "2 tu\u1ea7n tr\u01b0\u1edbc",
+      "10,000,000"
+     ],
+     [
+      "Ch\u1ecdn trang ph\u1ee5c v\u00e0 ph\u1ee5 ki\u1ec7n",
+      "15 gi\u1edd",
+      "2 tu\u1ea7n tr\u01b0\u1edbc",
+      "10,000,000"
+     ],
+     [
+      "Ch\u1ee5p \u1ea3nh v\u00e0 quay video",
+      "15 gi\u1edd",
+      "2 tu\u1ea7n tr\u01b0\u1edbc",
+      "20,000,000"
+     ],
+     [
+      "Thu\u00ea ng\u01b0\u1eddi qu\u1ea3n l\u00fd v\u00e0 nh\u00e0 cung c\u1ea5p d\u1ecbch v\u1ee5",
+      "20 gi\u1edd",
+      "1 tu\u1ea7n tr\u01b0\u1edbc",
+      "30,000,000"
+     ],
+     [
+      "Kh\u1ea3o s\u00e1t v\u00e0 ch\u1ecdn \u0111\u1ecba \u0111i\u1ec3m",
+      "15 gi\u1edd",
+      "1 tu\u1ea7n tr\u01b0\u1edbc",
+      "20,000,000"
+     ],
+     [
+      "Thi\u1ebft k\u1ebf trang tr\u00ed v\u00e0 ch\u1ee7 \u0111\u1ec1",
+      "20 gi\u1edd",
+      "1 tu\u1ea7n tr\u01b0\u1edbc",
+      "30,000,000"
+     ],
+     [
+      "Ch\u1ed7 \u1edf cho kh\u00e1ch m\u1eddi",
+      "10 gi\u1edd",
+      "1 tu\u1ea7n tr\u01b0\u1edbc",
+      "10,000,000"
+     ],
+     [
+      "V\u1eadn chuy\u1ec3n cho kh\u00e1ch m\u1eddi",
+      "10 gi\u1edd",
+      "1 tu\u1ea7n tr\u01b0\u1edbc",
+      "10,000,000"
+     ],
+     [
+      "D\u1ef1 ph\u00f2ng v\u1ec1 th\u1eddi ti\u1ebft",
+      "5 gi\u1edd",
+      "1 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "L\u00ean l\u1ecbch v\u00e0 th\u1eddi gian s\u1ef1 ki\u1ec7n",
+      "8 gi\u1edd",
+      "1 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "\u0110\u1ea3m b\u1ea3o cu\u1ed1i c\u00f9ng v\u1edbi nh\u00e0 cung c\u1ea5p",
+      "10 gi\u1edd",
+      "5 ng\u00e0y tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "X\u00e1c nh\u1eadn v\u1edbi nh\u00e0 cung c\u1ea5p",
+      "5 gi\u1edd",
+      "2 ng\u00e0y tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "Chu\u1ea9n b\u1ecb danh s\u00e1ch kh\u00e1ch m\u1eddi",
+      "10 gi\u1edd",
+      "1 ng\u00e0y tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "Xem x\u00e9t v\u00e0 \u0111i\u1ec1u ch\u1ec9nh ng\u00e2n s\u00e1ch",
+      "5 gi\u1edd",
+      "1 ng\u00e0y tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "Ho\u00e0n t\u1ea5t vi\u1ec7c \u0111\u1eb7t \u0111\u1ecba \u0111i\u1ec3m",
+      "5 gi\u1edd",
+      "1 ng\u00e0y tr\u01b0\u1edbc",
+      "30,000,000"
+     ],
+     [
+      "\u0110\u1eb7t ban nh\u1ea1c tr\u1ef1c ti\u1ebfp",
+      "12 gi\u1edd",
+      "1 ng\u00e0y tr\u01b0\u1edbc",
+      "20,000,000"
+     ],
+     [
+      "Chu\u1ea9n b\u1ecb d\u1ecbch v\u1ee5 \u1ea9m th\u1ef1c",
+      "25 gi\u1edd",
+      "1 ng\u00e0y tr\u01b0\u1edbc",
+      "40,000,000"
+     ],
+     [
+      "T\u1ed5ng c\u1ed9ng",
+      "200",
+      "1 th\u00e1ng",
+      "230000000"
+     ]
+    ],
+    "On the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget"
+     ],
+     [
+      "Thi\u1ebft l\u1eadp \u0111\u1ecba \u0111i\u1ec3m",
+      "4 gi\u1edd",
+      "Bu\u1ed5i s\u00e1ng ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Ph\u1ed1i h\u1ee3p v\u1edbi nh\u00e0 cung c\u1ea5p d\u1ecbch v\u1ee5",
+      "4 gi\u1edd",
+      "Trong ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Ph\u1ed1i h\u1ee3p v\u1edbi ban nh\u1ea1c tr\u1ef1c ti\u1ebfp",
+      "6 gi\u1edd",
+      "Trong ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Ch\u1ee5p \u1ea3nh v\u00e0 quay video",
+      "6 gi\u1edd",
+      "Trong ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Ti\u1ebfp \u0111\u00f3n v\u00e0 h\u01b0\u1edbng d\u1eabn kh\u00e1ch m\u1eddi",
+      "3 gi\u1edd",
+      "Khai m\u1ea1c s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "L\u1ec5 k\u1ebft h\u00f4n",
+      "2 gi\u1edd",
+      "Th\u1eddi gian ch\u1ec9 \u0111\u1ecbnh",
+      "0"
+     ],
+     [
+      "D\u1ecbch v\u1ee5 \u1ea9m th\u1ef1c",
+      "4 gi\u1edd",
+      "Th\u1eddi gian ch\u1ec9 \u0111\u1ecbnh",
+      "0"
+     ],
+     [
+      "Qu\u1ea3n l\u00fd s\u1ef1 ki\u1ec7n",
+      "6 gi\u1edd",
+      "Trong ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "X\u1eed l\u00fd t\u00ecnh hu\u1ed1ng kh\u1ea9n c\u1ea5p",
+      "5 gi\u1edd",
+      "Trong ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "D\u1ecdn d\u1eb9p \u0111\u1ecba \u0111i\u1ec3m",
+      "4 gi\u1edd",
+      "K\u1ebft th\u00fac s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Thanh to\u00e1n cho nh\u00e0 cung c\u1ea5p",
+      "1 gi\u1edd",
+      "Sau s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Thu th\u1eadp \u00fd ki\u1ebfn",
+      "1 gi\u1edd",
+      "Sau s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "T\u1ed5ng c\u1ed9ng",
+      "46",
+      "1 ng\u00e0y",
+      "0"
+     ]
+    ],
+    "After the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget"
+     ],
+     [
+      "Tr\u1ea3 l\u1ea1i thi\u1ebft b\u1ecb",
+      "2 gi\u1edd",
+      "1 ng\u00e0y sau",
+      "0"
+     ],
+     [
+      "Xem x\u00e9t s\u1ef1 ki\u1ec7n",
+      "2 gi\u1edd",
+      "2 ng\u00e0y sau",
+      "0"
+     ],
+     [
+      "\u0110\u00f3ng g\u00f3i t\u00e0i ch\u00ednh",
+      "3 gi\u1edd",
+      "2 ng\u00e0y sau",
+      "0"
+     ],
+     [
+      "T\u1ed5ng c\u1ed9ng",
+      "7",
+      "2 ng\u00e0y",
+      "0"
+     ]
+    ]
+   },
+   "budget_check": {
+    "budget_limit": "350000000",
+    "planned_total": "230000000",
+    "status": "within_budget"
+   }
+  },
+  {
+   "id": "P10",
+   "case": "vn-wedding",
+   "model": "gemma4:12b",
+   "input": {
+    "purpose": "dam cuoi",
+    "guests": "300 khach",
+    "budget": "350tr",
+    "deadline": "20/12/2026",
+    "location": "Da Nang"
+   },
+   "currency": "VND",
+   "summary": "T\u1ed5 ch\u1ee9c ti\u1ec7c \u0111\u00e1m c\u01b0\u1edbi t\u1ea1i \u0110\u00e0 N\u1eb5ng cho 300 kh\u00e1ch v\u1edbi ng\u00e2n s\u00e1ch 350.000.000 VN\u0110. T\u1ed5ng chi ph\u00ed d\u1ef1 ki\u1ebfn l\u00e0 287.000.000 VN\u0110. K\u1ebft qu\u1ea3 ki\u1ec3m tra ng\u00e2n s\u00e1ch: Planned total is within the budget, 63.000.000 left. L\u1eddi khuy\u00ean v\u1ec1 ng\u00e2n s\u00e1ch: 450.000.000 - 550.000.000 VN\u0110. C\u00e1c c\u00f4ng vi\u1ec7c c\u1ea7n th\u1ef1c hi\u1ec7n nh\u01b0 sau: \n\n1. L\u1eadp k\u1ebf ho\u1ea1ch t\u1ed5ng th\u1ec3 v\u00e0 ch\u1ecdn \u0111\u1ecba \u0111i\u1ec3m: H\u1ea1n ch\u00f3t 20/12/2026\n2. \u0110\u1eb7t d\u1ecbch v\u1ee5 ti\u1ec7c v\u00e0 th\u1ef1c \u0111\u01a1n: H\u1ea1n ch\u00f3t 20/12/2026\n3. Thu\u00ea trang ph\u1ee5c v\u00e0 trang tr\u00ed ti\u1ec7c: H\u1ea1n ch\u00f3t 20/12/2026\n4. Qu\u1ea3n l\u00fd danh s\u00e1ch kh\u00e1ch m\u1eddi v\u00e0 g\u1eedi thi\u1ec7p: H\u1ea1n ch\u00f3t 20/12/2026\n5. \u0110i\u1ec1u ph\u1ed1i ch\u01b0\u01a1ng tr\u00ecnh v\u00e0 nh\u00e2n s\u1ef1 trong ng\u00e0y l\u1ec5: H\u1ea1n ch\u00f3t 20/12/2026",
+   "tables": {
+    "Before the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (VND)"
+     ],
+     [
+      "L\u1eadp k\u1ebf ho\u1ea1ch t\u1ed5ng th\u1ec3 v\u00e0 l\u1ef1a ch\u1ecdn g\u00f3i ti\u1ec7c",
+      "10 gi\u1edd",
+      "15 ng\u00e0y tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "\u0110\u1eb7t \u0111\u1ecba \u0111i\u1ec3m v\u00e0 k\u00fd h\u1ee3p \u0111\u1ed3ng nh\u00e0 h\u00e0ng",
+      "15 gi\u1edd",
+      "14 ng\u00e0y tr\u01b0\u1edbc",
+      "50,000,000"
+     ],
+     [
+      "L\u1ef1a ch\u1ecdn v\u00e0 \u0111\u1eb7t d\u1ecbch v\u1ee5 quay phim, ch\u1ee5p \u1ea3nh",
+      "8 gi\u1edd",
+      "13 ng\u00e0y tr\u01b0\u1edbc",
+      "30,000,000"
+     ],
+     [
+      "L\u1eadp danh s\u00e1ch kh\u00e1ch m\u1eddi v\u00e0 g\u1eedi thi\u1ec7p m\u1eddi",
+      "20 gi\u1edd",
+      "12 ng\u00e0y tr\u01b0\u1edbc",
+      "5,000,000"
+     ],
+     [
+      "\u0110\u1eb7t th\u1ef1c \u0111\u01a1n v\u00e0 d\u1ecbch v\u1ee5 ti\u1ec7c (300 kh\u00e1ch)",
+      "12 gi\u1edd",
+      "11 ng\u00e0y tr\u01b0\u1edbc",
+      "150,000,000"
+     ],
+     [
+      "Thi\u1ebft k\u1ebf v\u00e0 trang tr\u00ed s\u00e2n kh\u1ea5u, hoa t\u01b0\u01a1i",
+      "15 gi\u1edd",
+      "10 ng\u00e0y tr\u01b0\u1edbc",
+      "40,000,000"
+     ],
+     [
+      "Thu\u00ea trang ph\u1ee5c v\u00e0 l\u00e0m t\u00f3c cho c\u00f4 d\u00e2u ch\u00fa r\u1ec3",
+      "10 gi\u1edd",
+      "9 ng\u00e0y tr\u01b0\u1edbc",
+      "10,000,000"
+     ],
+     [
+      "Xin gi\u1ea5y ph\u00e9p t\u1ed5 ch\u1ee9c s\u1ef1 ki\u1ec7n (n\u1ebfu c\u1ea7n)",
+      "5 gi\u1edd",
+      "8 ng\u00e0y tr\u01b0\u1edbc",
+      "2,000,000"
+     ],
+     [
+      "T\u1ed5ng duy\u1ec7t ch\u01b0\u01a1ng tr\u00ecnh v\u00e0 ch\u1ed1t danh s\u00e1ch cu\u1ed1i",
+      "10 gi\u1edd",
+      "3 ng\u00e0y tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "T\u1ed5ng c\u1ed9ng",
+      "105",
+      "16 tu\u1ea7n",
+      "287000000"
+     ]
+    ],
+    "On the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget"
+     ],
+     [
+      "Trang tr\u00ed kh\u00f4ng gian v\u00e0 ki\u1ec3m tra \u00e2m thanh",
+      "5 gi\u1edd",
+      "Bu\u1ed5i s\u00e1ng ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "\u0110\u00f3n ti\u1ebfp kh\u00e1ch m\u1eddi v\u00e0 \u1ed5n \u0111\u1ecbnh ch\u1ed7 ng\u1ed3i",
+      "2 gi\u1edd",
+      "Tr\u01b0\u1edbc gi\u1edd khai m\u1ea1c",
+      "0"
+     ],
+     [
+      "Nghi th\u1ee9c \u0111\u00f3n kh\u00e1ch v\u00e0 khai m\u1ea1c",
+      "1 gi\u1edd",
+      "Trong s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Ti\u1ec7c c\u01b0\u1edbi v\u00e0 bi\u1ec3u di\u1ec5n v\u0103n ngh\u1ec7",
+      "3 gi\u1edd",
+      "Trong s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Qu\u1ea3n l\u00fd ti\u1ec7c v\u00e0 ph\u1ee5c v\u1ee5 kh\u00e1ch",
+      "4 gi\u1edd",
+      "Trong s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Ph\u00e1t qu\u00e0 \u0111\u00e1p l\u1ec5 v\u00e0 ti\u1ec5n kh\u00e1ch",
+      "1 gi\u1edd",
+      "K\u1ebft th\u00fac s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "T\u1ed5ng c\u1ed9ng",
+      "16",
+      "Ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ]
+    ],
+    "After the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget"
+     ],
+     [
+      "Thu d\u1ecdn v\u00e0 b\u00e0n giao m\u1eb7t b\u1eb1ng",
+      "4 gi\u1edd",
+      "1 ng\u00e0y sau",
+      "0"
+     ],
+     [
+      "L\u01b0u tr\u1eef \u1ea3nh v\u00e0 video s\u1ef1 ki\u1ec7n",
+      "5 gi\u1edd",
+      "2 ng\u00e0y sau",
+      "0"
+     ],
+     [
+      "Thanh to\u00e1n c\u00e1c kho\u1ea3n chi ph\u00ed c\u00f2n l\u1ea1i",
+      "3 gi\u1edd",
+      "3 ng\u00e0y sau",
+      "0"
+     ],
+     [
+      "T\u1ed5ng k\u1ebft v\u00e0 g\u1eedi l\u1eddi c\u1ea3m \u01a1n",
+      "2 gi\u1edd",
+      "3 ng\u00e0y sau",
+      "0"
+     ],
+     [
+      "T\u1ed5ng c\u1ed9ng",
+      "14",
+      "3 ng\u00e0y sau",
+      "0"
+     ]
+    ]
+   },
+   "budget_check": {
+    "budget_limit": "350000000",
+    "planned_total": "287000000",
+    "status": "within_budget"
+   }
+  },
+  {
+   "id": "P11",
+   "case": "vn-yearend",
+   "model": "gpt-4o-mini",
+   "input": {
+    "purpose": "tat nien cong ty",
+    "guests": "40",
+    "budget": "40tr",
+    "deadline": "25/1/2027"
+   },
+   "currency": "VND",
+   "summary": "Plan a corporate anniversary event for 40 guests with a budget of 40tr. The planned total is 40000000, which is within the budget, leaving 0 left. Suggested budget is 60tr as advice only.",
+   "tables": {
+    "Before the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (VND)"
+     ],
+     [
+      "Thu\u00ea nh\u00e0 cung c\u1ea5p d\u1ecbch v\u1ee5",
+      "10 gi\u1edd",
+      "3.5 tu\u1ea7n tr\u01b0\u1edbc",
+      "10,000,000"
+     ],
+     [
+      "Kh\u1ea3o s\u00e1t v\u00e0 ch\u1ecdn \u0111\u1ecba \u0111i\u1ec3m",
+      "8 gi\u1edd",
+      "3.5 tu\u1ea7n tr\u01b0\u1edbc",
+      "5,000,000"
+     ],
+     [
+      "Thi\u1ebft k\u1ebf trang tr\u00ed v\u00e0 ch\u1ee7 \u0111\u1ec1",
+      "10 gi\u1edd",
+      "2.5 tu\u1ea7n tr\u01b0\u1edbc",
+      "3,000,000"
+     ],
+     [
+      "L\u00ean danh s\u00e1ch kh\u00e1ch m\u1eddi",
+      "5 gi\u1edd",
+      "4 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "Xem x\u00e9t v\u00e0 \u0111i\u1ec1u ch\u1ec9nh ng\u00e2n s\u00e1ch",
+      "2 gi\u1edd",
+      "4 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "Ho\u00e0n t\u1ea5t vi\u1ec7c \u0111\u1eb7t \u0111\u1ecba \u0111i\u1ec3m",
+      "4 gi\u1edd",
+      "3 tu\u1ea7n tr\u01b0\u1edbc",
+      "10,000,000"
+     ],
+     [
+      "Chu\u1ea9n b\u1ecb d\u1ecbch v\u1ee5 \u1ea9m th\u1ef1c",
+      "15 gi\u1edd",
+      "3 tu\u1ea7n tr\u01b0\u1edbc",
+      "10,000,000"
+     ],
+     [
+      "\u0110\u1eb7t \u0111\u1ed3 trang tr\u00ed (b\u00e0n, gh\u1ebf, v.v.)",
+      "5 gi\u1edd",
+      "2 tu\u1ea7n tr\u01b0\u1edbc",
+      "2,000,000"
+     ],
+     [
+      "X\u00e1c nh\u1eadn v\u1edbi nh\u00e0 cung c\u1ea5p",
+      "3 gi\u1edd",
+      "1 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "L\u00ean l\u1ecbch v\u00e0 th\u1eddi gian s\u1ef1 ki\u1ec7n",
+      "4 gi\u1edd",
+      "1 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "\u0110\u1ea3m b\u1ea3o cu\u1ed1i c\u00f9ng v\u1edbi nh\u00e0 cung c\u1ea5p",
+      "5 gi\u1edd",
+      "5 ng\u00e0y tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "T\u1ed5ng c\u1ed9ng",
+      "71",
+      "1 th\u00e1ng",
+      "40000000"
+     ]
+    ],
+    "On the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget"
+     ],
+     [
+      "Thi\u1ebft l\u1eadp \u0111\u1ecba \u0111i\u1ec3m",
+      "3 gi\u1edd",
+      "Bu\u1ed5i s\u00e1ng ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Ph\u1ed1i h\u1ee3p v\u1edbi nh\u00e0 cung c\u1ea5p d\u1ecbch v\u1ee5",
+      "3 gi\u1edd",
+      "Trong ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Ti\u1ebfp \u0111\u00f3n v\u00e0 h\u01b0\u1edbng d\u1eabn kh\u00e1ch m\u1eddi",
+      "2 gi\u1edd",
+      "Khai m\u1ea1c s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Qu\u1ea3n l\u00fd s\u1ef1 ki\u1ec7n",
+      "5 gi\u1edd",
+      "Trong ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "D\u1ecbch v\u1ee5 \u1ea9m th\u1ef1c",
+      "3 gi\u1edd",
+      "Trong ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Ch\u1ee5p \u1ea3nh v\u00e0 quay video",
+      "4 gi\u1edd",
+      "Trong ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "D\u1ecdn d\u1eb9p \u0111\u1ecba \u0111i\u1ec3m",
+      "2 gi\u1edd",
+      "K\u1ebft th\u00fac s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "T\u1ed5ng c\u1ed9ng",
+      "22",
+      "1 ng\u00e0y",
+      "0"
+     ]
+    ],
+    "After the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget"
+     ],
+     [
+      "Tr\u1ea3 l\u1ea1i thi\u1ebft b\u1ecb",
+      "2 gi\u1edd",
+      "1 ng\u00e0y sau",
+      "0"
+     ],
+     [
+      "Xem x\u00e9t s\u1ef1 ki\u1ec7n",
+      "1 gi\u1edd",
+      "2 ng\u00e0y sau",
+      "0"
+     ],
+     [
+      "\u0110\u00f3ng g\u00f3i t\u00e0i ch\u00ednh",
+      "2 gi\u1edd",
+      "2 ng\u00e0y sau",
+      "0"
+     ],
+     [
+      "T\u1ed5ng c\u1ed9ng",
+      "5",
+      "2 ng\u00e0y",
+      "0"
+     ]
+    ]
+   },
+   "budget_check": {
+    "budget_limit": "40000000",
+    "planned_total": "40000000",
+    "status": "within_budget"
+   }
+  },
+  {
+   "id": "P12",
+   "case": "fr-tet",
+   "model": "gpt-4o-mini",
+   "input": {
+    "purpose": "Tet party for the Vietnamese student association",
+    "guests": "120",
+    "budget": "3000 EUR",
+    "deadline": "14/02/2027",
+    "location": "Paris, France"
+   },
+   "currency": "EUR",
+   "summary": "Plan a Tet party for the Vietnamese student association in Paris, France, for 120 guests. User budget: 3000 EUR. Planned total: 1550 (Planned total is within the budget, 1450 left.) Suggested budget (advice only): 4500 EUR.",
+   "tables": {
+    "Before the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget (EUR)"
+     ],
+     [
+      "Thu\u00ea ng\u01b0\u1eddi qu\u1ea3n l\u00fd v\u00e0 nh\u00e0 cung c\u1ea5p d\u1ecbch v\u1ee5",
+      "15 gi\u1edd",
+      "3.5 tu\u1ea7n tr\u01b0\u1edbc",
+      "500"
+     ],
+     [
+      "Kh\u1ea3o s\u00e1t v\u00e0 ch\u1ecdn \u0111\u1ecba \u0111i\u1ec3m",
+      "10 gi\u1edd",
+      "3.5 tu\u1ea7n tr\u01b0\u1edbc",
+      "300"
+     ],
+     [
+      "Ch\u1ed7 \u1edf cho kh\u00e1ch m\u1eddi",
+      "5 gi\u1edd",
+      "1.5 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "V\u1eadn chuy\u1ec3n cho kh\u00e1ch m\u1eddi",
+      "5 gi\u1edd",
+      "1.5 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "Chu\u1ea9n b\u1ecb danh s\u00e1ch kh\u00e1ch m\u1eddi",
+      "8 gi\u1edd",
+      "4 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "Xem x\u00e9t v\u00e0 \u0111i\u1ec1u ch\u1ec9nh ng\u00e2n s\u00e1ch",
+      "3 gi\u1edd",
+      "4 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "Thu\u00ea \u0111\u1ed3 (gh\u1ebf, b\u00e0n, v.v.)",
+      "8 gi\u1edd",
+      "2 tu\u1ea7n tr\u01b0\u1edbc",
+      "200"
+     ],
+     [
+      "Ch\u1ecdn trang ph\u1ee5c v\u00e0 ph\u1ee5 ki\u1ec7n cho s\u1ef1 ki\u1ec7n",
+      "10 gi\u1edd",
+      "2 tu\u1ea7n tr\u01b0\u1edbc",
+      "150"
+     ],
+     [
+      "Ch\u1ee5p \u1ea3nh v\u00e0 quay video",
+      "12 gi\u1edd",
+      "2 tu\u1ea7n tr\u01b0\u1edbc",
+      "400"
+     ],
+     [
+      "D\u1ef1 ph\u00f2ng v\u1ec1 th\u1eddi ti\u1ebft",
+      "4 gi\u1edd",
+      "1 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "L\u00ean l\u1ecbch v\u00e0 th\u1eddi gian s\u1ef1 ki\u1ec7n",
+      "6 gi\u1edd",
+      "1 tu\u1ea7n tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "X\u00e1c nh\u1eadn v\u1edbi nh\u00e0 cung c\u1ea5p",
+      "3 gi\u1edd",
+      "2 ng\u00e0y tr\u01b0\u1edbc",
+      "0"
+     ],
+     [
+      "T\u1ed5ng c\u1ed9ng",
+      "89",
+      "1 th\u00e1ng",
+      "1550"
+     ]
+    ],
+    "On the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget"
+     ],
+     [
+      "Thi\u1ebft l\u1eadp \u0111\u1ecba \u0111i\u1ec3m",
+      "3 gi\u1edd",
+      "Bu\u1ed5i s\u00e1ng ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Ph\u1ed1i h\u1ee3p v\u1edbi nh\u00e0 cung c\u1ea5p d\u1ecbch v\u1ee5",
+      "3 gi\u1edd",
+      "Trong ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Ph\u1ed1i h\u1ee3p v\u1edbi ban nh\u1ea1c tr\u1ef1c ti\u1ebfp",
+      "5 gi\u1edd",
+      "Trong ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Ch\u1ee5p \u1ea3nh v\u00e0 quay video",
+      "5 gi\u1edd",
+      "Trong ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Ti\u1ebfp \u0111\u00f3n v\u00e0 h\u01b0\u1edbng d\u1eabn kh\u00e1ch m\u1eddi",
+      "2 gi\u1edd",
+      "Khai m\u1ea1c s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "L\u1ec5 khai m\u1ea1c",
+      "1 gi\u1edd",
+      "Th\u1eddi gian ch\u1ec9 \u0111\u1ecbnh",
+      "0"
+     ],
+     [
+      "D\u1ecbch v\u1ee5 \u1ea9m th\u1ef1c",
+      "2 gi\u1edd",
+      "Th\u1eddi gian ch\u1ec9 \u0111\u1ecbnh",
+      "0"
+     ],
+     [
+      "Qu\u1ea3n l\u00fd s\u1ef1 ki\u1ec7n",
+      "5 gi\u1edd",
+      "Trong ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "X\u1eed l\u00fd t\u00ecnh hu\u1ed1ng kh\u1ea9n c\u1ea5p",
+      "5 gi\u1edd",
+      "Trong ng\u00e0y s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "D\u1ecdn d\u1eb9p \u0111\u1ecba \u0111i\u1ec3m",
+      "3 gi\u1edd",
+      "K\u1ebft th\u00fac s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Thanh to\u00e1n cho nh\u00e0 cung c\u1ea5p",
+      "1 gi\u1edd",
+      "Sau s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "Thu th\u1eadp \u00fd ki\u1ebfn",
+      "1 gi\u1edd",
+      "Sau s\u1ef1 ki\u1ec7n",
+      "0"
+     ],
+     [
+      "T\u1ed5ng c\u1ed9ng",
+      "36",
+      "1 ng\u00e0y",
+      "0"
+     ]
+    ],
+    "After the event day": [
+     [
+      "Task Name",
+      "Estimated Effort",
+      "Suggested Deadline",
+      "Allocated Budget"
+     ],
+     [
+      "Tr\u1ea3 l\u1ea1i thi\u1ebft b\u1ecb",
+      "2 gi\u1edd",
+      "1 ng\u00e0y sau",
+      "0"
+     ],
+     [
+      "Xem x\u00e9t s\u1ef1 ki\u1ec7n",
+      "1 gi\u1edd",
+      "2 ng\u00e0y sau",
+      "0"
+     ],
+     [
+      "\u0110\u00f3ng g\u00f3i t\u00e0i ch\u00ednh",
+      "2 gi\u1edd",
+      "2 ng\u00e0y sau",
+      "0"
+     ],
+     [
+      "T\u1ed5ng c\u1ed9ng",
+      "5",
+      "2 ng\u00e0y",
+      "0"
+     ]
+    ]
+   },
+   "budget_check": {
+    "budget_limit": "3000",
+    "planned_total": "1550",
+    "status": "within_budget"
+   }
+  }
+ ]
+}
