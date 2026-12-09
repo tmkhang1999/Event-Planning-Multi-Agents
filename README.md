@@ -4,9 +4,11 @@
 
 An early version of the AI backend of PlanZ, built by [Khang Tran](https://tmkhang1999.github.io) at Vitex Software. [Portfolio](https://tmkhang1999.github.io) &middot; [Projects page](https://tmkhang1999.github.io/projects.html) &middot; [PlanZ product](https://www.planz.ai/en/)
 
-<img src="assets/event_schedule.png" width="100%" alt="A generated event schedule with tasks and budgets."/>
+<img src="assets/planz-agents.svg" width="100%" alt="Animated sketch of the three agents: the Event Suggester classifies a request and suggests options, the Event Planner checks the budget, writes the schedule and sums up the event, and the Event Database classifies a question, writes and runs SQL, and answers in words."/>
 
-**Figure 1.** A schedule that the Event Planner agent generated from a short brief.
+**Figure 1.** The three agents of the PlanZ backend and the path each request takes: suggest an event, plan its tasks and budget, and answer questions about it with SQL.
+
+> **This is V1**, the backend PlanZ ran in production in 2023-2025. V2 is on [`main`](https://github.com/tmkhang1999/PlanAsk); compare them with [v1...main](https://github.com/tmkhang1999/PlanAsk/compare/v1...main).
 
 ## Overview
 
@@ -17,10 +19,6 @@ The production PlanZ is not open source. It handled hundreds of requests a day, 
 ## System architecture
 
 Specialized agents handle the different parts of event planning, and one FastAPI service exposes them.
-
-<img src="assets/planz-agents.svg" width="100%" alt="Animated sketch of the three agents: the Event Suggester classifies a request and suggests options, the Event Planner checks the budget, writes the schedule and sums up the event, and the Event Database classifies a question, writes and runs SQL, and answers in words."/>
-
-**Figure 2.** The three agents in this repo and the path each request takes.
 
 ## Core components
 
