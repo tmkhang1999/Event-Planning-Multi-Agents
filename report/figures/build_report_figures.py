@@ -514,7 +514,7 @@ def _replay(bd, captured, title, glosses):
     chat = bd.Chat(a, *title)
     for (who, parts), gl in zip(captured, glosses):
         if who == "user":
-            out = [("vi", gl[0]), ("orig", 'typed: "%s"' % parts[0][1])]
+            out = [("vi", gl[0])]
         else:
             out = []
             for i, (kind, text) in enumerate(parts):
@@ -574,7 +574,7 @@ def demo_bilingual():
             "still has open, the chat asks which of two people named Linh is meant, then states its reading and "
             "lists two tasks. Right: a manager types shorthand without accents; the chat lists 26 overdue tasks, "
             "names who has the most, and says no late task lacks an owner.",
-            a, "Real answers from a test run on a synthetic event, translated; user messages also shown as typed.")
+            a, "Real answers from a test run on a synthetic event, translated from Vietnamese typed in shorthand.")
     return _static(path)
 
 
@@ -615,7 +615,7 @@ def options_demo():
                     % (left.x + 16, left.y + 14, INK2))
     left.y += 24
     right = bd.Chat(a, 390, 350, "PlanAsk", "Shared first name")
-    right.bubble("user", 0.1, [("vi", "what does Minh still have to do?"), ("orig", 'typed: "%s"' % asked["text"])])
+    right.bubble("user", 0.1, [("vi", "what does Minh still have to do?")])
     # The reply is shown in English only; question_vi is the saved Vietnamese text it translates.
     assert "Minh" in question_vi
     right.bubble("ai", 0.1, [("vi", "Do you mean Minh Tr\u1ea7n \u0110\u1ee9c or Minh V\u00f5 Nh\u1eadt?")])
@@ -631,7 +631,7 @@ def options_demo():
             "budget and spending (72.5% spent), upcoming deadlines (33 due in 7 days). Right: to a Vietnamese "
             "question about Minh, it asks which of two people named Minh is meant and offers both, each with "
             "their role.",
-            a, "Real replies from saved test runs, translated from Vietnamese; the user message is also shown as typed.")
+            a, "Real replies from saved test runs, translated from Vietnamese.")
     return _static(path)
 
 

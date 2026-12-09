@@ -39,26 +39,24 @@
 <rect x="580" y="37" width="146" height="26" rx="13" fill="#F7E4A1" stroke="#292724"/><text x="653" y="54" font-size="12" font-weight="600" text-anchor="middle" fill="#292724">Shared first name</text>
 <line x1="404" y1="82" x2="726" y2="82" stroke="#292724" stroke-dasharray="5 4"/>
 <g class="k3">
-<rect x="467" y="102" width="257" height="100" rx="14" fill="#292724"/>
-<rect x="467" y="100" width="257" height="100" rx="14" fill="#D9CBEF" stroke="#292724" stroke-width="1.2"/>
-<text x="481" y="122" font-size="16" fill="#292724">what does Minh still have</text>
-<text x="481" y="144" font-size="16" fill="#292724">to do?</text>
-<text x="481" y="164" font-size="14.5" fill="#292724">typed: "Minh con viec j chua</text>
-<text x="481" y="183" font-size="14.5" fill="#292724">xong"</text>
+<rect x="470" y="102" width="254" height="62" rx="14" fill="#292724"/>
+<rect x="470" y="100" width="254" height="62" rx="14" fill="#D9CBEF" stroke="#292724" stroke-width="1.2"/>
+<text x="484" y="122" font-size="16" fill="#292724">what does Minh still have</text>
+<text x="484" y="144" font-size="16" fill="#292724">to do?</text>
 </g>
 <g class="k4">
-<rect x="406" y="212" width="254" height="62" rx="14" fill="#FAF8F4" stroke="#292724" stroke-width="1.2"/>
-<text x="420" y="234" font-size="16" fill="#292724">Do you mean Minh Tr&#7847;n &#272;&#7913;c</text>
-<text x="420" y="256" font-size="16" fill="#292724">or Minh V&#245; Nh&#7853;t?</text>
+<rect x="406" y="174" width="254" height="62" rx="14" fill="#FAF8F4" stroke="#292724" stroke-width="1.2"/>
+<text x="420" y="196" font-size="16" fill="#292724">Do you mean Minh Tr&#7847;n &#272;&#7913;c</text>
+<text x="420" y="218" font-size="16" fill="#292724">or Minh V&#245; Nh&#7853;t?</text>
 </g>
-<rect x="406" y="288" width="318" height="53" rx="10" fill="#292724" stroke="#292724" stroke-width="1.4"/>
-<rect x="406" y="286" width="318" height="53" rx="10" fill="#F7E4A1" stroke="#292724" stroke-width="1.4"/>
-<text x="420" y="309" font-size="16" font-weight="600" fill="#292724">Minh Tr&#7847;n &#272;&#7913;c</text>
-<text x="420" y="329" font-size="14.5" fill="#292724">Head of content and speakers</text>
-<rect x="406" y="351" width="318" height="53" rx="10" fill="#292724" stroke="#292724" stroke-width="1.4"/>
-<rect x="406" y="349" width="318" height="53" rx="10" fill="#F7E4A1" stroke="#292724" stroke-width="1.4"/>
-<text x="420" y="372" font-size="16" font-weight="600" fill="#292724">Minh V&#245; Nh&#7853;t</text>
-<text x="420" y="392" font-size="14.5" fill="#292724">Volunteer team lead</text>
-<text x="406" y="426" font-size="14.5" fill="#625C56">A tap sends the option key, not text.</text>
-<text x="20" y="473" font-size="12" fill="#625C56">Real replies from saved test runs, translated from Vietnamese; the user message is also shown as typed.</text>
+<rect x="406" y="250" width="318" height="53" rx="10" fill="#292724" stroke="#292724" stroke-width="1.4"/>
+<rect x="406" y="248" width="318" height="53" rx="10" fill="#F7E4A1" stroke="#292724" stroke-width="1.4"/>
+<text x="420" y="271" font-size="16" font-weight="600" fill="#292724">Minh Tr&#7847;n &#272;&#7913;c</text>
+<text x="420" y="291" font-size="14.5" fill="#292724">Head of content and speakers</text>
+<rect x="406" y="313" width="318" height="53" rx="10" fill="#292724" stroke="#292724" stroke-width="1.4"/>
+<rect x="406" y="311" width="318" height="53" rx="10" fill="#F7E4A1" stroke="#292724" stroke-width="1.4"/>
+<text x="420" y="334" font-size="16" font-weight="600" fill="#292724">Minh V&#245; Nh&#7853;t</text>
+<text x="420" y="354" font-size="14.5" fill="#292724">Volunteer team lead</text>
+<text x="406" y="388" font-size="14.5" fill="#625C56">A tap sends the option key, not text.</text>
+<text x="20" y="473" font-size="12" fill="#625C56">Real replies from saved test runs, translated from Vietnamese.</text>
 </svg>

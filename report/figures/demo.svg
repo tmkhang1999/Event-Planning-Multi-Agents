@@ -1,98 +1,87 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 794" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 699" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
 <title id="t">Two chats, translated from Vietnamese</title>
 <desc id="d">Two chats translated from Vietnamese, each user message also shown as typed. Left: asked which tasks Linh still has open, the chat asks which of two people named Linh is meant, then states its reading and lists two tasks. Right: a manager types shorthand without accents; the chat lists 26 overdue tasks, names who has the most, and says no late task lacks an owner.</desc>
 
-<rect width="760" height="794" rx="12" fill="#FAF8F4"/>
-<rect x="20" y="20" width="350" height="734" rx="16" fill="#FFFFFF" stroke="#292724" stroke-width="1.2"/>
+<rect width="760" height="699" rx="12" fill="#FAF8F4"/>
+<rect x="20" y="20" width="350" height="639" rx="16" fill="#FFFFFF" stroke="#292724" stroke-width="1.2"/>
 <circle cx="50" cy="50" r="15" fill="#A7DFC1" stroke="#292724" stroke-width="1.2"/><text x="50" y="54" font-size="12" font-weight="700" text-anchor="middle" fill="#292724">PA</text>
 <text x="74" y="47" font-size="15" font-weight="700" fill="#292724">PlanAsk</text>
 <text x="74" y="65" font-size="12" fill="#625C56">text-to-SQL agent</text>
 <rect x="181" y="37" width="175" height="26" rx="13" fill="#F7E4A1" stroke="#292724"/><text x="268" y="54" font-size="12" font-weight="600" text-anchor="middle" fill="#292724">Two people named Linh</text>
 <line x1="34" y1="82" x2="356" y2="82" stroke="#292724" stroke-dasharray="5 4"/>
 <g class="k1">
-<rect x="81" y="102" width="273" height="100" rx="14" fill="#292724"/>
-<rect x="81" y="100" width="273" height="100" rx="14" fill="#D9CBEF" stroke="#292724" stroke-width="1.2"/>
-<text x="95" y="122" font-size="16" fill="#292724">Which tasks does Linh still</text>
-<text x="95" y="144" font-size="16" fill="#292724">have open?</text>
-<text x="95" y="164" font-size="14.5" fill="#292724">typed: "Linh c&#242;n nh&#7919;ng vi&#7879;c g&#236;</text>
-<text x="95" y="183" font-size="14.5" fill="#292724">ch&#432;a ho&#224;n th&#224;nh?"</text>
+<rect x="83" y="102" width="271" height="62" rx="14" fill="#292724"/>
+<rect x="83" y="100" width="271" height="62" rx="14" fill="#D9CBEF" stroke="#292724" stroke-width="1.2"/>
+<text x="97" y="122" font-size="16" fill="#292724">Which tasks does Linh still</text>
+<text x="97" y="144" font-size="16" fill="#292724">have open?</text>
 </g>
 <g class="k2">
-<rect x="36" y="212" width="271" height="62" rx="14" fill="#FAF8F4" stroke="#292724" stroke-width="1.2"/>
-<text x="50" y="234" font-size="16" fill="#292724">Do you mean Linh Tr&#7847;n Kh&#225;nh</text>
-<text x="50" y="256" font-size="16" fill="#292724">or Linh Ph&#7841;m Ng&#7885;c?</text>
+<rect x="36" y="174" width="271" height="62" rx="14" fill="#FAF8F4" stroke="#292724" stroke-width="1.2"/>
+<text x="50" y="196" font-size="16" fill="#292724">Do you mean Linh Tr&#7847;n Kh&#225;nh</text>
+<text x="50" y="218" font-size="16" fill="#292724">or Linh Ph&#7841;m Ng&#7885;c?</text>
 </g>
 <g class="k3">
-<rect x="81" y="288" width="273" height="160" rx="14" fill="#292724"/>
-<rect x="81" y="286" width="273" height="160" rx="14" fill="#D9CBEF" stroke="#292724" stroke-width="1.2"/>
-<text x="95" y="308" font-size="16" fill="#292724">The Linh in company HR;</text>
-<text x="95" y="330" font-size="16" fill="#292724">only tasks due from now to</text>
-<text x="95" y="352" font-size="16" fill="#292724">the end of next week.</text>
-<text x="95" y="372" font-size="14.5" fill="#292724">typed: "Linh b&#234;n nh&#226;n s&#7921; c&#244;ng</text>
-<text x="95" y="391" font-size="14.5" fill="#292724">ty nh&#233;, ch&#7881; l&#7845;y nh&#7919;ng vi&#7879;c &#273;&#7871;n</text>
-<text x="95" y="410" font-size="14.5" fill="#292724">h&#7841;n t&#7915; gi&#7901; &#273;&#7871;n h&#7871;t tu&#7847;n sau</text>
-<text x="95" y="429" font-size="14.5" fill="#292724">th&#244;i"</text>
+<rect x="92" y="250" width="262" height="84" rx="14" fill="#292724"/>
+<rect x="92" y="248" width="262" height="84" rx="14" fill="#D9CBEF" stroke="#292724" stroke-width="1.2"/>
+<text x="106" y="270" font-size="16" fill="#292724">The Linh in company HR;</text>
+<text x="106" y="292" font-size="16" fill="#292724">only tasks due from now to</text>
+<text x="106" y="314" font-size="16" fill="#292724">the end of next week.</text>
 </g>
 <g class="k4">
-<rect x="36" y="458" width="271" height="216" rx="14" fill="#FAF8F4" stroke="#292724" stroke-width="1.2"/>
-<text x="50" y="480" font-size="16" fill="#292724" font-style="italic">I read this as: Linh = Linh</text>
-<text x="50" y="502" font-size="16" fill="#292724" font-style="italic">Tr&#7847;n Kh&#225;nh.</text>
-<text x="50" y="524" font-size="16" fill="#292724">Linh Tr&#7847;n Kh&#225;nh has 2 open</text>
-<text x="50" y="546" font-size="16" fill="#292724">tasks due from today to the</text>
-<text x="50" y="568" font-size="16" fill="#292724">end of next week:</text>
-<text x="50" y="590" font-size="16" fill="#292724" font-weight="600">1. Collect costume sizes</text>
-<text x="50" y="612" font-size="16" fill="#292724" font-weight="600">for the show, 07/12</text>
-<text x="50" y="634" font-size="16" fill="#292724" font-weight="600">2. Follow up RSVP, round 1,</text>
-<text x="50" y="656" font-size="16" fill="#292724" font-weight="600">11/12</text>
+<rect x="36" y="344" width="271" height="216" rx="14" fill="#FAF8F4" stroke="#292724" stroke-width="1.2"/>
+<text x="50" y="366" font-size="16" fill="#292724" font-style="italic">I read this as: Linh = Linh</text>
+<text x="50" y="388" font-size="16" fill="#292724" font-style="italic">Tr&#7847;n Kh&#225;nh.</text>
+<text x="50" y="410" font-size="16" fill="#292724">Linh Tr&#7847;n Kh&#225;nh has 2 open</text>
+<text x="50" y="432" font-size="16" fill="#292724">tasks due from today to the</text>
+<text x="50" y="454" font-size="16" fill="#292724">end of next week:</text>
+<text x="50" y="476" font-size="16" fill="#292724" font-weight="600">1. Collect costume sizes</text>
+<text x="50" y="498" font-size="16" fill="#292724" font-weight="600">for the show, 07/12</text>
+<text x="50" y="520" font-size="16" fill="#292724" font-weight="600">2. Follow up RSVP, round 1,</text>
+<text x="50" y="542" font-size="16" fill="#292724" font-weight="600">11/12</text>
 </g>
-<rect x="390" y="20" width="350" height="734" rx="16" fill="#FFFFFF" stroke="#292724" stroke-width="1.2"/>
+<rect x="390" y="20" width="350" height="639" rx="16" fill="#FFFFFF" stroke="#292724" stroke-width="1.2"/>
 <circle cx="420" cy="50" r="15" fill="#A7DFC1" stroke="#292724" stroke-width="1.2"/><text x="420" y="54" font-size="12" font-weight="700" text-anchor="middle" fill="#292724">PA</text>
 <text x="444" y="47" font-size="15" font-weight="700" fill="#292724">PlanAsk</text>
 <text x="444" y="65" font-size="12" fill="#625C56">text-to-SQL agent</text>
 <rect x="551" y="37" width="175" height="26" rx="13" fill="#F7E4A1" stroke="#292724"/><text x="638" y="54" font-size="12" font-weight="600" text-anchor="middle" fill="#292724">Shorthand, no accents</text>
 <line x1="404" y1="82" x2="726" y2="82" stroke="#292724" stroke-dasharray="5 4"/>
 <g class="k1">
-<rect x="470" y="102" width="254" height="100" rx="14" fill="#292724"/>
-<rect x="470" y="100" width="254" height="100" rx="14" fill="#D9CBEF" stroke="#292724" stroke-width="1.2"/>
+<rect x="470" y="102" width="254" height="62" rx="14" fill="#292724"/>
+<rect x="470" y="100" width="254" height="62" rx="14" fill="#D9CBEF" stroke="#292724" stroke-width="1.2"/>
 <text x="484" y="122" font-size="16" fill="#292724">check the list of overdue</text>
 <text x="484" y="144" font-size="16" fill="#292724">tasks not done yet</text>
-<text x="484" y="164" font-size="14.5" fill="#292724">typed: "check ds cv qua han</text>
-<text x="484" y="183" font-size="14.5" fill="#292724">chua xong"</text>
 </g>
 <g class="k2">
-<rect x="406" y="212" width="262" height="169" rx="14" fill="#FAF8F4" stroke="#292724" stroke-width="1.2"/>
-<text x="420" y="234" font-size="16" fill="#292724">26 tasks are overdue and</text>
-<text x="420" y="256" font-size="16" fill="#292724">not done:</text>
-<text x="420" y="278" font-size="16" fill="#292724" font-weight="600">1. Finalize the vegetarian</text>
-<text x="420" y="300" font-size="16" fill="#292724" font-weight="600">menu, 30/11</text>
-<text x="420" y="322" font-size="16" fill="#292724" font-weight="600">2. Confirm the overtime</text>
-<text x="420" y="344" font-size="16" fill="#292724" font-weight="600">service fee, 30/11</text>
-<text x="420" y="364" font-size="14.5" fill="#625C56">... +24</text>
+<rect x="406" y="174" width="262" height="169" rx="14" fill="#FAF8F4" stroke="#292724" stroke-width="1.2"/>
+<text x="420" y="196" font-size="16" fill="#292724">26 tasks are overdue and</text>
+<text x="420" y="218" font-size="16" fill="#292724">not done:</text>
+<text x="420" y="240" font-size="16" fill="#292724" font-weight="600">1. Finalize the vegetarian</text>
+<text x="420" y="262" font-size="16" fill="#292724" font-weight="600">menu, 30/11</text>
+<text x="420" y="284" font-size="16" fill="#292724" font-weight="600">2. Confirm the overtime</text>
+<text x="420" y="306" font-size="16" fill="#292724" font-weight="600">service fee, 30/11</text>
+<text x="420" y="326" font-size="14.5" fill="#625C56">... +24</text>
 </g>
 <g class="k3">
-<rect x="491" y="395" width="233" height="59" rx="14" fill="#292724"/>
-<rect x="491" y="393" width="233" height="59" rx="14" fill="#D9CBEF" stroke="#292724" stroke-width="1.2"/>
-<text x="505" y="415" font-size="16" fill="#292724">who has the most?</text>
-<text x="505" y="435" font-size="14.5" fill="#292724">typed: "ai bi nhieu nhat"</text>
+<rect x="542" y="357" width="182" height="40" rx="14" fill="#292724"/>
+<rect x="542" y="355" width="182" height="40" rx="14" fill="#D9CBEF" stroke="#292724" stroke-width="1.2"/>
+<text x="556" y="377" font-size="16" fill="#292724">who has the most?</text>
 </g>
 <g class="k4">
-<rect x="406" y="464" width="271" height="84" rx="14" fill="#FAF8F4" stroke="#292724" stroke-width="1.2"/>
-<text x="420" y="486" font-size="16" fill="#292724">Tu&#7845;n L&#234; Anh has the most</text>
-<text x="420" y="508" font-size="16" fill="#292724">overdue tasks: 6, with 4 in</text>
-<text x="420" y="530" font-size="16" fill="#292724">progress and 2 not started.</text>
+<rect x="406" y="407" width="271" height="84" rx="14" fill="#FAF8F4" stroke="#292724" stroke-width="1.2"/>
+<text x="420" y="429" font-size="16" fill="#292724">Tu&#7845;n L&#234; Anh has the most</text>
+<text x="420" y="451" font-size="16" fill="#292724">overdue tasks: 6, with 4 in</text>
+<text x="420" y="473" font-size="16" fill="#292724">progress and 2 not started.</text>
 </g>
 <g class="k5">
-<rect x="453" y="562" width="271" height="100" rx="14" fill="#292724"/>
-<rect x="453" y="560" width="271" height="100" rx="14" fill="#D9CBEF" stroke="#292724" stroke-width="1.2"/>
-<text x="467" y="582" font-size="16" fill="#292724">how many late tasks have no</text>
-<text x="467" y="604" font-size="16" fill="#292724">owner?</text>
-<text x="467" y="624" font-size="14.5" fill="#292724">typed: "con bn cv tre ma chua</text>
-<text x="467" y="643" font-size="14.5" fill="#292724">co pic"</text>
+<rect x="453" y="505" width="271" height="62" rx="14" fill="#292724"/>
+<rect x="453" y="503" width="271" height="62" rx="14" fill="#D9CBEF" stroke="#292724" stroke-width="1.2"/>
+<text x="467" y="525" font-size="16" fill="#292724">how many late tasks have no</text>
+<text x="467" y="547" font-size="16" fill="#292724">owner?</text>
 </g>
 <g class="k6">
-<rect x="406" y="672" width="271" height="62" rx="14" fill="#FAF8F4" stroke="#292724" stroke-width="1.2"/>
-<text x="420" y="694" font-size="16" fill="#292724">No task is both overdue and</text>
-<text x="420" y="716" font-size="16" fill="#292724">without an owner.</text>
+<rect x="406" y="577" width="271" height="62" rx="14" fill="#FAF8F4" stroke="#292724" stroke-width="1.2"/>
+<text x="420" y="599" font-size="16" fill="#292724">No task is both overdue and</text>
+<text x="420" y="621" font-size="16" fill="#292724">without an owner.</text>
 </g>
-<text x="20" y="780" font-size="12" fill="#625C56">Real answers from a test run on a synthetic event, translated; user messages also shown as typed.</text>
+<text x="20" y="685" font-size="12" fill="#625C56">Real answers from a test run on a synthetic event, translated from Vietnamese typed in shorthand.</text>
 </svg>

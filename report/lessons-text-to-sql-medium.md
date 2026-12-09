@@ -27,7 +27,7 @@ Here is where it ended up. On the first development set, the score went from 20%
 
 ![Figure 1](figures/png/demo.png)
 
-*Figure 1: Two conversations from a synthetic test event, redrawn from saved answers and translated from Vietnamese (the translations are mine); each user message is also shown as typed, and the list of 26 tasks is cut to two. Left: the chat asks which of two people named Linh is meant, then states the reading it took. Right: shorthand without accents and two follow-ups.*
+*Figure 1: Two conversations from a synthetic test event, redrawn from saved answers and translated from Vietnamese (the translations are mine; users typed in shorthand, often without accents), and the list of 26 tasks is cut to two. Left: the chat asks which of two people named Linh is meant, then states the reading it took. Right: shorthand without accents and two follow-ups.*
 
 Measuring turned out to be harder than building the chat, and I think it is the most useful part for other teams.
 

@@ -28,7 +28,7 @@ Here is where it ended up. On the first development set, the score went from 20%
 
 ![Figure 1](figures/png/demo.png)
 
-*Figure 1: Two conversations from a synthetic test event, redrawn from saved answers and translated from Vietnamese (the translations are mine); each user message is also shown as typed, and the list of 26 tasks is cut to two. Left: asked which tasks Linh still has open, the chat asks which of the two people named Linh is meant, then states the reading it took and lists two tasks. Right: a manager types shorthand without accents; the chat lists 26 overdue tasks, names the person with the most, and checks for late tasks without an owner.*
+*Figure 1: Two conversations from a synthetic test event, redrawn from saved answers and translated from Vietnamese (the translations are mine; Figure 2 shows messages as typed), and the list of 26 tasks is cut to two. Left: asked which tasks Linh still has open, the chat asks which of the two people named Linh is meant, then states the reading it took and lists two tasks. Right: a manager types shorthand without accents; the chat lists 26 overdue tasks, names the person with the most, and checks for late tasks without an owner.*
 
 The rest of the article explains how the system works, how it decides when to ask the user, how I measured progress, and which ideas failed. Measuring turned out to be harder than building the chat, and I think it is the most useful part for other teams.
 
