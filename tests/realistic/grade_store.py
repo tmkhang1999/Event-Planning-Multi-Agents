@@ -1,4 +1,8 @@
-"""Grades of chat answers, kept by (message id, answer text).
+"""Legacy grades of chat answers, kept by (message id, answer text).
+
+For new final-answer audits use answer_eval.py (README: Final-answer evaluation v2).
+This module intentionally retains the historical row shortcut and language-insensitive
+rubric so legacy reports remain reproducible; do not mix these scores with v2.
 
 Why: the same held-out answers were graded 96 right in one round and 102 in the next, and only a quarter of
 the answers keep their text between two runs of the same code. A gate that grades everything again each time

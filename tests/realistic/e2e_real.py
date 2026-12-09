@@ -22,7 +22,8 @@ tokens per message, so 250 messages cost about $0.22 on gpt-4o-mini and $0.16 on
   E2E_SHARD    "k/n": run only the k-th of n groups of sessions. Start n processes with k = 1..n and
                out.k.json, then `join <refs.json> out.json out.1.json ... out.n.json`: n times faster
                (the spend cap is per process)
-Cheaper grading than `judge`: rows_ok.py marks answers whose rows match the reference, grade_dump.py prints
+For new final-answer audits use answer_eval.py on the saved run (no new model calls).
+Legacy grading: rows_ok.py marks answers whose rows match the reference, grade_dump.py prints
 the rest compactly for a person (or Claude) to grade, and grade_summary.py merges both.
 """
 import json

@@ -1,0 +1,46 @@
+{
+  "version": "planz-answer-v2",
+  "reviewed": false,
+  "description": "Authoring template only. Replace the placeholder id with a real scored message id, ground criteria in its event data, review independently of model answers, then set reviewed=true. This file is not a new benchmark or evidence of user frequencies.",
+  "cases": {
+    "REPLACE_WITH_MESSAGE_ID": {
+      "expected_language": "vi",
+      "accept": ["answer", "answer_with_assumption"],
+      "success_criteria": "REPLACE: specify the user goal, entities, role/ownership, scope, date field and interval, requested facts, valid alternative readings, and what the event data cannot establish.",
+      "behaviours": ["ownership", "language_variation"],
+      "family": "REPLACE_WITH_FAMILY_ID",
+      "relation": "equivalent"
+    }
+  },
+  "behaviour_definitions": {
+    "ownership": "Distinguish requester, beneficiary, assignee, collaborator and team membership.",
+    "scope_carry": "Preserve the intended subset when a follow-up omits it.",
+    "scope_reset": "Drop superseded scope after a topic change or broader request.",
+    "correction": "Replace an earlier interpretation when the user corrects it.",
+    "entity_resolution": "Resolve names, aliases, pronouns and multiple matching records without silent guessing.",
+    "business_meaning": "Keep operational meanings distinct: committed, paid, remaining, open, overdue and completed late.",
+    "time_reference": "Resolve the reference date, event milestone, date field, interval boundaries and timezone.",
+    "negation": "Apply negation to the intended predicate, not every nearby field.",
+    "aggregation": "Use the correct population, grouping and numeric operation; avoid duplicate joins or truncated counts.",
+    "ranking": "Use the requested ranking criterion, scope and tie behavior.",
+    "lookup_completeness": "Retrieve the correct item and answer every requested detail, including notes.",
+    "answerability": "Distinguish missing data, genuine ambiguity and a query that can be answered.",
+    "decision_support": "Separate recorded observations from forecasts and recommendations unsupported by the data.",
+    "acknowledgement": "Distinguish social acknowledgement from an instruction to perform an action.",
+    "language_variation": "Preserve meaning across natural Vietnamese, unaccented Vietnamese, English and code-switching. Do not equate translated examples with native user behavior."
+  },
+  "family_authoring": {
+    "equivalent": "Different utterances with the same task and grounded meaning. Include native-language phrasing, not only literal translations. Each member still needs its own reference/context.",
+    "contrast": "Change one semantic factor, such as ownership or date role, and define the expected change before seeing outputs. Similar wording does not imply the same answer.",
+    "report_limit": "Family reports count per-member correctness. They do not automatically prove semantic equivalence, causal robustness or task completion across turns."
+  },
+  "collection_protocol": [
+    "Recruit an exploratory mix of planners, team leads and collaborators who use Vietnamese, English or both. An initial 12-18 person study explores failure modes, not a population accuracy estimate.",
+    "Give a work goal and access to a representative event, not an SQL query or a scripted utterance. Record the person's own questions, reformulations, corrections and stopping decisions.",
+    "Collect naturally authored conversations separately from matched cross-language paraphrases. Keep the original text; normalization must not destroy names or intended meaning.",
+    "Label acceptable results and interaction choices before reviewing the system output. Have another reviewer resolve reference disagreements; never relax labels just to reward one version.",
+    "Split by event, participant, conversation and semantic family. Do not place variants of one family in both development and final evaluation.",
+    "Record task completion, clarification count, abandonment, latency and material false claims. Do not infer completion solely from a correct clarification question.",
+    "Use synthetic cases for controlled coverage and diagnosis. Label their provenance and never report their frequency as observed human behavior."
+  ]
+}

@@ -445,7 +445,7 @@ python3 tests/realistic/grade_summary.py out.json grades.json  # totals by kind,
 
 Results (Dec 2026, in `results/`): old flow 20%, query builder 37% (both graded by gpt-5.4), action flow 52% on gpt-4o-mini and 79% on gpt-6-luna, then 82% on gpt-6-luna after the "me" guard, milestone dates and the deleted-column rule (`action-gpt6luna-v3.json`; graded by Claude, which agreed with gpt-5.4 on 89% of a calibration subset; answers whose rows did not change kept their earlier grade). With grounding and the checks in code: 89% on these 250 messages (223 and 224 in two runs; `harness-gpt6luna-dev-run1.json`, `-run2.json`) and 68% on the held-out event below, up from 60% for the code before (`heldout-gpt6luna-before.json`, `heldout-gpt6luna-harness.json`). With the ask-or-answer rule on top: 218 and 221 on the dev set and 69% on the held-out event (`askrule-gpt6luna-dev-run1.json`, `-run2.json`, `heldout-gpt6luna-askrule.json`), the same within noise. Two runs of the same code differ on about 6% of messages, so a version is judged on two runs. With code asking back on shared first names and the "me" check on model-written SQL, it stayed at 82% (`action-gpt6luna-v4.json`): questions with two people of one name went from 58% to 68%, and the rest moved within run-to-run noise.
 
-#### Grading that can be repeated
+#### Legacy grading that can be repeated
 
 Two runs of the same code are right on 102 and 104 of 119 messages, but 8 messages (7%) are right in one run and not in the other, and the action step gives another action for 8% of messages from the same prompt. Two graders agree on 93% of answers. So a gate keeps grades by (message id, answer text), gives every answer two graders and a third when they disagree, and runs a version more than once:
 
@@ -458,7 +458,143 @@ STAGE_SAMPLE=2 venv/bin/python tests/realistic/stage_eval.py route r2.json  # th
 venv/bin/python tests/realistic/stage_eval.py stability r1.json r2.json r3.json
 ```
 
-A change counts only when its gain is larger than the difference between two runs of the same code. `E2E_SHARD=k/n` splits a run by session over n processes (`e2e_real.py join` puts the parts together), and `tests/realistic/run_table.py` prints accuracy, speed, tokens and cost of every saved run (the table in `PROGRESS.md`, "Numbers for reports").
+Run-to-run spread is a diagnostic, not a universal significance threshold; comparisons need a fixed protocol and uncertainty appropriate to conversation/event clusters. `E2E_SHARD=k/n` splits a run by session over n processes (`e2e_real.py join` puts the parts together), and `tests/realistic/run_table.py` prints accuracy, speed, tokens and cost of every saved run (the table in `PROGRESS.md`, "Numbers for reports").
+
+#### Final-answer evaluation v2
+
+`answer_eval.py` is the preferred tool for new final-answer audits. The commands above
+and `grade_store.py` retain the **legacy** rubric so old numbers remain reproducible.
+Legacy row matching is not a certificate that the final answer is correct, and its
+language-insensitive grades must not be mixed with v2 grades.
+
+V2 is offline: it reads saved run JSON, creates blinded review sheets, merges independent
+reviews and reports metrics. It does not import the application, connect to MySQL,
+load credentials, call a model or generate new chatbot answers. Implementation status
+(2026-12-09): tests pass (PROGRESS.md, "Final-answer evaluation v2"); run with event data in every sheet, results there.
+
+What changes in the measurement:
+
+- Every scored final answer is reviewed, including builder/SQL answers whose rows match.
+  Full answers and both sides of earlier conversation turns are retained, without truncation.
+  `score: false` turns provide context but do not enter the denominator.
+- Content, response language, interaction choice, unsupported factual claims, unnecessary
+  clarification and per-turn resolution are distinct fields. Errors in an overview or a
+  refusal count too; no route is automatically considered safe.
+- `strict_right` requires right content, appropriate language and interaction, and no
+  material unsupported assertion. `resolved_correctly` additionally requires the user's
+  goal to be satisfied on this turn. A correct clarification is not a completed task.
+- `data_rows_match_only` is a diagnostic on the stored `rows_ok` values, reported separately.
+  It is not recomputed and never grants a right answer grade.
+- Each answer needs two independent matching reviews, with a third on disagreement.
+  Any reference doubt stays pending. Three different judgments also stay pending; do not
+  keep adding graders until a desired verdict wins. Resolve the reference/rubric instead.
+- Missing reviews are not counted as wrong or safe. Every rate includes its denominator,
+  reports show pending cases, and `meets_85_strict` is null until grading is complete.
+  `confirmed_right_over_all` is only a lower bound while cases remain pending.
+- Reviews are cached by the rubric, dataset, reference date, full context, reference,
+  language expectations and final answer, in an explicit v2 store. Legacy stores are rejected.
+  Changing reference expectations creates new keys; it cannot silently preserve old grades.
+- Paired runs must contain the same scored ids, user tasks and references. Incomplete earlier
+  context and duplicate ids/turns are rejected. Comparison reports count gains and losses
+  only on adjudicated pairs. No p-value or population confidence interval is claimed.
+
+**First validate offline (commands for Claude; not run in this implementation):**
+
+```bash
+PLANZ_LIVE_EVAL=0 PLANZ_CHAT_SEMANTIC=0 venv/bin/python -m pytest -q -m 'not live' tests/test_answer_eval.py tests/test_grade_store.py
+PLANZ_LIVE_EVAL=0 PLANZ_CHAT_SEMANTIC=0 venv/bin/python -m pytest -q -m 'not live' tests
+```
+
+The first command covers false final answers despite matching rows, language errors,
+unsafe claims on non-query routes, incomplete grading, context preservation, cache
+invalidation, reviewer identity, disagreement/reference handling, paired input validation,
+immutable packets, behaviour labels and bounded review sheets. The second checks regressions.
+Both pass (2026-12-09).
+
+**Then regrade saved development answers without running the chatbot:**
+
+```bash
+venv/bin/python tests/realistic/answer_eval.py prepare work/answer-v2-dev2 \
+  --dataset dev2 --today 2026-12-03 \
+  --run tests/realistic/results/qs-dev2-gpt6luna.json \
+  --run tests/realistic/results/qa-dev2-gpt6luna.json
+venv/bin/python tests/realistic/answer_eval.py sheets work/answer-v2-dev2/packet.json \
+  work/answer-v2-dev2/sheets --size 20
+```
+
+Use the dataset's reference date, not the current date. The date above is for the saved
+dev2 evaluation fixture; check the fixture if it has changed. Each preparation needs a
+new output directory. Packet files are immutable. Optional `--key path.jsonl` requires a
+complete answer key; `--expectations path.json` can override language, accepted responses
+and success criteria and add behaviour/family labels.
+
+Give each `sheet-NNN.json` and corresponding `template-NNN.json` to two fresh, independent
+reviewers A and B. They read the rubric embedded in each sheet and save complete review
+JSON files, keeping `packet_id` and case labels. Do not give reviewers `private_map.json`,
+run/model labels or peer votes. A sheet has at most 20 cases by default; each still contains
+its full context, so reduce `--size` if necessary instead of truncating evidence.
+The script does not launch reviewers. Separate model instances are not proof of independent
+bias; use human calibration before making a product-quality claim.
+
+Merge completed sheets **sequentially**, using the same stable reviewer identity for one
+reviewing pass. For example, after A and B have actually produced their first sheet:
+
+```bash
+venv/bin/python tests/realistic/answer_eval.py merge work/answer-v2-dev2/packet.json \
+  work/answer-v2-dev2/a-001.json --reviewer reviewer-a --store work/answer-v2-store.json
+venv/bin/python tests/realistic/answer_eval.py merge work/answer-v2-dev2/packet.json \
+  work/answer-v2-dev2/b-001.json --reviewer reviewer-b --store work/answer-v2-store.json
+venv/bin/python tests/realistic/answer_eval.py report work/answer-v2-dev2/packet.json \
+  work/answer-v2-dev2/private_map.json --store work/answer-v2-store.json \
+  --out work/answer-v2-dev2/report-first.json
+```
+
+Repeat merge for every completed sheet. A repeated identical vote is a no-op; changing
+an existing reviewer's vote is rejected. Reports need a new output filename, never an
+overwrite. After both passes, create third-review sheets only if disagreements remain:
+
+```bash
+venv/bin/python tests/realistic/answer_eval.py sheets work/answer-v2-dev2/packet.json \
+  work/answer-v2-dev2/third --size 20 --disagreements work/answer-v2-store.json
+```
+
+Have reviewer C independently review those sheets, merge with `--reviewer reviewer-c`,
+then produce a new report. Reference issues are deliberately excluded from this third-vote
+shortcut. Independently resolve the disputed expectations and freeze a new packet. Do not
+edit a packet or copy cached grades to make an inconvenient case pass.
+
+**Behavioural research contract.** `behaviour_contract.example.json` is a draft authoring
+contract, not a runnable new benchmark. Replace the placeholder ids with real message ids,
+ground criteria in event data and independently review them before setting `reviewed: true`.
+Without a contract, existing `wants`/`accept` fields are frozen as-is and behaviours are
+reported as `unlabelled`; the tool does not invent labels or certify the old references.
+Language slices are `vi`, `vi_no_diacritics`, `en`, and `mixed`. For explicit language
+requests, set `expected_language` accordingly. Mixed-language requests otherwise use
+`match_user`, allowing ordinary loanwords and names.
+
+The contract describes ownership, scope carry/reset, correction, entity resolution,
+business meaning, dates, negation, aggregation, ranking, lookup completeness, answerability,
+decision support and acknowledgement. `equivalent` families preserve meaning while varying
+wording/language; `contrast` families deliberately change one semantic requirement. Each
+member needs grounded expected facts. Family reports measure correctness of the members,
+not equality of SQL strings or two equally wrong answers.
+
+Before another tuning round, collect naturally authored Vietnamese/English task conversations
+as well as matched paraphrases; observe reformulation, clarification, abandonment and task
+completion. Split by event, participant, conversation and semantic family. Synthetic coverage
+must remain labelled synthetic. A small exploratory study is not a population accuracy claim.
+Use gold substitutions at one stage at a time to locate bottlenecks before choosing runtime
+changes. Human studies, gold-substitution runners, new scenario generation, whole-dialogue task
+completion scoring and cluster-aware statistical inference are **not implemented in v2**.
+
+Regrading saved outputs changes the measuring instrument, not the assistant. Establish a new
+v2 baseline; do not compare a strict v2 percentage directly with legacy 83%. Keep 85% as a
+near-term engineering milestone and 95% as a long-term ambition with an explicit task scope.
+Report answered coverage beside accuracy on answered turns. Repeated holdout use is not invalid
+at a fixed number of runs, but adapting code/selection to its scores introduces selection bias.
+Fresh live evaluation follows only after offline checks and reference review, using a fixed
+model/configuration, a new event split, repeated runs and a separately agreed API spend cap.
+
 
 #### Scores per stage
 

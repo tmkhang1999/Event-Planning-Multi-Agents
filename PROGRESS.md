@@ -842,6 +842,101 @@ What moved, read answer by answer:
 
 dev2 and held-out stay within run-to-run spread; the probe gain (p = 0.109) is not significant on its own. Spend: 0.329 USD (cap 0.496), 299 messages. Latency: dev2 median 4.6 s (p90 10.0 s), held-out 5.0 s (10.3 s), probe 5.1 s (9.4 s). Result files `tests/realistic/results/qs-*.json`; unseen not run (it has been used three times; a new unseen set should give the final number).
 
+### Asking back only when needed, "late", SQL that keeps the spec's filters (2026-12-09, branch `quality-ask-sql`)
+
+Groups 3 and 4 of the 41 failures above, fixed with general rules:
+- A question back on a name several people share, on a follow-up of a task or expense question, becomes the previous question for that name: the builder answers for each (`chat_action.namesake_follow_up`, trace `clarify_to_each`). The same line in the prompt had been tried before and the model kept its question.
+- Prompt: never clarify what one answer can cover for every reading (items counted or named together, a person with one matching item, people sharing a name); the lookup lists the other candidates its words fit.
+- "late" with no word of finished work is overdue (`chat_action.late_means_overdue`, trace `late_as_overdue`); the prompt's status wording and Vietnamese list say the same.
+- "leave out anything deleted" is no longer a row to exclude (`checks._LEAVE_OUT_DELETED`): it sent a category question to text-to-SQL.
+- Model-written SQL is checked for the category, milestone, priority, role and status the spec read; a missing one gets one more try that names it (`chat_action.sql_misses`, trace `sql_missed`).
+
+Runs on gpt-6-luna, same messages and graders as the round before:
+
+| Set | quality-scope | quality-ask-sql | wrong stated as fact | sign test |
+|---|---|---|---|---|
+| dev2 (119) | 106 (89%) | 106 (89%) | 6 -> 7 | 5 up, 5 down, p = 1.000 |
+| held-out (120) | 106 (88%) | 103 (86%) | 7 -> 8 | 4 up, 7 down, p = 0.549 |
+| probe (60) | 53 (88%) | 53 (88%) | 1 -> 0 | 2 up, 2 down, p = 1.000 |
+
+No gain; every set is within run-to-run spread. Read answer by answer:
+- Became right: "con Tuan thi sao" (answered for both Tuans; the model wrote the query itself, the code rule did not need to fire), "co cai nao tre ko" (overdue, not finished-late), "ben dia diem cham hon khong", "Ben tai tro con bao nhieu tien" (asked back as wanted).
+- The rules fired: the window rule twice ("viec toi dang tre", "viec em phu ma qua han"; both right), the SQL filter check twice (no grade change). `clarify_to_each` and `late_as_overdue` did not fire: the model followed the new prompt wording first.
+- Became not right because of the new prompt line: "Ao TNV den dau roi" (both tasks listed; the message accepts only a question back) and "what's Tuan got to do before rehearsal" (answered for both Tuans, but with "rehearsal" as title words, so nothing found).
+- Became not right for other reasons: "which technical jobs are already late" (this run the spec put "technical" in title words instead of the category; the deleted-cue fix did keep it off text-to-SQL), "phan speech cua sep" (asked between two CEO tasks), "moc quyet toan cach Tet" (the test database's quirk with an unknown column), "are we fine for the 16th" (one milestone again), and lookups that change between runs.
+
+Spend: 0.342 USD (cap 0.496), 299 messages. Latency: dev2 median 5.0 s (p90 9.5 s), held-out 4.9 s (10.0 s), probe 5.0 s (9.3 s). Result files `tests/realistic/results/qa-*.json`.
+
+### Final-answer evaluation v2 and bilingual behaviour contract (2026-12-09)
+
+Implemented by ChatGPT for handoff to Claude; first executed by Claude the same day (below). No new model run, regrading, benchmark score, latency measurement or API
+spend. The changes do not modify chatbot prompts, routing, SQL generation or existing
+`quality-ask-sql` edits. Legacy score files and the existing grade store are untouched.
+
+Files and purpose:
+- `tests/realistic/answer_eval.py`: standalone standard-library offline CLI (`prepare`,
+  `sheets`, `merge`, `report`). It reviews every final answer, preserves full conversation
+  context, and separates content/language/interaction from row matching and task resolution.
+  Blinded bounded sheets, two matching reviewers/third on disagreement, explicit pending
+  reference issues, rubric/context-sensitive cache keys and a separate v2 store. Paired
+  comparisons require identical questions/references and never treat missing grades as safe.
+- `tests/realistic/behaviour_contract.example.json`: reviewed-before-use authoring template,
+  general behaviour taxonomy, equivalent/contrast family definitions and a human task-study
+  protocol. No real user logs have been collected and no new gold dataset has been generated.
+- `tests/test_answer_eval.py`: offline contract tests written but not run. Covers matching
+  rows with a false final reply, language errors, unsupported claims on all paths, missing
+  reviews, history/cache identity, immutable inputs, independent vote handling and report
+  denominators; includes CLI workflow components and sheet partitioning.
+- `README.md`: metric definitions, commands, limitations and the full test/regrading handoff.
+  `grade_store.py` and `e2e_real.py`: docstring notices only; legacy behavior is unchanged.
+
+Claude test order (not performed here):
+1. Focused offline tests: `PLANZ_LIVE_EVAL=0 PLANZ_CHAT_SEMANTIC=0 venv/bin/python -m pytest -q -m 'not live' tests/test_answer_eval.py tests/test_grade_store.py`.
+2. Full offline regression suite: `PLANZ_LIVE_EVAL=0 PLANZ_CHAT_SEMANTIC=0 venv/bin/python -m pytest -q -m 'not live' tests`.
+3. Prepare v2 packets from existing qs/qa dev2 outputs; review all final replies twice and
+   adjudicate differences. Run no chatbot or API for this step. Record coverage, strict
+   correctness, data-row match, each language, unsupported claims, unnecessary clarification
+   and resolved turns. Review reference conflicts independently; do not relax them to fit
+   one version. Use a new v2 baseline, not a direct comparison with legacy 83%.
+4. Label development cases using the contract; verify paired languages, ownership, context
+   reset/correction, date semantics, negation and answerability. Author expectations before
+   exposing model outputs. Check equivalent and contrast families on different events.
+5. Only after these steps, design a fresh event/participant/family split and live run with
+   a fixed configuration and separate spend approval. Whole-task completion and clustered
+   uncertainty require further work; this implementation does not claim either.
+
+Interpretation corrections: 85% was an estimated engineering milestone, not a measured user
+acceptance threshold. 95% is an ambition, not a promise or a substitute conditional metric.
+Holdouts do not expire after exactly three runs; adaptive use of their scores can bias
+selection. Rows matching references and agreeable model graders do not certify the full
+user-visible answer or bilingual usability.
+
+**First execution (2026-12-09, Claude).** Steps 1 to 3 run; no chatbot run and no API spend.
+- Tests: `tests/test_answer_eval.py` + `tests/test_grade_store.py` 33 passed; full offline suite 1494 passed, 89 deselected (live). No file was changed to make them pass.
+- Packets from the saved `qs-*`/`qa-*` runs, reference date 2026-12-03: dev2 234, held-out 236, probe 108 distinct final answers (probe with its answer key), 30 sheets of 20.
+- Two blind passes. 38 sheets were graded by Claude subagents, then the Claude usage limit stopped the rest; the other 22 sheets were graded in separate ChatGPT web chats (3 of pass A, 19 of pass B). One Claude vote broke the accepted-type rule (probe k0035) and was left out, so that answer has one vote.
+- Agreement on all eight fields: 431 of 577 answers. On content alone: Claude + Claude 211 of 220 (96%), Claude + ChatGPT 211 of 297 (71%), ChatGPT + ChatGPT 58 of 60. ChatGPT is the stricter grader: of the mixed pairs, 79 answers Claude called right are partial for ChatGPT, and ChatGPT marks 90 unsupported claims that Claude does not.
+- Read on a sample: most of those flags are true details the reviewer cannot check (number of expenses behind a total, the venue, a category's budget), because a case carries only the reference rows and not the event data. The packet has a gap, not the answers: until reviewers get the event data, "unsupported" mixes "false" with "not in the reference".
+- Pending after two passes: dev2 44, held-out 64, probe 43 cases (disagreement 126, reference issue 24, one vote 1). Rates over the settled cases are not reported as scores: the settled cases are the ones both graders found easy, so the rate would be biased upward.
+
+**Second run with event data (2026-12-09, Claude driving ChatGPT web).** `prepare --data name=path` now copies the event JSON into every sheet (checked by hash; part of each vote's key), and `unsupported_claim` means "contradicts the event data or the conversation, or is not in them". 3 tests added (36 pass; full offline suite pass, see below). Same 578 answers, 60 sheets, both passes in fresh ChatGPT web chats with the sheet, template and event data pasted as text (file uploads hit ChatGPT's limit), third ChatGPT review for the 36 that still differed. No chatbot run, no API spend.
+- Agreement on all eight fields: 538 of 578 (was 431 of 577 without event data); content 554, unsupported claim 569. Both passes are the same model (ChatGPT), so part of the gain is shared bias, not only a better sheet.
+- Pending after three reviews: 22 of 578 (reference issue 18, disagreement 4).
+
+| Run | Strict right / reviewed | Over all cases | Resolved | Unsupported claims | Unneeded clarifying | rows_ok |
+|---|---|---|---|---|---|---|
+| qs dev2 | 93/115 (81%) | 93/119 | 80/115 | 3 | 2 | 71/87 |
+| qa dev2 | 94/117 (80%) | 94/119 | 80/117 | 4 | 4 | 72/87 |
+| qs held-out | 94/115 (82%) | 94/120 | 81/115 | 8 | 1 | 66/89 |
+| qa held-out | 88/114 (77%) | 88/120 | 77/114 | 11 | 2 | 64/89 |
+| qs probe | 48/56 (86%) | 48/60 | 40/56 | 2 | 0 | 11/46 |
+| qa probe | 49/59 (83%) | 49/60 | 41/59 | 3 | 0 | 12/46 |
+
+- qs to qa paired (strict right): dev2 +6 / -7, held-out +5 / -10, probe +2 / -3. `quality-ask-sql` (qa) does not beat `quality-scope` (qs) on this measure; held-out is worse by 6.
+- By language (strict right / reviewed, qs then qa): dev2 vi 40/52, 40/51; vi without accents 27/34, 27/34; mixed 13/14, 14/14; en 13/15, 13/18. Held-out vi 47/53, 43/53; no accents 25/31, 23/31; mixed 7/13, 8/12; en 15/18, 14/18. Mixed-language held-out questions are the weakest slice.
+- Every case is "unlabelled" for behaviour: the behaviour contract is still a template; no case carries a behaviour or family label yet.
+- These are v2 numbers with a new grader; do not compare them with the legacy 83%.
+
 ## Numbers for reports
 
 Everything measured since v1 in one place. The sections above say what each change was; `tests/realistic/run_table.py` prints the per-run table again from the files in `tests/realistic/results/`.
@@ -932,6 +1027,7 @@ By path (dev2, steps 1 to 3): reply 2.6 s, question back 2.9 s, lookup 5.3 s, ov
 | Dependency upgrade: 10 dev2 messages on the new library versions | 0.01 |
 | quality-85 round (extra, probe, dev2, held-out, unseen) | 0.90 |
 | quality-scope: dev2, held-out, probe | 0.33 |
+| quality-ask-sql: dev2, held-out, probe | 0.34 |
 
 Typical run costs on gpt-6-luna: 250 dev messages 0.18; 120 held-out 0.11 to 0.125; 119 dev2 0.12 to 0.126; action step alone on dev2 0.03 (reasoning off) to 0.077 (reasoning low).
 
