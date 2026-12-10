@@ -61,17 +61,29 @@ The first version gave the model the database schema and asked it to write SQL f
 
 Most questions in an event app are the same few questions with different filters: what is late, who owns what, how much is left in a category. I wrote nine fixed queries by hand, from budget summary to task lists and members.
 
-The model does not write these queries. In one call, which I call the action step, it chooses what to do: run a fixed query, write its own SQL, ask a question back, or reply without data. For a fixed query, it fills a short structured description, which I call a spec: the subject, a person, a status, a date range. Code then matches the names against the event's data, binds every value as a parameter and runs SQL written by hand. Model-written SQL is kept for what the fixed queries cannot express; after several rounds it fell from 11 to 12% of the messages on the second development event to 2 to 3%.
+The model does not write these queries. In one call, which I call the action step, it chooses what to do: run a fixed query, write its own SQL, ask a question back, or reply without data. For a fixed query, it fills a short structured description, which I call a spec: the subject, a person, a status, a date range. Code then matches the names against the event's data, binds every value as a parameter and runs SQL written by hand. Model-written SQL is kept for what the fixed queries cannot express; after several rounds it fell from 11 to 12% of the messages on the second development event to 2 to 3% (Figure 3).
+
+![Figure 3](figures/png/fixed-queries.png)
+
+*Figure 3: The action step picks one of nine hand-written queries, writes its own SQL only when none fits, or answers without data. The share of model-written SQL fell from 11-12% to 2-3% on the second development event.*
 
 ### 2.2 Grounding and follow-ups
 
-Many wrong answers came from the model guessing what a word refers to. Is "decor" a task, a budget category or an expense? So before the model sees a message, code looks up its words in the event's own data and adds what it finds to the prompt. I call this grounding. It finds people by first name (listing everyone who shares it), titles, Vietnamese date expressions and amounts, and a second search over one embedding per task catches synonyms and facts kept only in notes.
+Many wrong answers came from the model guessing what a word refers to. Is "decor" a task, a budget category or an expense? So before the model sees a message, code looks up its words in the event's own data and adds what it finds to the prompt. I call this grounding. It finds people by first name (listing everyone who shares it), titles, Vietnamese date expressions and amounts, and a second search over one embedding per task catches synonyms and facts kept only in notes (Figure 4).
+
+![Figure 4](figures/png/grounding.png)
+
+*Figure 4: Grounding on a real message. Code finds both people named Linh before the model reads it; the same step turns "hom 18" and "1tr5" into a date and an amount.*
 
 For a follow-up, the action step also sees the last turns, the previous spec and the items the previous answer showed. Most follow-ups are the previous spec with one field changed: "only the late ones" after a list of open tasks keeps the person and the status and adds the overdue filter; "and for decor?" swaps the category.
 
 ### 2.3 Checks and safeguards
 
-After the model chooses, code compares the choice with the message. Each finding is one line sent back to the model, which decides again, at most twice. For example, the message names "this week" but the spec has no date filter, or "chua assign" (not assigned) did not set the "no owner" filter. Each check is a rule for a kind of message, not a patch for one message, and I kept a check only if it fired on the messages it was meant for and almost nowhere else.
+After the model chooses, code compares the choice with the message. Each finding is one line sent back to the model, which decides again, at most twice. For example, the message names "this week" but the spec has no date filter, or "chua assign" (not assigned) did not set the "no owner" filter. Each check is a rule for a kind of message, not a patch for one message, and I kept a check only if it fired on the messages it was meant for and almost nowhere else. Figure 5 shows the loop for the first example.
+
+![Figure 5](figures/png/checks.png)
+
+*Figure 5: The checks loop on one example. The check finds a time word and no date filter; the model decides again, at most twice, and may keep its choice.*
 
 When the model writes SQL, code parses it with [sqlglot](https://github.com/tobymao/sqlglot) first. It runs only if it is a single SELECT on allowed tables, with listed functions and this event's filter, and code rewrites every table into a view of this project before running it read-only with a time limit. These are risk mitigations against injection, unit-tested but not independently security-tested.
 
@@ -100,9 +112,9 @@ That turn took 5.9 seconds and about 8,100 input and 700 output tokens.
 
 ### 2.5 How the score moved
 
-![Figure 3](figures/png/dev-history.png)
+![Figure 6](figures/png/dev-history.png)
 
-*Figure 3: Development history on the first development set (250 messages, tuned on throughout). Code, model and grader changed at different steps, so the steps are not clean estimates of what each change did.*
+*Figure 6: Development history on the first development set (250 messages, tuned on throughout). Code, model and grader changed at different steps, so the steps are not clean estimates of what each change did.*
 
 With the same model (gpt-4o-mini), fixed queries and the action step took the first set from 20% to 52%. Switching to gpt-6-luna took it to 79%, the largest single step. Grounding and the checks added the rest, to 89%. Both the model and the system around it mattered.
 
@@ -120,9 +132,9 @@ A chat that never asks back will give some confident wrong answers. A chat that 
 
 At first the model decided when to ask, and it asked on 16 of 216 clear messages. A little reasoning in the action step brought that to 2 of 216, at about 1.5 seconds per message. Then I moved the rest of the decision into code.
 
-![Figure 4](figures/png/ask-or-answer.png)
+![Figure 7](figures/png/ask-or-answer.png)
 
-*Figure 4: The core ask-or-answer rule. Code picks the branch; the model only writes the answer or the question.*
+*Figure 7: The core ask-or-answer rule. Code picks the branch; the model only writes the answer or the question.*
 
 1. **One clear reading: answer, and say which reading was taken.** A reading is clear when the previous turn was about that name, when a follow-up names nothing new and the previous turn had one subject, or when role words follow a shared name ("Linh ben nhan su"). Because the reply states its reading, the user sees a wrong guess at once and can correct it.
 2. **A few candidates with short answers: answer for each.** My limits, chosen by judgment, are three people and ten rows in total.
@@ -134,9 +146,9 @@ Answering for every candidate is reasonable because the chat only reads data. In
 
 A question back costs the user one more message, and that message can be unclear again ("the other Mai"). When the candidates are known from the data, the chat sends them as options the page shows as buttons.
 
-![Figure 5](figures/png/options.png)
+![Figure 8](figures/png/options.png)
 
-*Figure 5: Options the user can tap instead of typing, from saved test runs, translated from Vietnamese. Left: a vague first message gets the parts of the event with something to report, written by code without a model call. Right: one option per person who shares the name, with their role.*
+*Figure 8: Options the user can tap instead of typing, from saved test runs, translated from Vietnamese. Left: a vague first message gets the parts of the event with something to report, written by code without a model call. Right: one option per person who shares the name, with their role.*
 
 The options always come from code, never from the model. A tap sends back the option's key, and the server applies what that option meant when it was offered, so the model does not have to read a second free-text reply. In a scripted test (16 short conversations), all 6 questions about a shared first name came with options, and all 5 picks the script made were answered with the right figure. That is a small check, but it removes one common way for the user's second message to go wrong.
 
@@ -144,11 +156,13 @@ The options always come from code, never from the model. A tap sends back the op
 
 On the test event, the chat handled all 16 messages with a shared name or a missing referent correctly. Vague messages and open scopes were weak: 2 of 10 and 1 of 11. Without reading that event's messages, its counts per question type and per path pointed to the overview path, and the same failures on the development events showed why: these messages were answered as if they were clear, and the reply did not say which reading it took. This is also most of why overviews scored 29%.
 
-The fix was again a rule for a kind of message: a first message with no topic gets the options on the left of Figure 5, and a count right after a turn about one part states its reading and offers the other scope. On a probe set of 60 messages, written after I saw the failures, correct responses went from 62% to 78% (13 became correct, 3 incorrect, sign test p = 0.021). On the test event the score went from 80% to 83% (26 and 15, p = 0.12), and overviews from 7 to 16 of 24. The overall gain is not conclusive, and I count the 83% as weaker evidence than the first 80%, because by then the test event's counts had shaped my work.
+The fix was again a rule for a kind of message: a first message with no topic gets the options on the left of Figure 8, and a count right after a turn about one part states its reading and offers the other scope. On a probe set of 60 messages, written after I saw the failures, correct responses went from 62% to 78% (13 became correct, 3 incorrect, sign test p = 0.021). On the test event the score went from 80% to 83% (26 and 15, p = 0.12), and overviews from 7 to 16 of 24. The overall gain is not conclusive, and I count the 83% as weaker evidence than the first 80%, because by then the test event's counts had shaped my work.
 
 ---
 
 ## 4. How I measured progress
+
+Before the scores, here is what the chat was tested on. There are four synthetic events (Figure 9): a wedding, a conference, a year-end party and a road race, with 250, 119, 120 and 360 messages, 849 in total. Each has its own people, tasks, expenses and milestones. The messages fall into eleven question types, from small talk and requests for data the event does not store to counts, rankings and overviews, with 24 to 60 messages per type on the largest event (Figure 12). They look like the messages in Section 1, not like textbook questions: "con bn cv tre ma chua co pic" ("how many late tasks have no owner?"), "10tr la coc hay thanh toan het r a" ("is the 10 million a deposit or the full payment?") and, after a list of tasks, "and for decor?".
 
 ### 4.1 What counts as correct
 
@@ -158,17 +172,25 @@ Every test message is labelled with the kinds of reply that count as correct: an
 
 I built four synthetic events, each with its own people, tasks and messages, written with ChatGPT from persona cards (an HR manager, a finance lead, an agency coordinator) with quotas per question type. They cover most of the questions I expect from PlanZ users and give a repeatable test without customer data. They do not show how the chat does with real users.
 
-![Figure 6](figures/png/lifecycle.png)
+![Figure 9](figures/png/lifecycle.png)
 
-*Figure 6: The four test events and how each was used. A set stops being a test set once its failures shape the code.*
+*Figure 9: The four test events and how each was used. A set stops being a test set once its failures shape the code.*
 
-The held-out event shows the main trap. Measured without reading its messages, it scored 81 to 82%. Then I read its failures and fixed them, and it went to 88 and 91%. That number is no longer an estimate for a new event. [Dwork et al. (2015)](https://papers.neurips.cc/paper_files/paper/2015/hash/bad5f33780c42f2588878a9d07405083-Abstract.html) explain why: each decision based on a holdout score leaks information from it.
+The held-out event shows the main trap. Measured without reading its messages, it scored 81 to 82%. Then I read its failures and fixed them, and it went to 88 and 91%. That number is no longer an estimate for a new event. [Dwork et al. (2015)](https://papers.neurips.cc/paper_files/paper/2015/hash/bad5f33780c42f2588878a9d07405083-Abstract.html) explain why: each decision based on a holdout score leaks information from it (Figure 10).
 
-So the fourth event is three times larger (360 messages) and has a strict rule: run it, read the counts, and stop. Its first run scored 80% (95% interval 76 to 84%), close to the held-out event before I read it. Wrong stated as fact was 9%, above my 6% limit. That is the result I trust most, but it is one synthetic event with one schema, and its messages come in conversations, so the interval is likely too narrow.
+![Figure 10](figures/png/held-out.png)
 
-![Figure 7](figures/png/question-types.png)
+*Figure 10: The held-out event before and after I read its failures, and the fourth event on its first run. The middle bars are tuning scores. The interval is 95% and is likely too narrow.*
 
-*Figure 7: Correct responses per question type on the test event (first run, 360 messages). Overviews and counts are the weak types. "Write request (declined)" means the chat correctly refused to change data.*
+So the fourth event is three times larger (360 messages) and has a strict rule: run it, read the counts, and stop. Its first run scored 80% (95% interval 76 to 84%), close to the held-out event before I read it. Wrong stated as fact was 9%, above my 6% limit. That is the result I trust most, but it is one synthetic event with one schema, and its messages come in conversations, so the interval is likely too narrow (Figure 11).
+
+![Figure 11](figures/png/target-result.png)
+
+*Figure 11: First run on the fourth event (360 messages) against the two targets from the start of the article. Both were missed: 80% against 85% correct responses, and 9% against a limit of 6% wrong stated as fact.*
+
+![Figure 12](figures/png/question-types.png)
+
+*Figure 12: Correct responses per question type on the test event (first run, 360 messages). Overviews and counts are the weak types. "Write request (declined)" means the chat correctly refused to change data.*
 
 The 80% includes small talk, data the event does not store, and write requests, where the chat did well (70 of 72). On the eight types that ask about the event's data, it was 218 of 288 (76%). For someone deciding whether to rely on the chat instead of the app's screens, that is the more useful number.
 
@@ -176,9 +198,9 @@ The 80% includes small talk, data the event does not store, and write requests, 
 
 Before I trusted any change, I measured how much a score moves when nothing changes.
 
-![Figure 8](figures/png/noise.png)
+![Figure 13](figures/png/noise.png)
 
-*Figure 8: Two sources of variation, each measured twice on about 120 messages: the same answers graded twice, and the same code run twice. The lines join two observed scores; they are not intervals.*
+*Figure 13: Two sources of variation, each measured twice on about 120 messages: the same answers graded twice, and the same code run twice. The lines join two observed scores; they are not intervals.*
 
 Grading the same 120 answers twice gave 96 and then 102 correct. Running the same code twice gave 102 and 104, with 8 messages correct in one run only, and only 30 of 119 answers worded the same. So each version now runs twice, and I compare it with the previous one message by message, with a sign test. Several changes that looked like gains of 3 to 5 points did not survive this.
 
@@ -186,11 +208,15 @@ The references can be wrong too. On the held-out event, two answer keys written 
 
 ### 4.4 Grading with LLMs
 
-A row match cannot grade the final answer: the rows can be right and the sentence wrong. So two LLM graders score each answer from a written rubric, with a third when they disagree. Two Claude graders agree on 94 to 96% of answers, but that hides a problem. In one round of 577 answers, same-family pairs agreed on content for 211 of 220 (Claude) and 58 of 60 (ChatGPT) answers, while mixed pairs agreed for only 211 of 297 (71%). Many of ChatGPT's extra "unsupported claim" flags were true details it could not check, because its sheet held only the reference rows. After I added the event's data to every sheet, agreement on every field rose from 431 of 577 to 538 of 578 answers, though both passes used the same model.
+A row match cannot grade the final answer: the rows can be right and the sentence wrong. So two LLM graders score each answer from a written rubric, with a third when they disagree. Two Claude graders agree on 94 to 96% of answers, but that hides a problem. In one round of 577 answers, same-family pairs agreed on content for 211 of 220 (Claude) and 58 of 60 (ChatGPT) answers, while mixed pairs agreed for only 211 of 297 (71%). Many of ChatGPT's extra "unsupported claim" flags were true details it could not check, because its sheet held only the reference rows. After I added the event's data to every sheet, agreement on every field rose from 431 of 577 to 538 of 578 answers, though both passes used the same model (Figure 14).
 
-![Figure 9](figures/png/grader-agreement.png)
+![Figure 14](figures/png/grader-sheet.png)
 
-*Figure 9: Grader agreement in one round. Top: two graders from the same family almost always agree, while a Claude and a ChatGPT grader agree on 71% of answers. Bottom: giving every grading sheet the event's data raised agreement on every field from 75% to 93%.*
+*Figure 14: The same answer, graded twice. The example is illustrative: the text describes the failure but does not quote an answer.*
+
+![Figure 15](figures/png/grader-agreement.png)
+
+*Figure 15: Grader agreement in one round. Top: two graders from the same family almost always agree, while a Claude and a ChatGPT grader agree on 71% of answers. Bottom: giving every grading sheet the event's data raised agreement on every field from 75% to 93%.*
 
 My lesson: two graders from one family agreeing says little about whether the grade is right. Give graders the facts the system had, and compare them with another family. I have not yet checked them against human graders.
 
@@ -209,9 +235,9 @@ I learned more from the ideas that failed than from the ones that worked:
 
 *Table 1: Four ideas that were dropped, all tested on saved outputs or the development events first.*
 
-![Figure 10](figures/png/dropped-ideas.png)
+![Figure 16](figures/png/dropped-ideas.png)
 
-*Figure 10: The four dropped ideas of Table 1, one square per message. Green squares were fixed or kept, peach squares were broken or added without being asked, white squares were lost or left empty.*
+*Figure 16: The four dropped ideas of Table 1, one square per message. Green squares were fixed or kept, peach squares were broken or added without being asked, white squares were lost or left empty.*
 
 At this model size, asking the model to report its own uncertainty did not work: the field stayed empty exactly when it mattered. Measuring uncertainty from the data, such as how many people share a name, worked better. And checks that sounded safe often broke more than they fixed; replaying them on saved outputs, at no API cost, caught most of these before I built them.
 
