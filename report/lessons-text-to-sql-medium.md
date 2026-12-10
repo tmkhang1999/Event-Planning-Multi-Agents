@@ -96,7 +96,7 @@ Here is a real trace from a test event (a company year-end party), the conversat
 3. The checks find nothing. Code builds a parameterized query from the spec and gets two rows; the model never sees this SQL.
 4. The reply opens with "I read this as: Linh = Linh Tran Khanh" and lists the two tasks.
 
-The spec of step 3, copied from the trace (accents removed from the name):
+The spec of step 2, copied from the trace (accents removed from the name):
 
 ```json
 {"subject": "tasks", "person": "Linh Tran Khanh", "person_part": "assignee",
