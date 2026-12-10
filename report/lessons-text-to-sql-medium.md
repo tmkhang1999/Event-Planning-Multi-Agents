@@ -217,7 +217,7 @@ A row match cannot grade the final answer: the rows can be right and the sentenc
 
 *Figure 15: Grader agreement in one round. Top: two graders from the same family almost always agree, while a Claude and a ChatGPT grader agree on 71% of answers. Bottom: giving every grading sheet the event's data raised agreement on every field from 75% to 93%.*
 
-My lesson: two graders from one family agreeing says little about whether the grade is right. Give graders the facts the system had, and compare them with another family. I have not yet checked them against human graders.
+My lesson: two graders from one family agreeing says little about whether the grade is right. Give graders the facts the system had, and compare them with another family. I re-read 30 graded answers myself and agreed with the grades; I have not run a study with independent human graders.
 
 ---
 
@@ -255,7 +255,7 @@ For text-to-SQL research, three questions seem open to me: benchmarks of informa
 
 - All four events are synthetic, written with ChatGPT from persona cards, not real logs.
 - One test event with one schema says little about other domains.
-- Final responses are graded by LLMs, mostly from one family, not yet checked against human graders.
+- Final responses are graded by LLMs, mostly from one family. I re-read 30 of them myself, but have not run a study with independent human graders.
 
 ## Conclusion
 

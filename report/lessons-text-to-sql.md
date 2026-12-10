@@ -302,7 +302,7 @@ That agreement hides a problem. In one round of 577 answers, the two graders of 
 
 *Figure 21: Grader agreement in one round. Top: two graders from the same family almost always agree, while a Claude and a ChatGPT grader agree on 71% of answers. Bottom: giving every grading sheet the event's data raised agreement on every field from 75% to 93%.*
 
-[Zheng et al. (2023)](https://arxiv.org/abs/2306.05685) found that strong LLM judges agree with people about as often as people agree with each other, and also that they prefer longer answers and their own outputs. My lesson is narrower: two graders from one family agreeing says little about whether the grade is right. Give graders the facts the system had, and compare them with a grader from another family. I have not yet checked them against human graders.
+[Zheng et al. (2023)](https://arxiv.org/abs/2306.05685) found that strong LLM judges agree with people about as often as people agree with each other, and also that they prefer longer answers and their own outputs. My lesson is narrower: two graders from one family agreeing says little about whether the grade is right. Give graders the facts the system had, and compare them with a grader from another family. I re-read 30 graded answers myself and agreed with the grades; I have not run a study with independent human graders.
 
 ---
 
@@ -347,7 +347,7 @@ Three questions from this project seem open to me:
 
 - All four events and their messages are synthetic, written with ChatGPT from persona cards. They are built to look like real use, but they are not real logs.
 - The test event has one run per version, and one event with one schema says little about other domains.
-- Final responses are graded by LLM graders, mostly from one model family. I measured their agreement but have not run a study with human graders.
+- Final responses are graded by LLM graders, mostly from one model family. I measured their agreement and re-read 30 graded answers myself, but have not run a study with independent human graders.
 - The development history in Figure 11 mixes changes of code, model and grader.
 
 ## Conclusion
