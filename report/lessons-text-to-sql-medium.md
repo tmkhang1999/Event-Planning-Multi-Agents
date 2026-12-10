@@ -10,7 +10,7 @@ Figures: the PNGs named in the image links below, from report/figures/png/ (Medi
 
 An event manager should be able to ask which tasks are overdue, who owns them, or how much is left in the decor budget, without opening three screens and counting rows by hand. That was the idea behind the database chat of PlanZ, an event-planning product of Vitex Software used by teams in Vietnam. The chat reads one event's tasks, expenses, budget categories, milestones and members, and answers in Vietnamese or English. It never changes the data.
 
-I worked on PlanZ's AI backend from 2023 to 2026. Its first chat ran in production. The version in this article is the second one, released as [PlanAsk](https://github.com/tmkhang1999/PlanAsk). I designed and built it: the query layer, the code that checks the model, the SQL safeguards, and the evaluation sets and protocol. The one part I did not do by hand is grading the final answers. With no annotation team, that work was done by LLM graders, two per answer.
+I worked on PlanZ's AI backend from 2023 to 2026. Its first chat ran in production; the version in this article is the second one, released as [PlanAsk](https://github.com/tmkhang1999/PlanAsk). I designed and built the query layer, the checks on the model, the SQL safeguards and the evaluation protocol. LLM graders, two per answer, graded the final responses, because there was no annotation team.
 
 The hard part was not SQL. Users type without accents and in shorthand: "check ds cv qua han chua xong" means "check the list of overdue tasks that are not done". They follow up with "ai bi nhieu nhat" (who has the most?). Two people on the same event are both called Linh, and amounts come as "1tr5", which means 1.5 million dong.
 
@@ -23,13 +23,13 @@ I set four requirements before I started:
 
 That cost limit ruled out solving quality with a large model. Instead I built a system around a small one: code looks up names, dates and amounts in the event's data, fixed queries cover the common questions, a few rules decide when to ask back, and code checks what the model chooses before anything runs.
 
-Here is where it ended up. On the first development set, the score went from 20% for the first version to 89%. On a separate test event whose messages I never read, the first run scored 80% (288 of 360 messages), with 9% wrong answers stated as fact. A later revision reached 83% on the same event, with wrong answers still at 9%. Neither target is reached yet. One message costs about 0.001 USD and takes a median of 5.6 seconds on gpt-6-luna. V2 now runs in PlanZ with real users. These numbers come from synthetic events graded by LLMs, and real users ask in more ways than any test set covers, so they are a check, not a guarantee.
+Here is where it ended up. On the first development set, the score went from 20% for the first version to 89%. On a separate test event whose messages I never read, the first run scored 80% (288 of 360 messages), with 9% wrong answers stated as fact. On the eight question types that ask about the event's data, the score was 76%. A later revision reached 83% on the same event, with wrong answers still at 9%. Neither target is reached yet. One message costs about 0.001 USD and takes a median of 5.6 seconds on gpt-6-luna. V2 now runs in PlanZ with real users, although it misses both targets. I released it because the first version, built on gpt-4o-mini, answered 20% of the first development set correctly against 89% for V2 (a set I tuned on; the first version was not scored on the held-out events). The 85% target is my own judgment of what is acceptable for a chat that only reads data and says which reading it took, not a measured user need. These numbers come from synthetic events graded by LLMs, and real users ask in more ways than any test set covers, so they are a check, not a guarantee.
 
 ![Figure 1](figures/png/demo.png)
 
 *Figure 1: Two conversations from a synthetic test event, redrawn from saved answers and translated from Vietnamese (the translations are mine; users typed in shorthand, often without accents), and the list of 26 tasks is cut to two. Left: the chat asks which of two people named Linh is meant, then states the reading it took. Right: shorthand without accents and two follow-ups.*
 
-Measuring turned out to be harder than building the chat, and I think it is the most useful part for other teams.
+This article is a set of lessons for engineers who build a data chat on a small model: what worked, what failed, and how to tell whether a change really helped. Measuring turned out to be harder than building the chat, and I think it is the most useful part for other teams.
 
 ---
 
@@ -91,11 +91,10 @@ When the model writes SQL, code parses it with [sqlglot](https://github.com/toby
 
 Here is a real trace from a test event (a company year-end party), the conversation in Figure 1 (left):
 
-1. The user asks "Linh con nhung viec gi chua hoan thanh?" (which tasks does Linh still have open?). Grounding finds two people named Linh, an HR specialist and an agency coordinator, so the chat asks which one is meant.
-2. The user answers "Linh ben nhan su cong ty nhe, chi lay nhung viec den han tu gio den het tuan sau thoi" (the Linh in company HR, and only tasks due from now to the end of next week). Grounding matches "Linh ben nhan su" (Linh in HR) to one person by the role words.
-3. The action step chooses a fixed query and fills the spec shown below.
-4. The checks find nothing. Code builds a parameterized query from the spec and gets two rows; the model never sees this SQL.
-5. The reply opens with "I read this as: Linh = Linh Tran Khanh" and lists the two tasks.
+1. The user asks which tasks Linh still has open ("Linh con nhung viec gi chua hoan thanh?", typed with accents). Grounding finds two people called Linh, an HR specialist and an agency coordinator, so the chat asks which one is meant. The user answers "the Linh in company HR, and only tasks due until the end of next week", and the role words now match one person.
+2. The action step chooses a fixed query and fills the spec shown below.
+3. The checks find nothing. Code builds a parameterized query from the spec and gets two rows; the model never sees this SQL.
+4. The reply opens with "I read this as: Linh = Linh Tran Khanh" and lists the two tasks.
 
 The spec of step 3, copied from the trace (accents removed from the name):
 
@@ -116,7 +115,7 @@ That turn took 5.9 seconds and about 8,100 input and 700 output tokens.
 
 *Figure 6: Development history on the first development set (250 messages, tuned on throughout). Code, model and grader changed at different steps, so the steps are not clean estimates of what each change did.*
 
-With the same model (gpt-4o-mini), fixed queries and the action step took the first set from 20% to 52%. Switching to gpt-6-luna took it to 79%, the largest single step. Grounding and the checks added the rest, to 89%. Both the model and the system around it mattered.
+With the same model (gpt-4o-mini), fixed queries and the action step took the first set from 20% to 52%. Switching to gpt-6-luna took it to 79%, the largest single step. Grounding and the checks added the rest, to 89%. Both the model and the system around it mattered. The 20% and 37% stages were graded by gpt-5.4 and the later ones by Claude, so compare neighbouring steps, not the ends.
 
 ---
 
@@ -208,7 +207,7 @@ The references can be wrong too. On the held-out event, two answer keys written 
 
 ### 4.4 Grading with LLMs
 
-A row match cannot grade the final answer: the rows can be right and the sentence wrong. So two LLM graders score each answer from a written rubric, with a third when they disagree. Two Claude graders agree on 94 to 96% of answers, but that hides a problem. In one round of 577 answers, same-family pairs agreed on content for 211 of 220 (Claude) and 58 of 60 (ChatGPT) answers, while mixed pairs agreed for only 211 of 297 (71%). Many of ChatGPT's extra "unsupported claim" flags were true details it could not check, because its sheet held only the reference rows. After I added the event's data to every sheet, agreement on every field rose from 431 of 577 to 538 of 578 answers, though both passes used the same model (Figure 14).
+A row match cannot grade the final answer: the rows can be right and the sentence wrong. So two LLM graders score each answer from a written rubric, with a third when they disagree. Two Claude graders agree on 94 to 96% of answers, but that hides a problem. In one round of 577 answers, same-family pairs agreed on content for 269 of 280 answers (96%), while mixed pairs agreed for only 211 of 297 (71%). Many of ChatGPT's extra "unsupported claim" flags were true details it could not check, because its sheet held only the reference rows. After I added the event's data to every sheet, agreement on every field rose from 431 of 577 to 538 of 578 answers (the second pass had one more), though both passes used the same model (Figure 14).
 
 ![Figure 14](figures/png/grader-sheet.png)
 
@@ -235,11 +234,7 @@ I learned more from the ideas that failed than from the ones that worked:
 
 *Table 1: Four ideas that were dropped, all tested on saved outputs or the development events first.*
 
-![Figure 16](figures/png/dropped-ideas.png)
-
-*Figure 16: The four dropped ideas of Table 1, one square per message. Green squares were fixed or kept, peach squares were broken or added without being asked, white squares were lost or left empty.*
-
-At this model size, asking the model to report its own uncertainty did not work: the field stayed empty exactly when it mattered. Measuring uncertainty from the data, such as how many people share a name, worked better. And checks that sounded safe often broke more than they fixed; replaying them on saved outputs, at no API cost, caught most of these before I built them.
+At this model size, asking the model to report its own uncertainty did not work: the field stayed empty exactly when it mattered. Measuring uncertainty from the data, such as how many people share a name, worked better. And checks that sounded safe often broke more than they fixed. So I now test a candidate rule by running it over model outputs saved from earlier runs and comparing its result with the graded answers. This needs no new model call: the rule that dropped unstated filters fixed 1 spec and broke 21, so I never built it.
 
 ---
 
@@ -254,7 +249,7 @@ The intended value is that people get answers from their own data without learni
 5. **Measure the noise before you measure progress.** On about 100 messages, expect a few points of movement with no change at all.
 6. **Count cost and latency per message from day one.** Here: about 0.001 USD for all chat-model calls of a message (about 7,500 input and 500 output tokens, embeddings not included), a median of 5.6 seconds and 10.8 at the 90th percentile.
 
-For text-to-SQL research, three questions seem open to me: benchmarks of informal, mixed-language, multi-turn questions with the accepted reply kinds labelled; scoring the final response, not only the SQL, with graders that see the data and are checked against people; and reporting run-to-run spread next to every score. One more lesson was about how I worked: chasing the 85% target pulled me toward fixing single messages, and what helped more was asking what a group of failures had in common. [Seijts and Latham (2005)](https://www.wku.edu/cebs/doctorate/documents/readings/seijts_latham_2005_learning_vs_performance_goals.pdf) report the same for tasks that need new strategies: a learning goal works better than a performance goal.
+For text-to-SQL research, three questions seem open to me: benchmarks of informal, mixed-language, multi-turn questions with the accepted reply kinds labelled; scoring the final response, not only the SQL, with graders that see the data and are checked against people; and reporting run-to-run spread next to every score.
 
 ## Limitations
 
@@ -264,7 +259,7 @@ For text-to-SQL research, three questions seem open to me: benchmarks of informa
 
 ## Conclusion
 
-In this evaluation, a small model answered most messages about an event's data correctly, in informal Vietnamese and English, when code did the work that needs exact names, numbers and permissions, and the model did the work that needs language. It is still below my targets: 80% on the first run of a separate test event and 83% later, against 85%, with 9% wrong answers stated as fact, against 6%. I have not tested it with real users.
+In this evaluation, a small model answered most messages about an event's data correctly, in informal Vietnamese and English, when code did the work that needs exact names, numbers and permissions, and the model did the work that needs language. It is still below my targets: 80% on the first run of a separate test event and 83% later, against 85%, with 9% wrong answers stated as fact, against 6%. V2 runs in PlanZ with real users, but I have not yet evaluated it on their messages.
 
 The harder part was knowing whether a change helped. A test event read only as counts, two runs per change, and graders that see the data were the tools that told me. If I built another data chat, I would build the test events together with the first version, not after it.
 
@@ -277,6 +272,5 @@ The code, test events and every measured run are in the [PlanAsk repository](htt
 - Lei et al. 2025. [Spider 2.0: Evaluating Language Models on Real-World Enterprise Text-to-SQL Workflows](https://arxiv.org/abs/2411.07763). ICLR.
 - Nguyen, Dao and Nguyen. 2020. [A Pilot Study of Text-to-SQL Semantic Parsing for Vietnamese](https://aclanthology.org/2020.findings-emnlp.364/). Findings of EMNLP.
 - Sarwar et al. 2026. [CLARITY: A Framework and Benchmark for Conversational Language Ambiguity and Unanswerability in Interactive NL2SQL Systems](https://aclanthology.org/2026.acl-industry.86/). ACL Industry Track.
-- Seijts and Latham. 2005. [Learning versus Performance Goals: When Should Each Be Used?](https://www.wku.edu/cebs/doctorate/documents/readings/seijts_latham_2005_learning_vs_performance_goals.pdf) Academy of Management Executive 19(1).
 - Wretblad et al. 2024. [Understanding the Effects of Noise in Text-to-SQL: An Examination of the BIRD-Bench Benchmark](https://aclanthology.org/2024.acl-short.34/). ACL.
 - Yu et al. 2019. [CoSQL: A Conversational Text-to-SQL Challenge Towards Cross-Domain Natural Language Interfaces to Databases](https://aclanthology.org/D19-1204/). EMNLP-IJCNLP.
